@@ -584,8 +584,8 @@ export function Home({
                     setHideSearchResults(false);
                     setQuery(e.target.value);
                   }}
-                  placeholder="銘柄・酒屋を検索"
-                  aria-label="銘柄・酒屋を検索"
+                  placeholder="銘柄・酒屋名・地名で検索"
+                  aria-label="銘柄・酒屋名・地名で検索"
                 />
                 {query && (
                   <button

@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
 import { changeReasonError } from "@/lib/change-reason";
-import { mapReturnPath } from "@/lib/map-view";
 import { masterDetailHref, masterDetailPath } from "@/lib/master-navigation";
 import type { Brewery, EntityType } from "@/lib/types";
 import { LocationPicker } from "@/components/location-picker";
@@ -45,7 +44,9 @@ export function MasterForm({
     ? "保存して承認"
     : id
       ? "変更を保存"
-      : `${entityLabels[type]}を登録`;
+      : type === "shop"
+        ? "酒屋を登録して取扱銘柄の登録へ"
+        : `${entityLabels[type]}を登録`;
   const [searchError, setSearchError] = useState("");
   const [busy, setBusy] = useState(false);
   const [brewery, setBrewery] = useState(initialBrewery);
@@ -114,7 +115,7 @@ export function MasterForm({
   const value = (key: string) => String(initial[key] ?? "");
   const destinationAfterSave = (resultId: string) => {
     if (type === "shop") {
-      if (!id) return mapReturnPath({ shopId: resultId });
+      if (!id) return `/post?shop_id=${encodeURIComponent(resultId)}`;
       return afterSaveHref ?? "/shops/" + resultId;
     }
     if (type === "brand" && shopId)

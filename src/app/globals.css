@@ -2648,6 +2648,7 @@ nav {
 }
 .post-page-head {
   align-items: center;
+  flex-wrap: wrap;
 }
 .post-page-title {
   display: flex;
@@ -2659,6 +2660,7 @@ nav {
 }
 .post-page-head-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   min-width: 0;
@@ -2738,10 +2740,21 @@ nav {
 .shop-copy-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1250;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 20px;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+}
+.shop-copy-overlay[open] {
   display: grid;
   place-items: center;
-  padding: 20px;
+}
+.shop-copy-overlay::backdrop {
   background: #25252273;
 }
 .shop-copy-dialog {
@@ -3756,7 +3769,7 @@ nav {
     left: 12px;
     width: auto;
   }
-  .shop-copy-overlay {
+  .shop-copy-overlay[open] {
     place-items: end center;
     padding: 0;
   }
@@ -4184,6 +4197,9 @@ nav {
   .search-area.mobile-search-open {
     display: block;
   }
+  .search-row .searchbox {
+    padding-inline: 10px;
+  }
   .mobile-add-shop {
     display: grid;
     place-items: center;
@@ -4512,7 +4528,6 @@ nav {
   }
   .post-page-head-meta {
     width: 100%;
-    flex-wrap: wrap;
   }
   .post-page-head-meta > .brand-filter-count {
     display: none;

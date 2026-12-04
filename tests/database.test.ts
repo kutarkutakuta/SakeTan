@@ -1251,6 +1251,47 @@ test("shop candidate search orders by distance and supports paging", async () =>
     ["づ表記店"],
   );
 });
+test("shop candidate search matches all terms across names, kana and locations", async () => {
+  await db.exec("reset role; begin");
+  try {
+    await db.exec(`
+      insert into public.shops(name,name_kana,prefecture,city,latitude,longitude,is_active)
+      values
+        ('酒商山田 本店','しゅしょうやまだ ほんてん','神奈川県','横浜市中区',35.46,139.63,true),
+        ('酒商山田 支店','しゅしょうやまだ してん','神奈川県','横浜市西区',35.50,139.63,true),
+        ('酒商山田 川崎店','しゅしょうやまだ かわさきてん','神奈川県','川崎市',35.455,139.63,true),
+        ('港の酒屋','みなとのさかや','神奈川県','横浜市中区',35.47,139.63,true),
+        ('酒商山田 所在地未登録','しゅしょうやまだ',null,null,35.44,139.63,true),
+        ('酒商山田 旧店舗','しゅしょうやまだ','神奈川県','横浜市中区',35.46,139.63,false);
+    `);
+    await asUser(null);
+
+    const matchingNames = async (query: string, limit = 10, offset = 0) => {
+      const { rows } = await db.query<{ name: string }>(
+        "select name from public.search_shop_candidates($1,35.46,139.63,$2,$3)",
+        [query, limit, offset],
+      );
+      return rows.map(({ name }) => name);
+    };
+
+    const yokohamaShops = ["酒商山田 本店", "港の酒屋", "酒商山田 支店"];
+    assert.deepEqual(await matchingNames("横浜"), yokohamaShops);
+    assert.deepEqual(await matchingNames("神奈川　横浜"), yokohamaShops);
+    assert.deepEqual(await matchingNames("酒商山田　横浜"), [
+      "酒商山田 本店",
+      "酒商山田 支店",
+    ]);
+    assert.deepEqual(await matchingNames(" 横浜 　しゅしょうやまだ ", 1, 1), [
+      "酒商山田 支店",
+    ]);
+    assert.deepEqual(await matchingNames("酒商山田 横浜 川崎"), []);
+    assert.deepEqual(await matchingNames("酒商山田 所在地未登録"), [
+      "酒商山田 所在地未登録",
+    ]);
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
 test("only owner/admin can edit sighting; dates recompute on edit and soft delete", async () => {
   await asUser(bob);
   await assert.rejects(

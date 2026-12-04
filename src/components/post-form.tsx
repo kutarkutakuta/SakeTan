@@ -27,6 +27,7 @@ import { BrandFilterControls, BrandFilterCount } from "./brand-filter-controls";
 import { BrandInfoLink } from "./brand-info-link";
 import {
   ShopBrandCopyDialog,
+  type ShopBrandCopyDirection,
   type ShopBrandCopyResult,
 } from "./shop-brand-copy-dialog";
 import { useToast } from "./toast-provider";
@@ -49,10 +50,16 @@ function breweryName(brand: Brand) {
 export function PostForm({
   shop,
   shopRelations,
+  relationStatuses,
+  onRelationStatusChange,
+  onReloadRelations,
   copyAllowed,
 }: {
   shop: PostShop;
   shopRelations: PostShopRelation[];
+  relationStatuses: ReadonlyMap<string, ShopBrandStatus>;
+  onRelationStatusChange: (brandId: string, status: ShopBrandStatus) => void;
+  onReloadRelations: () => Promise<void>;
   copyAllowed: boolean;
 }) {
   const { showToast } = useToast();
@@ -69,12 +76,6 @@ export function PostForm({
   const [catalogBusy, setCatalogBusy] = useState(true);
   const [working, setWorking] = useState<Set<string>>(new Set());
   const pendingAdds = useRef(new Set<string>());
-  const [relationStatuses, setRelationStatuses] = useState(
-    () =>
-      new Map<string, ShopBrandStatus>(
-        shopRelations.map((relation) => [relation.brand_id, relation.status]),
-      ),
-  );
   const [requestOpen, setRequestOpen] = useState(false);
   const [requestBrandName, setRequestBrandName] = useState("");
   const [requestBrandKana, setRequestBrandKana] = useState("");
@@ -87,7 +88,8 @@ export function PostForm({
   const [requestBreweryError, setRequestBreweryError] = useState("");
   const [requestNote, setRequestNote] = useState("");
   const [requestBusy, setRequestBusy] = useState(false);
-  const [copyOpen, setCopyOpen] = useState(false);
+  const [copyDirection, setCopyDirection] =
+    useState<ShopBrandCopyDirection | null>(null);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -211,10 +213,16 @@ export function PostForm({
       ? visibleBrands[0]
       : null;
 
-  function copied(result: ShopBrandCopyResult) {
-    setCopyOpen(false);
+  async function copied(result: ShopBrandCopyResult) {
+    const count = result.copied_count ?? result.add_count;
+    const message =
+      copyDirection === "from"
+        ? `${result.source_name}から${count}件を追加しました`
+        : `${count}件を${result.target_count}店舗へコピーしました`;
+    if (copyDirection === "from") await onReloadRelations();
+    setCopyDirection(null);
     showToast(
-      `${result.copied_count ?? result.add_count}件を${result.target_count}店舗へコピーしました${result.skip_count ? `（${result.skip_count}件は既存のためスキップ）` : ""}`,
+      `${message}${result.skip_count ? `（${result.skip_count}件は既存のためスキップ）` : ""}`,
     );
   }
 
@@ -230,11 +238,7 @@ export function PostForm({
         status: "available",
         reason: null,
       });
-      setRelationStatuses((current) => {
-        const next = new Map(current);
-        next.set(brand.id, "available");
-        return next;
-      });
+      onRelationStatusChange(brand.id, "available");
       showToast(`${brand.name}を「取扱あり」にしました`);
     } catch (reason) {
       showToast(
@@ -263,11 +267,7 @@ export function PostForm({
         status: nextStatus,
         reason: null,
       });
-      setRelationStatuses((current) => {
-        const next = new Map(current);
-        next.set(brand.id, nextStatus);
-        return next;
-      });
+      onRelationStatusChange(brand.id, nextStatus);
       showToast(`${brand.name}を「${statusLabels[nextStatus]}」に変更しました`);
     } catch (reason) {
       showToast(
@@ -317,11 +317,7 @@ export function PostForm({
           ? current
           : [pendingBrand, ...current],
       );
-      setRelationStatuses((current) => {
-        const next = new Map(current);
-        next.set(result.id, "available");
-        return next;
-      });
+      onRelationStatusChange(result.id, "available");
       setRequestOpen(false);
       setRequestBrandName("");
       setRequestBrandKana("");
@@ -359,11 +355,22 @@ export function PostForm({
             visibleCount={visibleBrands.length}
             totalCount={catalog.length}
           />
+          {copyAllowed && (
+            <button
+              type="button"
+              className="button ghost small post-copy-button"
+              disabled={working.size > 0 || requestBusy}
+              onClick={() => setCopyDirection("from")}
+            >
+              <Copy size={17} aria-hidden="true" />
+              他店舗からコピー
+            </button>
+          )}
           {copyAllowed && availableCount > 0 && (
             <button
               type="button"
               className="button ghost small post-copy-button"
-              onClick={() => setCopyOpen(true)}
+              onClick={() => setCopyDirection("to")}
             >
               <Copy size={17} />
               他店舗へコピー
@@ -680,11 +687,12 @@ export function PostForm({
         </div>
       )}
 
-      {copyOpen && (
+      {copyDirection && (
         <ShopBrandCopyDialog
-          sourceShop={shop}
+          shop={shop}
+          direction={copyDirection}
           availableCount={availableCount}
-          onClose={() => setCopyOpen(false)}
+          onClose={() => setCopyDirection(null)}
           onCopied={copied}
         />
       )}

@@ -13,19 +13,20 @@ import {
   isAbortError,
   isMissingPageError,
 } from "@/lib/client";
-import type { PostShop, PostShopRelation } from "@/lib/types";
+import type { PostShop, PostShopRelation, ShopBrandStatus } from "@/lib/types";
 
 type PostData = {
   shop: PostShop;
   shopRelations: PostShopRelation[];
   copyAllowed: boolean;
-  error?: string;
 };
 
 export function PostPageLoader() {
   const searchParams = useSearchParams();
   const shopId = searchParams.get("shop_id") ?? "";
-  const [data, setData] = useState<PostData | null>(null);
+  const [data, setData] = useState<
+    (PostData & { relationStatuses: Map<string, ShopBrandStatus> }) | null
+  >(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(Boolean(shopId));
   const [missing, setMissing] = useState(false);
@@ -42,7 +43,15 @@ export function PostPageLoader() {
           { cache: "no-store", signal },
           "取扱情報を取得できませんでした",
         );
-        setData(result);
+        setData({
+          ...result,
+          relationStatuses: new Map(
+            result.shopRelations.map(({ brand_id, status }) => [
+              brand_id,
+              status,
+            ]),
+          ),
+        });
       } catch (reason) {
         if (isAbortError(reason)) return;
         if (isMissingPageError(reason)) {
@@ -63,6 +72,20 @@ export function PostPageLoader() {
     void load(controller.signal);
     return () => controller.abort();
   }, [load]);
+
+  function updateRelationStatus(brandId: string, status: ShopBrandStatus) {
+    setData((current) =>
+      current && current.shop.id === shopId
+        ? {
+            ...current,
+            relationStatuses: new Map(current.relationStatuses).set(
+              brandId,
+              status,
+            ),
+          }
+        : current,
+    );
+  }
 
   if (missing) return <HomeRedirect />;
   if (!shopId)
@@ -85,12 +108,13 @@ export function PostPageLoader() {
         酒屋に戻る
       </a>
       {loading && !data && <p className="muted">取扱情報を読み込んでいます…</p>}
-      {error && !data && (
+      {error && (
         <div className="card empty">
           <p className="notice">{error}</p>
           <button
             className="button small"
             type="button"
+            disabled={loading}
             onClick={() => void load()}
           >
             再読み込み
@@ -116,6 +140,9 @@ export function PostPageLoader() {
           <PostForm
             shop={data.shop}
             shopRelations={data.shopRelations}
+            relationStatuses={data.relationStatuses}
+            onRelationStatusChange={updateRelationStatus}
+            onReloadRelations={load}
             copyAllowed={data.copyAllowed}
           />
         ))}
