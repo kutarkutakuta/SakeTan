@@ -47,7 +47,8 @@ export default function Layout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ja">
+    // Browser extensions can add display attributes before hydration.
+    <html lang="ja" suppressHydrationWarning>
       <body suppressHydrationWarning>
         <ToastProvider>
           <a href="#main" className="skip">
