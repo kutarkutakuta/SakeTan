@@ -5,6 +5,7 @@ import type { Bounds, Shop } from "@/lib/types";
 import { hasUsableCoordinates } from "@/lib/utils";
 import type { MapView } from "@/lib/map-view";
 import {
+  pickShopLabelIds,
   shopMarkerLevel,
   shopMarkerStatus,
   shopMarkerTitle,
@@ -18,9 +19,66 @@ type MarkerInstance = {
   shopContent: HTMLDivElement;
   latitude: number;
   longitude: number;
+  brandRank: number;
+  layerStride: number;
 };
 
 const svgNamespace = "http://www.w3.org/2000/svg";
+const showAllShopLabelsZoom = 14;
+
+const shopMarkerLayers = [
+  ["is-map-focused", 4],
+  ["is-map-hovered", 3],
+  ["is-selected", 2],
+  ["is-highlighted", 1],
+] as const;
+
+function updateShopMarkerLayer({
+  marker,
+  shopContent,
+  brandRank,
+  layerStride,
+}: MarkerInstance) {
+  const layer = shopMarkerLayers.find(([state]) =>
+    shopContent.classList.contains(state),
+  );
+  const labelPriority = Number(
+    shopContent.classList.contains("has-shop-label"),
+  );
+  const zIndex =
+    (layer?.[1] ?? 0) * layerStride + brandRank * 2 + labelPriority;
+  if (marker.zIndex !== zIndex) marker.zIndex = zIndex;
+}
+
+function trackShopMarkerFocus(instance: MarkerInstance) {
+  const { marker, shopContent: content } = instance;
+  const setInteraction = (state: string, active: boolean) => {
+    content.classList.toggle(state, active);
+    updateShopMarkerLayer(instance);
+  };
+
+  content.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "touch") setInteraction("is-map-hovered", true);
+  });
+  content.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "touch") setInteraction("is-map-hovered", false);
+  });
+
+  for (const element of [marker, content]) {
+    element.addEventListener("focusin", () =>
+      setInteraction("is-map-focused", true),
+    );
+    element.addEventListener("focusout", (event) => {
+      const next = event instanceof FocusEvent ? event.relatedTarget : null;
+      if (
+        next instanceof Node &&
+        (marker.contains(next) || content.contains(next))
+      )
+        return;
+      setInteraction("is-map-focused", false);
+    });
+  }
+}
 
 function updateShopMarker(
   content: HTMLDivElement,
@@ -32,6 +90,9 @@ function updateShopMarker(
   const level = shopMarkerLevel(brandTotal);
   for (let value = 1; value <= 5; value++)
     content.classList.toggle(`shop-map-marker-level-${value}`, value === level);
+  const count = content.querySelector(".shop-map-marker-count");
+  const countText = brandTotal?.toLocaleString("ja-JP") ?? "";
+  if (count && count.textContent !== countText) count.textContent = countText;
 }
 
 function createShopInfoFlag() {
@@ -89,25 +150,36 @@ function createShopMarker(
 ) {
   const content = document.createElement("div");
   content.className = "shop-map-marker";
-  updateShopMarker(content, status, brandTotal);
 
-  const icon = document.createElementNS(svgNamespace, "svg");
-  icon.setAttribute("viewBox", "0 0 38 56");
-  icon.setAttribute("width", "38");
-  icon.setAttribute("height", "56");
-  icon.setAttribute("aria-hidden", "true");
-
-  const pin = document.createElementNS(svgNamespace, "path");
+  const pin = document.createElementNS(svgNamespace, "svg");
   pin.setAttribute("class", "shop-map-marker-pin");
-  pin.setAttribute(
+  pin.setAttribute("viewBox", "0 0 26 34");
+  pin.setAttribute("aria-hidden", "true");
+  const silhouette = document.createElementNS(svgNamespace, "path");
+  silhouette.setAttribute("class", "shop-map-marker-pin-outline");
+  silhouette.setAttribute(
     "d",
-    "M19 54C16 49 2 35 2 21a17 17 0 0 1 34 0c0 14-14 28-17 33Z",
+    "M13 1.25a11.75 11.75 0 0 1 2.6 23.2L13.6 33h-1.2l-2-8.55A11.75 11.75 0 0 1 13 1.25Z",
   );
 
-  const diamond = document.createElementNS(svgNamespace, "path");
-  diamond.setAttribute("class", "shop-map-marker-diamond");
-  diamond.setAttribute("fill-rule", "evenodd");
-  diamond.setAttribute("d", "M19 11 30 21 19 31 8 21Zm0 3-9 7 9 7 9-7Z");
+  const center = document.createElementNS(svgNamespace, "circle");
+  center.setAttribute("cx", "13");
+  center.setAttribute("cy", "13");
+  center.setAttribute("r", "7.5");
+  center.setAttribute("fill", "white");
+
+  const storefront = document.createElementNS(svgNamespace, "path");
+  storefront.setAttribute("class", "shop-map-marker-pin-storefront");
+  storefront.setAttribute("fill-rule", "evenodd");
+  storefront.setAttribute(
+    "d",
+    "M9 8h8l2 3.5v1.4a1.5 1.5 0 0 1-1 1.4V18h-4v-3h-2v3H8v-3.7a1.5 1.5 0 0 1-1-1.4v-1.4L9 8zM8.5 11.8h9v1h-9z",
+  );
+  pin.append(silhouette, center, storefront);
+
+  const count = document.createElement("span");
+  count.className = "shop-map-marker-count";
+  count.setAttribute("aria-hidden", "true");
 
   const label = document.createElement("a");
   label.className = "shop-map-marker-label";
@@ -115,11 +187,11 @@ function createShopMarker(
   label.textContent = name;
   const labelWrap = document.createElement("div");
   labelWrap.className = "shop-map-marker-label-wrap";
-  labelWrap.append(label);
+  labelWrap.append(label, count);
   if (seekingBrandInfo) labelWrap.append(createShopInfoFlag());
 
-  icon.append(pin, diamond);
-  content.append(icon, labelWrap);
+  content.append(pin, labelWrap);
+  updateShopMarker(content, status, brandTotal);
   return content;
 }
 
@@ -169,6 +241,12 @@ export default function ShopMap({
   const shopsRef = useRef(shops);
   const [libraries, setLibraries] = useState<GoogleLibraries | null>(null);
   const [error, setError] = useState("");
+  const [viewport, setViewport] = useState<{
+    zoom: number;
+    bounds: google.maps.LatLngBounds;
+  } | null>(null);
+  const showAllShopLabels =
+    (viewport?.zoom ?? initialZoom ?? 5) >= showAllShopLabelsZoom;
   onBoundsRef.current = onBounds;
   onSelectRef.current = onSelect;
   onShopNavigateRef.current = onShopNavigate;
@@ -214,6 +292,7 @@ export default function ShopMap({
           });
           const center = instance.getCenter();
           const zoom = instance.getZoom();
+          if (typeof zoom === "number") setViewport({ bounds, zoom });
           if (center && typeof zoom === "number")
             onViewChangeRef.current?.({
               center: [center.lat(), center.lng()],
@@ -345,27 +424,77 @@ export default function ShopMap({
       marker.addEventListener("gmp-click", () =>
         onSelectRef.current?.(shop.id),
       );
-      next.push({
+      const instance: MarkerInstance = {
         id: shop.id,
         marker,
         shopContent,
         latitude: shop.latitude,
         longitude: shop.longitude,
-      });
+        brandRank: 0,
+        layerStride: 2,
+      };
+      trackShopMarkerFocus(instance);
+      next.push(instance);
     }
     previous.forEach(({ marker }) => (marker.map = null));
+    const rankedTotals = [
+      ...new Set(next.map(({ id }) => brandTotals?.[id] ?? 0)),
+    ].sort((a, b) => a - b);
+    const rankByTotal = new Map(
+      rankedTotals.map((total, rank) => [total, rank]),
+    );
+    for (const instance of next) {
+      instance.brandRank =
+        rankByTotal.get(brandTotals?.[instance.id] ?? 0) ?? 0;
+      // Reserve two z-index values per rank so a visible label can break a tie.
+      instance.layerStride = rankedTotals.length * 2;
+      updateShopMarkerLayer(instance);
+    }
     markerInstances.current = next;
   }, [brandTotals, libraries, shopHref, shops]);
 
   useEffect(() => {
-    markerInstances.current.forEach(({ id, marker, shopContent }) => {
+    const projection = map.current?.getProjection();
+    const pixelScale = 2 ** (viewport?.zoom ?? 0);
+    const labelIds =
+      viewport && projection && !showAllShopLabels
+        ? pickShopLabelIds(
+            markerInstances.current,
+            viewport.zoom,
+            brandTotals,
+            ({ latitude, longitude }) => {
+              const position = { lat: latitude, lng: longitude };
+              if (!viewport.bounds.contains(position)) return null;
+              const point = projection.fromLatLngToPoint(position);
+              return (
+                point && { x: point.x * pixelScale, y: point.y * pixelScale }
+              );
+            },
+          )
+        : undefined;
+    markerInstances.current.forEach((instance) => {
+      const { id, marker, shopContent } = instance;
       const isSelected = id === selected;
       const isHighlighted = id === highlighted && !isSelected;
+      const hasLabel = labelIds?.has(id) ?? false;
+      // Match the center of the left-hand bubble tail in globals.css.
+      const anchorLeft =
+        showAllShopLabels || hasLabel || isSelected ? "-19px" : "-50%";
+      if (marker.anchorLeft !== anchorLeft) marker.anchorLeft = anchorLeft;
       shopContent.classList.toggle("is-highlighted", isHighlighted);
       shopContent.classList.toggle("is-selected", isSelected);
-      marker.zIndex = isSelected ? 20 : isHighlighted ? 10 : 1;
+      shopContent.classList.toggle("has-shop-label", hasLabel);
+      updateShopMarkerLayer(instance);
     });
-  }, [brandTotals, highlighted, libraries, selected, shops]);
+  }, [
+    brandTotals,
+    highlighted,
+    libraries,
+    selected,
+    shops,
+    showAllShopLabels,
+    viewport,
+  ]);
 
   if (error)
     return (
@@ -377,6 +506,7 @@ export default function ShopMap({
     <div
       ref={element}
       className={compact ? "map compact-map google-map" : "map google-map"}
+      data-show-shop-labels={showAllShopLabels || undefined}
       aria-label="酒屋のGoogleマップ"
     />
   );

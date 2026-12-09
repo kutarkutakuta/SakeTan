@@ -1,7 +1,17 @@
+import type { Bounds } from "@/lib/types";
+
 export type MapView = {
   center: [number, number];
   zoom: number;
 };
+
+export function mapAreaSearchKey(area: Bounds, brandId?: string) {
+  const { south, north, west, east } = area;
+  // Ignore coordinate noise from idle events without altering the API bounds.
+  return [brandId ?? "", south, north, west, east]
+    .map((value) => (typeof value === "number" ? value.toFixed(5) : value))
+    .join(":");
+}
 
 export type InitialMapTarget = {
   center: [number, number] | undefined;

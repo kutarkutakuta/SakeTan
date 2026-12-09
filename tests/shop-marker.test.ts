@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  pickShopLabelIds,
   shopMarkerLevel,
   shopMarkerStatus,
   shopMarkerTitle,
@@ -36,4 +37,31 @@ test("shop marker title explains its brand registration status", () => {
     "未登録酒店、取扱銘柄は未登録",
   );
   assert.equal(shopMarkerTitle("登録酒店", 12), "登録酒店、取扱銘柄12件");
+});
+
+test("wide map labels prioritize larger shops and skip overlapping or offscreen shops", () => {
+  const shops = [
+    { id: "nearby", position: { x: 25, y: 50 } },
+    { id: "farther", position: { x: 200, y: 50 } },
+    { id: "largest", position: { x: 35, y: 50 } },
+    { id: "offscreen", position: null },
+  ];
+  const labels = pickShopLabelIds(
+    shops,
+    7,
+    { nearby: 71, farther: 11, largest: 205, offscreen: 250 },
+    (shop) => shop.position,
+  );
+  assert.deepEqual([...labels], ["largest", "farther"]);
+});
+
+test("wide views show some labels and the limit grows as users zoom in", () => {
+  const shops = Array.from({ length: 32 }, (_, index) => ({
+    id: String(index),
+    x: index * 150,
+    y: 0,
+  }));
+  assert.equal(pickShopLabelIds(shops, 7, undefined, (shop) => shop).size, 8);
+  assert.equal(pickShopLabelIds(shops, 11, undefined, (shop) => shop).size, 20);
+  assert.equal(pickShopLabelIds(shops, 13, undefined, (shop) => shop).size, 28);
 });

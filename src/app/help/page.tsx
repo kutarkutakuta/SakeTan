@@ -126,9 +126,9 @@ export default function HelpPage() {
       </section>
 
       <section className="info-section" aria-labelledby="marker-colors-title">
-        <h2 id="marker-colors-title">地図の色について</h2>
+        <h2 id="marker-colors-title">地図に表示される銘柄数の色</h2>
         <p className="info-section-intro">
-          酒屋のピンは、登録されている取扱銘柄数に応じて色が変わります。色が濃いほど、登録銘柄が多いことを示します。0件は取扱情報がまだ登録されていない状態で、実際に取扱がないとは限りません。
+          地図上の店マークのピンと、店名の右上に表示される銘柄数バッジは、登録済みの取扱銘柄数に応じて色が変わります。0件の場合、取扱情報は未登録です。
         </p>
         <ul className="marker-color-legend">
           <li>

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  mapAreaSearchKey,
   mapAwareShopPath,
   mapReturnPath,
   parseMapView,
@@ -9,6 +10,22 @@ import {
   safeMapReturnPath,
   saveSessionMapView,
 } from "@/lib/map-view";
+
+test("area search deduplicates map jitter without merging different areas or brands", () => {
+  const area = { south: 35, north: 36, west: 139, east: 140 };
+  assert.equal(
+    mapAreaSearchKey(area, "brand-1"),
+    mapAreaSearchKey({ ...area, north: 36.000001 }, "brand-1"),
+  );
+  assert.notEqual(
+    mapAreaSearchKey(area, "brand-1"),
+    mapAreaSearchKey({ ...area, north: 36.001 }, "brand-1"),
+  );
+  assert.notEqual(
+    mapAreaSearchKey(area, "brand-1"),
+    mapAreaSearchKey(area, "brand-2"),
+  );
+});
 
 test("shop selection overrides the remembered map position and zoom", () => {
   const remembered = { center: [35, 139] as [number, number], zoom: 8 };

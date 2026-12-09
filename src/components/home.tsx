@@ -33,6 +33,7 @@ import { useShopMetadata } from "./home/use-shop-metadata";
 import { useToast } from "./toast-provider";
 import { errorMessage, fetchJson } from "@/lib/client";
 import {
+  mapAreaSearchKey,
   mapAwareShopPath,
   mapReturnPath,
   resolveInitialMapTarget,
@@ -46,6 +47,7 @@ import type { Brand, Bounds, Shop } from "@/lib/types";
 type MobileSheetSnap = "peek" | "half" | "full";
 const shopsPerPage = 20;
 const searchShopsPerPage = 10;
+const areaSearchDelay = 300;
 
 type SearchResults = {
   brands: Brand[];
@@ -147,8 +149,8 @@ export function Home({
     [number, number] | undefined
   >(initialMapTarget.center);
   const [visibleShopLimit, setVisibleShopLimit] = useState(shopsPerPage);
-  const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [areaSearchFailed, setAreaSearchFailed] = useState(false);
   const [loadingMoreSearchShops, setLoadingMoreSearchShops] = useState(false);
   const [resolvingInitialArea, setResolvingInitialArea] = useState(ready);
   const [error, setError] = useState("");
@@ -156,7 +158,15 @@ export function Home({
     useState<MobileSheetSnap>("peek");
   const [draggingSheet, setDraggingSheet] = useState(false);
   const searchSequence = useRef(0);
-  const areaSequence = useRef(0);
+  const mapBoundsRef = useRef<Bounds | undefined>(undefined);
+  const areaSearchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const areaRequest = useRef<{
+    key?: string;
+    controller: AbortController;
+  } | null>(null);
+  const loadedAreaKey = useRef<string | undefined>(undefined);
   const requestedInitialArea = useRef(false);
   const searchAtLocation = useRef(false);
   const manualMapFocus = useRef(false);
@@ -218,19 +228,33 @@ export function Home({
   }, [initialError, showToast]);
   const syncSelectedShopUrl = useCallback((shopId: string | null) => {
     const url = new URL(window.location.href);
+    if (url.searchParams.get("shop_id") === shopId) return;
     if (shopId) url.searchParams.set("shop_id", shopId);
     else url.searchParams.delete("shop_id");
     window.history.replaceState(window.history.state, "", url);
   }, []);
+  const cancelAreaSearch = useCallback(() => {
+    clearTimeout(areaSearchTimer.current);
+    areaSearchTimer.current = undefined;
+    areaRequest.current?.controller.abort();
+    areaRequest.current = null;
+  }, []);
+  useEffect(() => cancelAreaSearch, [cancelAreaSearch]);
   const loadShops = useCallback(
     async (
       filter: Brand | null,
       area?: Bounds,
-      selectedShopId: string | null = null,
+      keepSelection = false,
       listCenter?: [number, number],
     ) => {
-      const seq = ++areaSequence.current;
+      cancelAreaSearch();
+      const request = {
+        key: area ? mapAreaSearchKey(area, filter?.id) : undefined,
+        controller: new AbortController(),
+      };
+      areaRequest.current = request;
       setBusy(true);
+      setAreaSearchFailed(false);
       setError("");
       try {
         const params = new URLSearchParams();
@@ -239,11 +263,13 @@ export function Home({
           Object.entries(area).forEach(([k, v]) => params.set(k, String(v)));
         const data = await fetchJson<{ shops: Shop[]; total: number }>(
           "/api/shops?" + params,
-          undefined,
+          { signal: request.controller.signal },
           "検索できませんでした",
         );
-        if (seq !== areaSequence.current) return;
+        if (areaRequest.current !== request) return;
+        loadedAreaKey.current = request.key;
         const nextShops = data.shops;
+        const selectedShopId = keepSelection ? selectedRef.current : null;
         const nextSelected =
           selectedShopId && nextShops.some((shop) => shop.id === selectedShopId)
             ? selectedShopId
@@ -257,16 +283,52 @@ export function Home({
         setSelected(nextSelected);
         syncSelectedShopUrl(nextSelected);
         collapseBrands();
-        setDirty(false);
       } catch (e) {
-        if (seq === areaSequence.current)
+        if (areaRequest.current === request) {
+          setAreaSearchFailed(true);
           setError(errorMessage(e, "検索できませんでした"));
+        }
       } finally {
-        if (seq === areaSequence.current) setBusy(false);
+        if (areaRequest.current === request) {
+          areaRequest.current = null;
+          setBusy(false);
+        }
       }
     },
-    [collapseBrands, syncSelectedShopUrl],
+    [cancelAreaSearch, collapseBrands, syncSelectedShopUrl],
   );
+
+  function handleMapBounds(area: Bounds) {
+    const previous = mapBoundsRef.current;
+    const key = mapAreaSearchKey(area, brand?.id);
+    const moved = !previous || mapAreaSearchKey(previous, brand?.id) !== key;
+    if (moved) {
+      mapBoundsRef.current = area;
+      setBounds(area);
+    }
+    if (searchAtLocation.current) {
+      searchAtLocation.current = false;
+      void loadShops(brand, area, true).finally(() =>
+        setResolvingInitialArea(false),
+      );
+      return;
+    }
+    if (!ready || !previous || !moved || areaRequest.current?.key === key)
+      return;
+
+    if (resolvingInitialArea) {
+      manualMapFocus.current = true;
+      setResolvingInitialArea(false);
+    }
+    cancelAreaSearch();
+    setBusy(false);
+    setAreaSearchFailed(false);
+    if (loadedAreaKey.current !== key)
+      areaSearchTimer.current = setTimeout(
+        () => void loadShops(brand, area, true),
+        areaSearchDelay,
+      );
+  }
   useEffect(() => {
     if (requestedInitialArea.current || !ready) return;
     requestedInitialArea.current = true;
@@ -402,7 +464,7 @@ export function Home({
     void loadShops(
       value,
       value ? undefined : bounds,
-      null,
+      false,
       mapView?.center ?? center,
     );
   }
@@ -420,7 +482,8 @@ export function Home({
     setMobileSearchOpen(false);
     manualMapFocus.current = true;
     searchAtLocation.current = false;
-    areaSequence.current += 1;
+    cancelAreaSearch();
+    loadedAreaKey.current = undefined;
     setBrand(null);
     setQuery("");
     setResults(emptySearchResults());
@@ -433,7 +496,7 @@ export function Home({
     );
     setBusy(false);
     setResolvingInitialArea(false);
-    setDirty(true);
+    setAreaSearchFailed(false);
     collapseBrands();
     const url = new URL(window.location.href);
     url.searchParams.delete("brand_id");
@@ -940,16 +1003,7 @@ export function Home({
             }}
             shopHref={shopPagePath}
             onShopNavigate={prepareShopNavigation}
-            onBounds={(b) => {
-              setBounds(b);
-              setDirty(true);
-              if (searchAtLocation.current) {
-                searchAtLocation.current = false;
-                void loadShops(brand, b, selectedRef.current).finally(() =>
-                  setResolvingInitialArea(false),
-                );
-              }
-            }}
+            onBounds={handleMapBounds}
             center={center}
             initialZoom={initialMapTarget.initialZoom}
             onViewChange={handleMapViewChange}
@@ -981,18 +1035,25 @@ export function Home({
               <LocateFixed size={22} />
             </button>
           </div>
-          <button
-            className={"button area-button " + (dirty ? "" : "ghost")}
-            disabled={busy || resolvingInitialArea}
-            onClick={() => void loadShops(brand, bounds, selectedRef.current)}
-          >
-            <Search size={17} />
-            {resolvingInitialArea
-              ? "現在地を確認しています…"
-              : busy
-                ? "検索しています…"
-                : "このエリアを検索"}
-          </button>
+          {(resolvingInitialArea || busy || areaSearchFailed) && (
+            <div className="area-search-feedback">
+              {resolvingInitialArea || busy ? (
+                <span className="area-search-status" role="status">
+                  {resolvingInitialArea
+                    ? "現在地を確認しています…"
+                    : "検索しています…"}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="button ghost"
+                  onClick={() => void loadShops(brand, bounds, true)}
+                >
+                  検索を再試行
+                </button>
+              )}
+            </div>
+          )}
         </section>
       </div>
     </main>

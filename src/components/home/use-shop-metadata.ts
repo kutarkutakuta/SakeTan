@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { errorMessage, fetchJson } from "@/lib/client";
 import type { Brand, Shop, ShopCommentSummary } from "@/lib/types";
@@ -23,6 +23,7 @@ export function useShopMetadata(
     Record<string, ShopCommentSummary>
   >({});
   const [brandTotals, setBrandTotals] = useState<Record<string, number>>({});
+  const lastBrandTotals = useRef<Record<string, number>>({});
   const commentShopIds = Array.from(
     new Set(commentShops.map((shop) => shop.id)),
   )
@@ -83,19 +84,29 @@ export function useShopMetadata(
   useEffect(() => {
     const abort = new AbortController();
     const ids = brandTotalShopIds ? brandTotalShopIds.split(",") : [];
-    if (!ids.length) {
-      setBrandTotals({});
-      return () => abort.abort();
+    const retained: Record<string, number> = {};
+    const missingIds = [];
+    for (const id of ids) {
+      const total = lastBrandTotals.current[id];
+      if (total === undefined) missingIds.push(id);
+      else retained[id] = total;
     }
-    setBrandTotals({});
+    lastBrandTotals.current = retained;
+    setBrandTotals(retained);
+    if (!missingIds.length) return;
     void fetchInChunks<number>(
-      ids,
+      missingIds,
       (chunk) =>
         `/api/shops/brand-totals?ids=${encodeURIComponent(chunk.join(","))}`,
       abort.signal,
       500,
     )
-      .then(setBrandTotals)
+      .then((totals) => {
+        if (abort.signal.aborted) return;
+        const merged = { ...retained, ...totals };
+        lastBrandTotals.current = merged;
+        setBrandTotals(merged);
+      })
       .catch((reason) => {
         if (!abort.signal.aborted)
           setError(errorMessage(reason, "取扱銘柄数を取得できませんでした"));

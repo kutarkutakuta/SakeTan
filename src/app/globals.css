@@ -8,11 +8,11 @@
   --tint: #f7ece8;
   --radius: 18px;
   --shop-marker-unregistered: #68727d;
-  --shop-marker-level-1: #e4c2b9;
-  --shop-marker-level-2: #d09287;
-  --shop-marker-level-3: #b85e59;
-  --shop-marker-level-4: #873b42;
-  --shop-marker-level-5: #481726;
+  --shop-marker-level-1: #ffda24;
+  --shop-marker-level-2: #ff8f16;
+  --shop-marker-level-3: #d92e45;
+  --shop-marker-level-4: #a226b5;
+  --shop-marker-level-5: #182bb7;
 }
 * {
   box-sizing: border-box;
@@ -1138,46 +1138,77 @@ nav {
 .shop-map-marker {
   position: relative;
   display: grid;
-  width: 44px;
-  height: 56px;
-  place-items: center;
-  --marker-fill: #89837e;
-  --marker-stroke: white;
-}
-.shop-map-marker > svg {
-  display: block;
-  filter: drop-shadow(0 2px 3px rgb(37 37 34 / 24%));
-  transform-origin: center bottom;
-  transition:
-    filter 0.15s ease,
-    transform 0.15s ease;
+  width: 26px;
+  height: 34px;
+  place-items: end center;
+  --marker-fill: var(--shop-marker-unregistered);
+  --marker-badge-ink: white;
 }
 .shop-map-marker-pin {
+  display: block;
+  width: 26px;
+  height: 34px;
+  overflow: visible;
   fill: var(--marker-fill);
-  stroke: var(--marker-stroke);
-  stroke-width: 1.1;
+  filter: drop-shadow(0 0 1px #62564e)
+    drop-shadow(0 1px 2px rgb(39 26 34 / 38%));
+}
+.shop-map-marker-pin-outline {
+  stroke: white;
+  stroke-width: 1.25px;
   stroke-linejoin: round;
 }
-.shop-map-marker-diamond {
-  fill: white;
+.shop-map-marker-pin-storefront {
+  fill: var(--marker-storefront-ink, var(--marker-fill));
+}
+.shop-map-marker-count {
+  position: absolute;
+  z-index: 1;
+  top: -7px;
+  right: -4px;
+  min-width: 14px;
+  padding: 0 2px;
+  border: 1px solid white;
+  border-radius: 999px;
+  background: var(--marker-fill);
+  box-shadow: 0 1px 3px rgb(37 37 34 / 20%);
+  color: var(--marker-badge-ink);
+  font:
+    400 12px / 1 "Noto Sans JP",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+.shop-map-marker-count:empty {
+  display: none;
 }
 .shop-map-marker-label-wrap {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
+  --marker-bubble-fill: #464c55;
+  --marker-bubble-border: #505660;
+  position: relative;
   display: none;
   align-items: center;
-  gap: 5px;
-  justify-content: unsafe center;
-  width: max-content;
-  max-width: min(280px, 80vw);
-  margin-bottom: 3px;
-  padding: 5px 10px;
-  border: 1px solid #b6a9a1;
-  border-radius: 3px;
-  background: white;
-  box-shadow: 0 2px 4px rgb(37 37 34 / 20%);
-  transform: translateX(-50%);
+  justify-content: center;
+  min-width: 56px;
+  max-width: min(220px, 60vw);
+  border: 1px solid var(--marker-bubble-border);
+  border-radius: 7px;
+  background: var(--marker-bubble-fill);
+  box-shadow: 0 1px 2px rgb(18 22 28 / 14%);
+  color: #f6f7fa;
+}
+.shop-map-marker-label-wrap::after {
+  position: absolute;
+  bottom: -5px;
+  left: 14px;
+  width: 8px;
+  height: 8px;
+  border-right: 1px solid var(--marker-bubble-border);
+  border-bottom: 1px solid var(--marker-bubble-border);
+  background: var(--marker-bubble-fill);
+  transform: rotate(45deg);
+  content: "";
   pointer-events: none;
 }
 .shop-map-marker-info-flag {
@@ -1185,7 +1216,8 @@ nav {
   flex: none;
   align-items: center;
   justify-content: center;
-  color: var(--primary);
+  margin-right: 6px;
+  color: inherit;
   line-height: 1;
   pointer-events: none;
 }
@@ -1196,60 +1228,71 @@ nav {
 }
 .shop-map-marker-label {
   display: block;
-  flex: 0 1 auto;
-  width: max-content;
-  max-width: min(240px, 70vw);
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 27px;
   overflow: hidden;
-  padding: 0;
+  padding: 3px 7px;
   border: 0;
   background: transparent;
   box-shadow: none;
-  color: #252522;
+  color: inherit;
   font-family: Meiryo, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1.5;
+  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: auto;
 }
 .shop-map-marker-label:hover,
 .shop-map-marker-label:focus-visible {
-  color: #8c3027;
+  color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.shop-map-marker-registered {
+.shop-map-marker-level-1 {
   --marker-fill: var(--shop-marker-level-1);
+  --marker-badge-ink: #172820;
+  --marker-storefront-ink: #62564e;
 }
-.shop-map-marker-registered.shop-map-marker-level-1 {
-  --marker-fill: var(--shop-marker-level-1);
-  --marker-stroke: #a97970;
-}
-.shop-map-marker-registered.shop-map-marker-level-2 {
+.shop-map-marker-level-2 {
   --marker-fill: var(--shop-marker-level-2);
+  --marker-badge-ink: #172820;
+  --marker-storefront-ink: #62564e;
 }
-.shop-map-marker-registered.shop-map-marker-level-3 {
+.shop-map-marker-level-3 {
   --marker-fill: var(--shop-marker-level-3);
 }
-.shop-map-marker-registered.shop-map-marker-level-4 {
+.shop-map-marker-level-4 {
   --marker-fill: var(--shop-marker-level-4);
 }
-.shop-map-marker-registered.shop-map-marker-level-5 {
+.shop-map-marker-level-5 {
   --marker-fill: var(--shop-marker-level-5);
 }
-.shop-map-marker-unregistered {
-  --marker-fill: var(--shop-marker-unregistered);
+.shop-map-marker:is(
+    .is-selected,
+    .is-highlighted,
+    .is-map-hovered,
+    .is-map-focused
+  )
+  .shop-map-marker-label-wrap {
+  --marker-bubble-fill: #252a35;
+  --marker-bubble-border: #343b47;
 }
-.shop-map-marker.is-highlighted > svg {
-  filter: drop-shadow(0 3px 4px rgb(37 37 34 / 32%));
-  transform: scale(1.06);
+[data-show-shop-labels] .shop-map-marker,
+.shop-map-marker:is(.is-selected, .has-shop-label) {
+  width: max-content;
+  height: auto;
+  padding-bottom: 6px;
 }
-.shop-map-marker.is-selected > svg {
-  filter: drop-shadow(0 4px 5px rgb(37 37 34 / 34%));
-  transform: scale(1.1);
+[data-show-shop-labels] .shop-map-marker-pin,
+.shop-map-marker:is(.is-selected, .has-shop-label) .shop-map-marker-pin {
+  display: none;
 }
-.shop-map-marker.is-selected .shop-map-marker-label-wrap {
+[data-show-shop-labels] .shop-map-marker-label-wrap,
+.shop-map-marker:is(.is-selected, .has-shop-label) .shop-map-marker-label-wrap {
   display: flex;
 }
 .map-top {
@@ -1274,15 +1317,24 @@ nav {
   place-items: center;
   box-shadow: 0 2px 10px #25252212;
 }
-.area-button {
+.area-search-feedback {
   position: absolute;
   z-index: 500;
   bottom: 12px;
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
-  box-shadow: 0 3px 18px #25252222;
   font-size: 14px;
+}
+.area-search-status {
+  display: block;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  box-shadow: 0 2px 10px #25252212;
+  color: var(--text);
+  pointer-events: none;
 }
 .empty {
   padding: 28px 24px;
@@ -4385,13 +4437,14 @@ nav {
   .shop-card:last-child {
     border: 0;
   }
-  .area-button {
+  .area-search-feedback {
     top: 10px;
     bottom: auto;
     transition: opacity 160ms ease;
   }
-  .mobile-sheet-full .area-button {
+  .mobile-sheet-full .area-search-feedback {
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
   }
   footer {
