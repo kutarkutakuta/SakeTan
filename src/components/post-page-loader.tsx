@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Store } from "lucide-react";
 import { PostForm } from "@/components/post-form";
+import { PostPageHeader } from "@/components/post-page-header";
 import { HomeRedirect } from "@/components/home-redirect";
 import {
   errorMessage,
@@ -102,10 +102,9 @@ export function PostPageLoader() {
 
   return (
     <main id="main" className="page post-page">
-      <a className="back" href={`/shops/${shopId}`}>
-        <ArrowLeft size={17} />
-        酒屋に戻る
-      </a>
+      {(!data || !data.shop.is_active) && (
+        <PostPageHeader shopId={shopId} shopName={data?.shop.name} />
+      )}
       {loading && !data && <p className="muted">取扱情報を読み込んでいます…</p>}
       {error && (
         <div className="card empty">
@@ -122,22 +121,7 @@ export function PostPageLoader() {
       )}
       {data &&
         (!data.shop.is_active ? (
-          <>
-            <div className="page-head post-page-head">
-              <div className="post-page-title">
-                <h1>取扱銘柄の編集</h1>
-                <a
-                  className="post-shop"
-                  href={`/shops/${data.shop.id}`}
-                  title={data.shop.name}
-                >
-                  <Store size={16} aria-hidden="true" />
-                  <span>{data.shop.name}</span>
-                </a>
-              </div>
-            </div>
-            <p className="notice">この酒屋は無効化されています。</p>
-          </>
+          <p className="notice">この酒屋は無効化されています。</p>
         ) : (
           <PostForm
             shop={data.shop}

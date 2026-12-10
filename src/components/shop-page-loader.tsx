@@ -180,8 +180,11 @@ export function ShopPageLoader({
               target="_blank"
               rel="noopener noreferrer"
             >
-              営業時間等をGoogle マップで確認
-              <ExternalLink size={14} />
+              <span className="shop-google-map-label">
+                営業時間等をGoogle マップで確認
+              </span>
+              <span className="shop-google-map-label-short">Google マップ</span>
+              <ExternalLink size={14} aria-hidden="true" />
             </a>
             {data.shop.is_active && data.shop.seeking_brand_info && (
               <ShopBrandInfoNotice />

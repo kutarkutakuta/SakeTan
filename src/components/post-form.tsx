@@ -3,7 +3,7 @@
 import { useModalDialog } from "@/components/use-modal-dialog";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Copy, FilePenLine, Plus, Store, X } from "lucide-react";
+import { Copy, FilePenLine, Plus, X } from "lucide-react";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
 import { loadBrandCatalog } from "@/lib/brand-catalog";
 import { prioritizeBrewerySearchResults } from "@/lib/brewery-search";
@@ -23,6 +23,8 @@ import type {
 import { BrandFilterCount } from "./brand-filter-controls";
 import { BrandListFilters } from "./brand-list-filters";
 import { BrandInfoLink } from "./brand-info-link";
+import { BrandCardArt } from "./brand-card-art";
+import { PostPageHeader } from "./post-page-header";
 import {
   ShopBrandCopyDialog,
   type ShopBrandCopyDirection,
@@ -356,14 +358,7 @@ export function PostForm({
 
   return (
     <div className="quick-post">
-      <div className="page-head post-page-head">
-        <div className="post-page-title">
-          <h1>取扱銘柄の編集</h1>
-          <a className="post-shop" href={`/shops/${shop.id}`} title={shop.name}>
-            <Store size={16} aria-hidden="true" />
-            <span>{shop.name}</span>
-          </a>
-        </div>
+      <PostPageHeader shopId={shop.id} shopName={shop.name}>
         {!catalogBusy && (
           <div className="post-brand-request">
             <button
@@ -420,7 +415,7 @@ export function PostForm({
             </div>
           </details>
         )}
-      </div>
+      </PostPageHeader>
       <BrandListFilters
         query={query}
         onQueryChange={setQuery}
@@ -458,98 +453,107 @@ export function PostForm({
             totalCount={catalog.length}
           />
           {firstAddableBrand && (
-            <span className="brand-options-shortcut">Enterで先頭を追加</span>
+            <span className="brand-options-shortcut" key={firstAddableBrand.id}>
+              Enterで先頭を追加
+            </span>
           )}
         </div>
-        {visibleBrands.map((brand) => {
-          const isWorking = working.has(brand.id);
-          const relationStatus = relationStatuses.get(brand.id);
-          const resolvedBreweryName = breweryName(brand);
-          const prefecture = brandPrefecture(brand);
-          return (
-            <div
-              className={
-                "brand-option" +
-                (firstAddableBrand?.id === brand.id
-                  ? " brand-option-keyboard-target"
-                  : "")
-              }
-              key={brand.id}
-            >
-              <span>
-                <span className="brand-option-meta">
-                  {resolvedBreweryName === "酒蔵未登録" ? (
-                    <span>{resolvedBreweryName}</span>
+        {visibleBrands.length > 0 && (
+          <div className="brand-list post-brand-list">
+            {visibleBrands.map((brand) => {
+              const isWorking = working.has(brand.id);
+              const relationStatus = relationStatuses.get(brand.id);
+              const resolvedBreweryName = breweryName(brand);
+              const prefecture = brandPrefecture(brand);
+              return (
+                <div
+                  className={
+                    "brand-item has-brand-art brand-option" +
+                    (firstAddableBrand?.id === brand.id
+                      ? " brand-option-keyboard-target"
+                      : "")
+                  }
+                  key={brand.id}
+                >
+                  <BrandCardArt />
+                  <span className="brand-item-copy">
+                    <span className="brand-option-meta">
+                      {resolvedBreweryName === "酒蔵未登録" ? (
+                        <span>{resolvedBreweryName}</span>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={`${resolvedBreweryName}の銘柄に絞り込む`}
+                          onClick={() => setQuery(resolvedBreweryName)}
+                        >
+                          {resolvedBreweryName}
+                        </button>
+                      )}
+                      {prefecture && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <button
+                            type="button"
+                            aria-label={`${prefecture}で絞り込む`}
+                            onClick={() =>
+                              setSelectedPrefectures(new Set([prefecture]))
+                            }
+                          >
+                            {prefecture}
+                          </button>
+                        </>
+                      )}
+                    </span>
+                    <span className="brand-option-name">
+                      <BrandInfoLink
+                        brandId={brand.id}
+                        brandName={brand.name}
+                        returnTo={`/post?shop_id=${shop.id}`}
+                      />
+                      {brand.registration_status === "pending" && (
+                        <span className="status-badge pending">申請中</span>
+                      )}
+                      {brand.name_kana && (
+                        <span className="brand-option-kana">
+                          {brand.name_kana}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  {relationStatus ? (
+                    <label className="brand-status-select">
+                      <span className="sr-only">{brand.name}の取扱状況</span>
+                      <select
+                        value={relationStatus}
+                        disabled={isWorking}
+                        onChange={(event) =>
+                          void changeStatus(
+                            brand,
+                            event.target.value as ShopBrandStatus,
+                          )
+                        }
+                      >
+                        <option value="available">取扱あり</option>
+                        <option value="unavailable">現在は取扱なし</option>
+                        <option value="incorrect">誤った取扱情報</option>
+                      </select>
+                    </label>
                   ) : (
                     <button
                       type="button"
-                      aria-label={`${resolvedBreweryName}の銘柄に絞り込む`}
-                      onClick={() => setQuery(resolvedBreweryName)}
+                      className="quick-add"
+                      disabled={isWorking}
+                      onClick={() => void addBrand(brand)}
+                      aria-label={`${brand.name}を取扱ありとして追加`}
                     >
-                      {resolvedBreweryName}
+                      <Plus size={20} />
                     </button>
                   )}
-                  {prefecture && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <button
-                        type="button"
-                        aria-label={`${prefecture}で絞り込む`}
-                        onClick={() =>
-                          setSelectedPrefectures(new Set([prefecture]))
-                        }
-                      >
-                        {prefecture}
-                      </button>
-                    </>
-                  )}
-                </span>
-                <span className="brand-option-name">
-                  <BrandInfoLink
-                    brandId={brand.id}
-                    brandName={brand.name}
-                    returnTo={`/post?shop_id=${shop.id}`}
-                  />
-                  {brand.registration_status === "pending" && (
-                    <span className="status-badge pending">申請中</span>
-                  )}
-                  {brand.name_kana && (
-                    <span className="brand-option-kana">{brand.name_kana}</span>
-                  )}
-                </span>
-              </span>
-              {relationStatus ? (
-                <label className="brand-status-select">
-                  <span className="sr-only">{brand.name}の取扱状況</span>
-                  <select
-                    value={relationStatus}
-                    disabled={isWorking}
-                    onChange={(event) =>
-                      void changeStatus(
-                        brand,
-                        event.target.value as ShopBrandStatus,
-                      )
-                    }
-                  >
-                    <option value="available">取扱あり</option>
-                    <option value="unavailable">現在は取扱なし</option>
-                    <option value="incorrect">誤った取扱情報</option>
-                  </select>
-                </label>
-              ) : (
-                <button
-                  type="button"
-                  className="quick-add"
-                  disabled={isWorking}
-                  onClick={() => void addBrand(brand)}
-                  aria-label={`${brand.name}を取扱ありとして追加`}
-                >
-                  <Plus size={20} />
-                </button>
-              )}
-            </div>
-          );
-        })}
+                </div>
+              );
+            })}
+          </div>
+        )}
         {catalogBusy && <p className="brand-status">読み込んでいます…</p>}
         {!catalogBusy && visibleBrands.length === 0 && (
           <p className="brand-status">
