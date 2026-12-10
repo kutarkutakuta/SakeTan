@@ -1,5 +1,7 @@
 "use client";
 
+import { useModalDialog } from "@/components/use-modal-dialog";
+
 import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { LoginRequired } from "@/components/login-required";
@@ -36,17 +38,7 @@ export function ShopEditDialog({
   const [retry, setRetry] = useState(0);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    const previousOverflow = document.body.style.overflow;
-    pageScroll.current = window.scrollY;
-    document.body.style.overflow = "hidden";
-    dialog?.showModal();
-    return () => {
-      dialog?.close();
-      document.body.style.overflow = previousOverflow;
-    };
-  }, []);
+  useModalDialog(dialogRef, { scrollPosition: pageScroll });
 
   useEffect(() => {
     const controller = new AbortController();

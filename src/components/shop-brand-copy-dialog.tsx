@@ -1,5 +1,7 @@
 "use client";
 
+import { useModalDialog } from "@/components/use-modal-dialog";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Search, X } from "lucide-react";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
@@ -66,17 +68,7 @@ export function ShopBrandCopyDialog({
       : { sourceId: shop.id, targetIds: selectedIds };
   }, [incoming, selected, shop.id]);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    dialog?.showModal();
-    searchRef.current?.focus();
-    return () => {
-      dialog?.close();
-      document.body.style.overflow = previousOverflow;
-    };
-  }, []);
+  useModalDialog(dialogRef, { initialFocus: searchRef });
 
   useEffect(() => {
     const normalizedQuery = query.trim();

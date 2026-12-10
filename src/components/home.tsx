@@ -9,13 +9,10 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
-  ArrowRight,
   ChevronDown,
-  ChevronRight,
   ChevronUp,
   GripHorizontal,
   Search,
-  MessageCircle,
   X,
   LocateFixed,
   Plus,
@@ -27,9 +24,16 @@ import {
   useShopCommentPopover,
 } from "./home/shop-comment-popover";
 import { ShopListCard } from "./home/shop-list-card";
+import {
+  ExplorePicker,
+  ExplorePickerButtons,
+  type ExplorePickerMode,
+} from "./home/explore-picker";
+import {
+  ExploreSearchResults,
+  type ExploreSearchResult,
+} from "./home/explore-search-results";
 import { ShopCommentDialog } from "./shop-comment-dialog";
-import { BrandCardArt } from "./brand-card-art";
-import { PlaceCardArt } from "./place-card-art";
 import { useShopMetadata } from "./home/use-shop-metadata";
 import { useToast } from "./toast-provider";
 import { errorMessage, fetchJson } from "@/lib/client";
@@ -37,8 +41,11 @@ import {
   mapAreaSearchKey,
   mapAwareShopPath,
   mapReturnPath,
+  mapViewForShops,
   resolveInitialMapTarget,
   saveSessionMapView,
+  setMapRegionParams,
+  type MapRegion,
   type MapView,
 } from "@/lib/map-view";
 import { mapBoundsCenter, visibleShopList } from "@/lib/shop-order";
@@ -50,13 +57,7 @@ const shopsPerPage = 20;
 const searchShopsPerPage = 10;
 const areaSearchDelay = 300;
 
-type SearchResults = {
-  brands: Brand[];
-  shops: Shop[];
-  shopsHasMore: boolean;
-};
-
-const emptySearchResults = (): SearchResults => ({
+const emptySearchResults = (): ExploreSearchResult => ({
   brands: [],
   shops: [],
   shopsHasMore: false,
@@ -69,6 +70,7 @@ function searchRequestParams(
 ) {
   const params = new URLSearchParams({
     q: query,
+    shop_match: "name",
     shop_limit: String(searchShopsPerPage),
     shop_offset: String(offset),
   });
@@ -97,6 +99,7 @@ export function Home({
   initialBrand,
   initialShop,
   initialArea,
+  initialRegion,
   initialMapView,
   initialError,
 }: {
@@ -104,6 +107,7 @@ export function Home({
   initialBrand: Brand | null;
   initialShop: Shop | null;
   initialArea?: { shops: Shop[]; total: number };
+  initialRegion?: MapRegion;
   initialMapView?: MapView;
   initialError?: string;
 }) {
@@ -131,8 +135,13 @@ export function Home({
   const [mobileSearchOpen, setMobileSearchOpen] = useState(
     Boolean(initialBrand),
   );
-  const [results, setResults] = useState<SearchResults>(emptySearchResults);
+  const [results, setResults] =
+    useState<ExploreSearchResult>(emptySearchResults);
   const [brand, setBrand] = useState<Brand | null>(initialBrand);
+  const [region, setRegion] = useState(initialRegion);
+  const regionRef = useRef(initialRegion);
+  const [picker, setPicker] = useState<ExplorePickerMode | null>(null);
+  const [targetZoom, setTargetZoom] = useState<number>();
   const [selected, setSelected] = useState<string | null>(
     initialShopPosition ? (initialShop?.id ?? null) : null,
   );
@@ -186,19 +195,6 @@ export function Home({
   const shopSheetRef = useRef<HTMLElement>(null);
   const sheetDragStart = useRef<number | null>(null);
   const sheetDragMoved = useRef(false);
-  useEffect(() => {
-    const toggleMobileSearch = () => {
-      setMobileSearchOpen((current) => {
-        const next = !current;
-        if (next)
-          window.requestAnimationFrame(() => searchInputRef.current?.focus());
-        return next;
-      });
-    };
-    window.addEventListener("sake:toggle-search", toggleMobileSearch);
-    return () =>
-      window.removeEventListener("sake:toggle-search", toggleMobileSearch);
-  }, []);
   const visibleShops = useMemo(
     () => visibleShopList(shops, shopListCenter, selected, visibleShopLimit),
     [selected, shopListCenter, shops, visibleShopLimit],
@@ -258,6 +254,7 @@ export function Home({
       area?: Bounds,
       keepSelection = false,
       listCenter?: [number, number],
+      focusRegion = false,
     ) => {
       cancelAreaSearch();
       const request = {
@@ -270,6 +267,9 @@ export function Home({
       setError("");
       try {
         const params = new URLSearchParams();
+        const region = regionRef.current;
+        if (region) params.set("prefecture", region.prefecture);
+        if (region?.city) params.set("city", region.city);
         if (filter) params.set("brand_id", filter.id);
         if (area)
           Object.entries(area).forEach(([k, v]) => params.set(k, String(v)));
@@ -281,6 +281,12 @@ export function Home({
         if (areaRequest.current !== request) return;
         loadedAreaKey.current = request.key;
         const nextShops = data.shops;
+        const regionView = focusRegion ? mapViewForShops(nextShops) : undefined;
+        if (regionView) {
+          setTargetZoom(regionView.zoom);
+          setPreserveMapZoom(false);
+          setCenter(regionView.center);
+        }
         const selectedShopId = keepSelection ? selectedRef.current : null;
         const nextSelected =
           selectedShopId && nextShops.some((shop) => shop.id === selectedShopId)
@@ -290,7 +296,9 @@ export function Home({
         setShops(nextShops);
         setShopTotal(data.total);
         setShopListCenter(
-          listCenter ?? (area ? mapBoundsCenter(area) : undefined),
+          regionView?.center ??
+            listCenter ??
+            (area ? mapBoundsCenter(area) : undefined),
         );
         setSelected(nextSelected);
         syncSelectedShopUrl(nextSelected);
@@ -354,9 +362,13 @@ export function Home({
         setResolvingInitialArea(false);
         return;
       }
-      void loadShops(initialBrand).finally(() =>
-        setResolvingInitialArea(false),
-      );
+      void loadShops(
+        initialBrand,
+        undefined,
+        false,
+        undefined,
+        Boolean(regionRef.current),
+      ).finally(() => setResolvingInitialArea(false));
     };
     if (!navigator.geolocation) {
       loadDefaultShops();
@@ -411,7 +423,7 @@ export function Home({
           searchLatitude !== undefined && searchLongitude !== undefined
             ? ([searchLatitude, searchLongitude] as [number, number])
             : undefined;
-        const data = await fetchJson<SearchResults>(
+        const data = await fetchJson<ExploreSearchResult>(
           "/api/search?" + searchRequestParams(query.trim(), origin),
           { signal: abort.signal },
           "検索できませんでした",
@@ -439,7 +451,7 @@ export function Home({
     const seq = searchSequence.current;
     setLoadingMoreSearchShops(true);
     try {
-      const data = await fetchJson<SearchResults>(
+      const data = await fetchJson<ExploreSearchResult>(
         "/api/search?" +
           searchRequestParams(
             normalizedQuery,
@@ -487,6 +499,36 @@ export function Home({
       value ? undefined : bounds,
       false,
       mapView?.center ?? center,
+      Boolean(value && regionRef.current),
+    );
+  }
+
+  function chooseRegion(value?: MapRegion) {
+    manualMapFocus.current = true;
+    searchAtLocation.current = false;
+    setResolvingInitialArea(false);
+    regionRef.current = value;
+    setRegion(value);
+    setQuery("");
+    setResults(emptySearchResults());
+    setSelected(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("shop_id");
+    url.searchParams.delete("map_prefecture");
+    setMapRegionParams(url.searchParams, value);
+    window.history.replaceState(window.history.state, "", url);
+    if (value) {
+      setMobileSearchOpen(false);
+      if (window.matchMedia("(max-width: 800px)").matches)
+        setMobileSheetSnap("peek");
+      scrollShopListToTop();
+    }
+    void loadShops(
+      brand,
+      value ? undefined : bounds,
+      false,
+      undefined,
+      Boolean(value),
     );
   }
 
@@ -505,6 +547,8 @@ export function Home({
     searchAtLocation.current = false;
     cancelAreaSearch();
     loadedAreaKey.current = undefined;
+    regionRef.current = undefined;
+    setRegion(undefined);
     setBrand(null);
     setQuery("");
     setResults(emptySearchResults());
@@ -522,6 +566,7 @@ export function Home({
     const url = new URL(window.location.href);
     url.searchParams.delete("brand_id");
     url.searchParams.delete("map_prefecture");
+    setMapRegionParams(url.searchParams);
     window.history.replaceState(window.history.state, "", url);
     selectShop(shop, false, true);
   }
@@ -562,6 +607,7 @@ export function Home({
       typeof shop.longitude === "number"
     ) {
       setPreserveMapZoom(preserveZoom);
+      setTargetZoom(undefined);
       setCenter([shop.latitude, shop.longitude]);
     }
     revealMobileResults("half", false);
@@ -615,8 +661,8 @@ export function Home({
     ? listCommentSummaries[openComment]
     : undefined;
   const returnPathForShop = useCallback(
-    (shopId: string) => mapReturnPath({ brandId: brand?.id, shopId }),
-    [brand?.id],
+    (shopId: string) => mapReturnPath({ brandId: brand?.id, shopId, region }),
+    [brand?.id, region],
   );
   const shopPagePath = useCallback(
     (shopId: string) => mapAwareShopPath(shopId, returnPathForShop(shopId)),
@@ -640,7 +686,7 @@ export function Home({
     const nextTarget = event.relatedTarget;
     if (
       nextTarget instanceof HTMLElement &&
-      nextTarget.closest(".mobile-search-trigger")
+      nextTarget.closest(".map-search-toggle")
     )
       return;
     if (
@@ -650,216 +696,17 @@ export function Home({
       setMobileSearchOpen(false);
   }
 
+  const regionLabel = region ? region.city || region.prefecture : undefined;
+  const resultsHeading = brand
+    ? `「${brand.name}」を扱う酒屋`
+    : regionLabel
+      ? `${regionLabel}の酒屋`
+      : "地図の酒屋";
+
   return (
     <main id="main" className={`explore mobile-sheet-${mobileSheetSnap}`}>
       <div className="explore-grid">
         <aside className="explore-panel">
-          <div
-            id="mobile-search-area"
-            className={`search-area${mobileSearchOpen ? " mobile-search-open" : ""}`}
-            onBlur={closeMobileSearchOnFocusOut}
-          >
-            <div className="search-row">
-              <label className="searchbox">
-                <Search size={21} />
-                <input
-                  ref={searchInputRef}
-                  value={query}
-                  onChange={(e) => {
-                    setHideSearchResults(false);
-                    setQuery(e.target.value);
-                  }}
-                  placeholder="銘柄・酒屋名・地名で検索"
-                  aria-label="銘柄・酒屋名・地名で検索"
-                />
-                {query && (
-                  <button
-                    onClick={() => {
-                      setHideSearchResults(false);
-                      setQuery("");
-                    }}
-                    aria-label="検索をクリア"
-                  >
-                    <X size={18} />
-                  </button>
-                )}
-              </label>
-              <a
-                href="/edit/shop/new"
-                className="mobile-add-shop"
-                aria-label="新しい酒屋を登録"
-                title="新しい酒屋を登録"
-              >
-                <Plus size={22} />
-              </a>
-            </div>
-            {brand && (
-              <div className="active-search-filter">
-                <button
-                  type="button"
-                  className="chip"
-                  aria-label={`${brand.name}${brand.registration_status === "pending" ? "（申請中）" : ""}の絞り込みを解除`}
-                  onClick={() => chooseBrand(null)}
-                >
-                  {brand.name}
-                  {brand.registration_status === "pending" && (
-                    <span
-                      className="pending-triangle"
-                      title="申請中"
-                      aria-hidden="true"
-                    >
-                      △
-                    </span>
-                  )}
-                  <X size={15} aria-hidden="true" />
-                </button>
-              </div>
-            )}
-            {query.trim() && !hideSearchResults && (
-              <div className="search-results" aria-live="polite">
-                <h3>銘柄</h3>
-                {results.brands.map((b) => (
-                  <button
-                    className="search-result"
-                    key={b.id}
-                    aria-label={`${b.name}${b.registration_status === "pending" ? "（申請中）" : ""} ${b.brewery_name ?? "酒蔵未登録"} / ${b.prefecture ?? "地域未登録"}`}
-                    onClick={() => chooseBrand(b)}
-                  >
-                    <BrandCardArt />
-                    <span className="search-result-copy">
-                      <strong>
-                        {b.name}
-                        {b.registration_status === "pending" && (
-                          <span
-                            className="pending-search-label"
-                            title="申請中"
-                            aria-hidden="true"
-                          >
-                            <span className="pending-triangle">△</span>
-                            申請中
-                          </span>
-                        )}
-                      </strong>
-                      <small>
-                        {b.brewery_name ?? "酒蔵未登録"} /{" "}
-                        {b.prefecture ?? "地域未登録"}
-                      </small>
-                    </span>
-                    <ArrowRight size={18} className="search-result-arrow" />
-                  </button>
-                ))}
-                <h3 className="search-results-heading">
-                  <span>酒屋</span>
-                  <span className="search-result-summary">
-                    {results.shops.length}
-                    {results.shopsHasMore ? "件以上" : "件"}
-                    {searchOrigin
-                      ? userLocation
-                        ? "・現在地に近い順"
-                        : "・地図の中心に近い順"
-                      : ""}
-                  </span>
-                </h3>
-                {results.shops.map((s) => {
-                  const commentSummary = listCommentSummaries[s.id];
-                  const commentCount = commentSummary?.total ?? 0;
-                  const brandCount = shopBrandTotals[s.id];
-                  const commentOpen = openComment === s.id;
-                  return (
-                    <div
-                      className="search-result search-shop-result"
-                      key={s.id}
-                    >
-                      <button
-                        type="button"
-                        className="search-result-select"
-                        aria-label={`${s.name}を地図で表示`}
-                        onClick={() => chooseShop(s)}
-                      >
-                        <PlaceCardArt type="shop" />
-                        <span className="search-result-copy">
-                          <strong>{s.name}</strong>
-                          <span className="search-shop-result-meta">
-                            <small>
-                              {s.prefecture ?? "地域未登録"}
-                              {s.city ? ` ${s.city}` : ""}
-                            </small>
-                            {brandCount !== undefined && (
-                              <span
-                                className="search-shop-brand-count"
-                                aria-label={`取扱銘柄${brandCount}件`}
-                              >
-                                {brandCount}銘柄
-                              </span>
-                            )}
-                          </span>
-                        </span>
-                      </button>
-                      <div className="search-shop-result-actions">
-                        <button
-                          type="button"
-                          data-comment-trigger
-                          className={`shop-comment-trigger${commentOpen ? " active" : ""}`}
-                          aria-label={`${s.name}のコメント${commentCount}件を表示`}
-                          aria-expanded={commentOpen}
-                          aria-controls={
-                            commentOpen ? "latest-shop-comment" : undefined
-                          }
-                          onClick={(event) =>
-                            toggleShopComment(s.id, event.currentTarget)
-                          }
-                        >
-                          <MessageCircle
-                            size={18}
-                            strokeWidth={1.8}
-                            aria-hidden="true"
-                          />
-                          {commentCount > 0 && (
-                            <span
-                              className="shop-comment-count"
-                              aria-hidden="true"
-                            >
-                              {commentCount}
-                            </span>
-                          )}
-                        </button>
-                        <a
-                          className="shop-page-link search-shop-page-link"
-                          href={shopPagePath(s.id)}
-                          aria-label={`${s.name}の詳細を見る`}
-                          onClick={() => prepareShopNavigation(s.id)}
-                        >
-                          詳細へ
-                          <ChevronRight
-                            size={16}
-                            strokeWidth={2}
-                            aria-hidden="true"
-                          />
-                        </a>
-                      </div>
-                    </div>
-                  );
-                })}
-                {results.shopsHasMore && (
-                  <div className="search-results-more">
-                    <button
-                      type="button"
-                      className="button ghost small"
-                      disabled={loadingMoreSearchShops}
-                      onClick={() => void loadMoreSearchShops()}
-                    >
-                      {loadingMoreSearchShops
-                        ? "読み込んでいます…"
-                        : "酒屋をもっと見る"}
-                    </button>
-                  </div>
-                )}
-                {!results.brands.length && !results.shops.length && (
-                  <p className="muted">該当する銘柄・酒屋がありません</p>
-                )}
-              </div>
-            )}
-          </div>
           <section
             ref={shopSheetRef}
             className={`shop-sheet shop-sheet-${mobileSheetSnap} ${draggingSheet ? "dragging" : ""}`}
@@ -867,7 +714,7 @@ export function Home({
           >
             <div className="result-heading">
               <div className="result-heading-copy">
-                <h2>{brand ? `「${brand.name}」を扱う酒屋` : "地図の酒屋"}</h2>
+                <h2>{resultsHeading}</h2>
               </div>
               <span className="desktop-result-count count" role="status">
                 {shopCountLabel}
@@ -896,9 +743,7 @@ export function Home({
                 <span
                   className={`shop-sheet-label${shopTotal > mapShopLimit ? " shop-sheet-label-limited" : ""}`}
                 >
-                  <strong>
-                    {brand ? `「${brand.name}」を扱う酒屋` : "地図の酒屋"}
-                  </strong>
+                  <strong>{resultsHeading}</strong>
                   <span className="count" role="status">
                     {shopCountLabel}
                   </span>
@@ -1028,11 +873,118 @@ export function Home({
             onBounds={handleMapBounds}
             center={center}
             initialZoom={initialMapTarget.initialZoom}
+            targetZoom={targetZoom}
             onViewChange={handleMapViewChange}
             preserveZoom={preserveMapZoom}
             mobileSelectionOffsetY={56}
           />
+          <div
+            id="mobile-search-area"
+            className={`search-area${mobileSearchOpen ? " mobile-search-open" : ""}`}
+            onBlur={closeMobileSearchOnFocusOut}
+          >
+            <div className="search-row">
+              <label className="searchbox">
+                <Search size={21} />
+                <input
+                  ref={searchInputRef}
+                  value={query}
+                  onChange={(e) => {
+                    setHideSearchResults(false);
+                    setQuery(e.target.value);
+                  }}
+                  placeholder="銘柄名・酒蔵名・酒屋名で検索"
+                  aria-label="銘柄名・酒蔵名・酒屋名で検索"
+                />
+                {query && (
+                  <button
+                    onClick={() => {
+                      setHideSearchResults(false);
+                      setQuery("");
+                    }}
+                    aria-label="検索をクリア"
+                  >
+                    <X size={18} />
+                  </button>
+                )}
+              </label>
+              <ExplorePickerButtons
+                className="explore-picker-desktop"
+                regionLabel={regionLabel}
+                onOpen={setPicker}
+              />
+            </div>
+            {brand && (
+              <div className="active-search-filter">
+                <button
+                  type="button"
+                  className="chip"
+                  aria-label={`${brand.name}${brand.registration_status === "pending" ? "（申請中）" : ""}の絞り込みを解除`}
+                  onClick={() => chooseBrand(null)}
+                >
+                  {brand.name}
+                  {brand.registration_status === "pending" && (
+                    <span
+                      className="pending-triangle"
+                      title="申請中"
+                      aria-hidden="true"
+                    >
+                      △
+                    </span>
+                  )}
+                  <X size={15} aria-hidden="true" />
+                </button>
+              </div>
+            )}
+            {query.trim() && !hideSearchResults && (
+              <ExploreSearchResults
+                results={results}
+                distanceFrom={
+                  searchOrigin
+                    ? userLocation
+                      ? "現在地"
+                      : "地図の中心"
+                    : undefined
+                }
+                loadingMore={loadingMoreSearchShops}
+                brandTotals={shopBrandTotals}
+                commentSummaries={listCommentSummaries}
+                openCommentId={openComment}
+                onChooseBrand={chooseBrand}
+                onChooseShop={chooseShop}
+                onToggleComment={toggleShopComment}
+                shopHref={shopPagePath}
+                onShopNavigate={prepareShopNavigation}
+                onLoadMore={loadMoreSearchShops}
+              />
+            )}
+          </div>
           <div className="map-top">
+            <button
+              type="button"
+              className="icon-button map-search-toggle"
+              aria-controls="mobile-search-area"
+              aria-expanded={mobileSearchOpen}
+              aria-label={mobileSearchOpen ? "検索を閉じる" : "検索を開く"}
+              onClick={() => {
+                setMobileSearchOpen(!mobileSearchOpen);
+                if (!mobileSearchOpen)
+                  window.requestAnimationFrame(() =>
+                    searchInputRef.current?.focus(),
+                  );
+              }}
+            >
+              {mobileSearchOpen ? (
+                <X size={21} aria-hidden="true" />
+              ) : (
+                <Search size={21} aria-hidden="true" />
+              )}
+            </button>
+            <ExplorePickerButtons
+              className="explore-picker-mobile"
+              regionLabel={regionLabel}
+              onOpen={setPicker}
+            />
             <button
               className="icon-button"
               aria-label="現在地に移動"
@@ -1044,6 +996,7 @@ export function Home({
                       p.coords.longitude,
                     ];
                     setPreserveMapZoom(false);
+                    setTargetZoom(undefined);
                     setUserLocation(location);
                     setCenter(location);
                   },
@@ -1078,6 +1031,13 @@ export function Home({
           )}
         </section>
       </div>
+      <ExplorePicker
+        mode={picker}
+        region={region}
+        onClose={() => setPicker(null)}
+        onBrand={chooseBrand}
+        onRegion={chooseRegion}
+      />
       {commentDialogShop && (
         <ShopCommentDialog
           shopId={commentDialogShop.id}

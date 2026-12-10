@@ -202,6 +202,7 @@ export default function ShopMap({
   onViewChange,
   center,
   initialZoom,
+  targetZoom,
   preserveZoom = false,
   mobileSelectionOffsetY = 0,
   compact = false,
@@ -215,6 +216,7 @@ export default function ShopMap({
   onViewChange?: (view: MapView) => void;
   center?: [number, number];
   initialZoom?: number;
+  targetZoom?: number;
   preserveZoom?: boolean;
   mobileSelectionOffsetY?: number;
   locate?: number;
@@ -228,6 +230,7 @@ export default function ShopMap({
   const onViewChangeRef = useRef(onViewChange);
   const centerRef = useRef(center);
   const initialZoomRef = useRef(initialZoom);
+  const targetZoomRef = useRef(targetZoom);
   const selectedRef = useRef(selected);
   const compactRef = useRef(compact);
   const shopsRef = useRef(shops);
@@ -243,6 +246,7 @@ export default function ShopMap({
   onSelectRef.current = onSelect;
   onViewChangeRef.current = onViewChange;
   centerRef.current = center;
+  targetZoomRef.current = targetZoom;
   selectedRef.current = selected;
   compactRef.current = compact;
   shopsRef.current = shops;
@@ -259,6 +263,7 @@ export default function ShopMap({
             ? { lat: initialCenter[0], lng: initialCenter[1] }
             : { lat: 36.3, lng: 138.4 },
           zoom:
+            targetZoomRef.current ??
             initialZoomRef.current ??
             (initialCenter ? (compactRef.current ? 17 : 14) : 5),
           mapId: googleMapId(),
@@ -323,7 +328,7 @@ export default function ShopMap({
         center: { lat: center[0], lng: center[1] },
         ...(preserveZoom && isSelectedShopCenter
           ? {}
-          : { zoom: compact ? 17 : 14 }),
+          : { zoom: targetZoom ?? (compact ? 17 : 14) }),
       });
       const shouldOffsetSelectedShop =
         mobileSelectionOffsetY > 0 &&
@@ -339,7 +344,7 @@ export default function ShopMap({
       if (animationFrame !== undefined)
         window.cancelAnimationFrame(animationFrame);
     };
-  }, [center, compact, mobileSelectionOffsetY, preserveZoom]);
+  }, [center, compact, mobileSelectionOffsetY, preserveZoom, targetZoom]);
 
   useEffect(() => {
     if (!libraries || !map.current) return;

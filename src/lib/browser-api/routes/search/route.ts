@@ -22,6 +22,7 @@ export async function GET(request: Request) {
   const scope = searchParams.get("scope");
   const brandsOnly = scope === "brands";
   const shopsOnly = scope === "shops";
+  const namesOnly = searchParams.get("shop_match") === "name";
   const shopLimit = optionalNumber(searchParams, "shop_limit", 1, 50);
   const shopOffset = optionalNumber(searchParams, "shop_offset", 0, 10000);
   const latitude = optionalNumber(searchParams, "latitude", -90, 90);
@@ -51,13 +52,24 @@ export async function GET(request: Request) {
         hasMore: (result.data?.length ?? 0) > 200,
       };
     }
-    const result = await client.rpc("search_shop_candidates", {
-      p_query: q,
-      p_latitude: latitude,
-      p_longitude: longitude,
-      p_limit: requestedShopLimit + 1,
-      p_offset: requestedShopOffset,
-    });
+    let result = await client.rpc(
+      namesOnly ? "search_shop_name_candidates" : "search_shop_candidates",
+      {
+        p_query: q,
+        p_latitude: latitude,
+        p_longitude: longitude,
+        p_limit: requestedShopLimit + 1,
+        p_offset: requestedShopOffset,
+      },
+    );
+    // Before the name-only RPC has been deployed, the map RPC also searches shop names only.
+    if (namesOnly && result.error?.code === "PGRST202") {
+      result = await client
+        .rpc("search_shops", { p_query: q })
+        .order("name")
+        .order("id")
+        .range(requestedShopOffset, requestedShopOffset + requestedShopLimit);
+    }
     return {
       ...result,
       data: result.data?.slice(0, requestedShopLimit) ?? null,

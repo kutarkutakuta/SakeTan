@@ -1,5 +1,7 @@
 "use client";
 
+import { useModalDialog } from "@/components/use-modal-dialog";
+
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -203,18 +205,10 @@ export function EditDetailClient({
     };
   }, [publicTitle]);
 
-  useEffect(() => {
-    if (!detailDialog) return;
-    const dialog = dialogRef.current;
-    dialogScroll.current = window.scrollY;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    dialog?.showModal();
-    return () => {
-      dialog?.close();
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [detailDialog]);
+  useModalDialog(dialogRef, {
+    open: Boolean(detailDialog),
+    scrollPosition: dialogScroll,
+  });
 
   useLayoutEffect(() => {
     if (savedScroll.current === null) return;

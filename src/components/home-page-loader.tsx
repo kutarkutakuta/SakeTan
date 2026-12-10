@@ -14,6 +14,7 @@ import {
   mapViewForShops,
   parseMapView,
   readSessionMapView,
+  type MapRegion,
   type MapView,
 } from "@/lib/map-view";
 import type { Brand, Shop } from "@/lib/types";
@@ -39,6 +40,13 @@ export function HomePageLoader({ ready }: { ready: boolean }) {
   const brandId = initialParams.brand_id ?? "";
   const shopId = initialParams.shop_id ?? "";
   const prefecture = initialParams.map_prefecture;
+  const regionPrefecture = initialParams.region_prefecture;
+  const region: MapRegion | undefined = regionPrefecture
+    ? {
+        prefecture: regionPrefecture,
+        city: initialParams.region_city || undefined,
+      }
+    : undefined;
   const contextQuery = useMemo(() => {
     const query = new URLSearchParams();
     if (brandId) query.set("brand_id", brandId);
@@ -50,10 +58,13 @@ export function HomePageLoader({ ready }: { ready: boolean }) {
   );
   const [loadError, setLoadError] = useState("");
   const [missing, setMissing] = useState(false);
-  const regionalQuery =
-    brandId && prefecture && !shopId
-      ? new URLSearchParams({ brand_id: brandId, prefecture }).toString()
-      : "";
+  const regionalParams = new URLSearchParams();
+  if (region || (brandId && prefecture && !shopId)) {
+    regionalParams.set("prefecture", region?.prefecture ?? prefecture);
+    if (brandId) regionalParams.set("brand_id", brandId);
+    if (region?.city) regionalParams.set("city", region.city);
+  }
+  const regionalQuery = regionalParams.toString();
   const [regionalSearch, setRegionalSearch] = useState<{
     results?: { shops: Shop[]; total: number };
     error?: string;
@@ -66,7 +77,7 @@ export function HomePageLoader({ ready }: { ready: boolean }) {
   useEffect(() => {
     if (!regionalQuery) return;
     const controller = new AbortController();
-    const fallback = "この県の取扱店舗を取得できませんでした";
+    const fallback = "この地域の酒屋を取得できませんでした";
     void fetchJson<{ shops: Shop[]; total: number }>(
       `/api/shops?${regionalQuery}`,
       { signal: controller.signal },
@@ -117,12 +128,14 @@ export function HomePageLoader({ ready }: { ready: boolean }) {
   )
     return <main id="main" className="explore" />;
 
-  const initialArea = context.brand ? regionalSearch?.results : undefined;
+  const initialArea =
+    region || context.brand ? regionalSearch?.results : undefined;
   return (
     <Home
       initialBrand={context.brand}
       initialShop={context.shop}
       initialArea={initialArea}
+      initialRegion={region}
       initialMapView={
         urlMapView ??
         (initialArea && mapViewForShops(initialArea.shops)) ??

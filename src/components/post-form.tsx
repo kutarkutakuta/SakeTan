@@ -1,5 +1,7 @@
 "use client";
 
+import { useModalDialog } from "@/components/use-modal-dialog";
+
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Copy, FilePenLine, Plus, Store, X } from "lucide-react";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
@@ -113,18 +115,10 @@ export function PostForm({
     return () => abort.abort();
   }, [showToast]);
 
-  useEffect(() => {
-    if (!requestOpen) return;
-    const dialog = requestDialogRef.current;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    dialog?.showModal();
-    requestNameRef.current?.focus();
-    return () => {
-      dialog?.close();
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [requestOpen]);
+  useModalDialog(requestDialogRef, {
+    open: requestOpen,
+    initialFocus: requestNameRef,
+  });
 
   useEffect(() => {
     if (requestBreweryId || !requestOpen || !requestBreweryName.trim()) {

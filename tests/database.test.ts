@@ -1288,6 +1288,19 @@ test("shop candidate search matches all terms across names, kana and locations",
     assert.deepEqual(await matchingNames("酒商山田 所在地未登録"), [
       "酒商山田 所在地未登録",
     ]);
+    const nameOnly = async (query: string, limit = 10, offset = 0) => {
+      const { rows } = await db.query<{ name: string }>(
+        "select name from public.search_shop_name_candidates($1,35.46,139.63,$2,$3)",
+        [query, limit, offset],
+      );
+      return rows.map(({ name }) => name);
+    };
+    assert.deepEqual(await nameOnly("横浜"), []);
+    assert.deepEqual(await nameOnly("酒商山田　横浜"), []);
+    assert.deepEqual(await nameOnly("酒商山田　川崎"), ["酒商山田 川崎店"]);
+    assert.deepEqual(await nameOnly("しゅしょうやまだ", 1, 1), [
+      "酒商山田 川崎店",
+    ]);
   } finally {
     await db.exec("rollback; reset role");
   }
@@ -1451,7 +1464,6 @@ test("history pages include all users by default and can exclude administrators"
   assert.equal(nonAdmin.rows.length, 1);
   assert.equal(nonAdmin.rows[0].user_name, "Bob");
   assert.equal(nonAdmin.rows[0].total_count, 1);
-
 });
 test("admin restore adds immutable history, ordinary users denied", async () => {
   const history = await scalar(

@@ -27,6 +27,8 @@ export async function browserApi(
     return (await import("./routes/breweries/route")).GET(request);
   if (path === "/api/explore-context")
     return (await import("./routes/explore-context/route")).GET(request);
+  if (path === "/api/explore-options")
+    return (await import("./routes/explore-options/route")).GET(request);
   if (path === "/api/history")
     return (await import("./routes/history/route")).GET(request);
   if (path === "/api/search")

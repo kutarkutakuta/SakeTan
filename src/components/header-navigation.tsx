@@ -3,7 +3,14 @@
 import { useEffect, useState, type FocusEvent, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CircleQuestionMark, Menu, Search, X } from "lucide-react";
+import {
+  CircleQuestionMark,
+  History,
+  House,
+  Menu,
+  Plus,
+  X,
+} from "lucide-react";
 import { HeaderAuth, type HeaderViewer } from "@/components/header-auth";
 import { fetchJson } from "@/lib/client";
 
@@ -11,24 +18,57 @@ const directoryLinks = [
   { href: "/brands", label: "銘柄一覧" },
   { href: "/breweries", label: "酒蔵一覧" },
   { href: "/shops", label: "酒屋一覧" },
-  { href: "/history", label: "更新履歴" },
 ] as const;
 
-function DirectoryLinks() {
+function HistoryLink() {
   const pathname = usePathname();
-  return directoryLinks.map((link) => (
+  return (
     <Link
-      key={link.href}
-      href={link.href}
+      href="/history"
       aria-current={
-        pathname === link.href || pathname.startsWith(`${link.href}/`)
+        pathname === "/history" || pathname.startsWith("/history/")
           ? "page"
           : undefined
       }
     >
-      {link.label}
+      <History size={19} aria-hidden="true" />
+      更新履歴
     </Link>
-  ));
+  );
+}
+
+function DirectoryLinks({
+  showHomeLabel = false,
+}: {
+  showHomeLabel?: boolean;
+}) {
+  const pathname = usePathname();
+  return (
+    <>
+      <Link
+        href="/"
+        aria-label="ホーム"
+        title="ホーム"
+        aria-current={pathname === "/" ? "page" : undefined}
+      >
+        <House size={19} aria-hidden="true" />
+        {showHomeLabel && <span>ホーム</span>}
+      </Link>
+      {directoryLinks.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          aria-current={
+            pathname === link.href || pathname.startsWith(`${link.href}/`)
+              ? "page"
+              : undefined
+          }
+        >
+          {link.label}
+        </Link>
+      ))}
+    </>
+  );
 }
 
 function closeAfterNavigation(event: MouseEvent<HTMLDetailsElement>) {
@@ -46,7 +86,6 @@ function closeOnFocusOut(event: FocusEvent<HTMLDetailsElement>) {
 }
 
 export function HeaderNavigation() {
-  const pathname = usePathname();
   const [viewer, setViewer] = useState<HeaderViewer | null>();
 
   useEffect(() => {
@@ -68,6 +107,7 @@ export function HeaderNavigation() {
       <div className="header-desktop-links">
         <div className="header-directory-links">
           <DirectoryLinks />
+          <HistoryLink />
         </div>
         <Link href="/help" className="nav-help" aria-label="ヘルプ">
           <CircleQuestionMark size={19} aria-hidden="true" />
@@ -75,19 +115,6 @@ export function HeaderNavigation() {
         </Link>
         <HeaderAuth viewer={viewer} />
       </div>
-
-      {pathname === "/" && (
-        <button
-          type="button"
-          className="mobile-search-trigger"
-          aria-controls="mobile-search-area"
-          aria-label="検索を開閉"
-          title="検索"
-          onClick={() => window.dispatchEvent(new Event("sake:toggle-search"))}
-        >
-          <Search size={21} aria-hidden="true" />
-        </button>
-      )}
 
       <details
         className="mobile-header-details"
@@ -106,14 +133,23 @@ export function HeaderNavigation() {
         <span className="mobile-menu-backdrop" aria-hidden="true" />
         <div className="mobile-header-menu">
           <div className="mobile-header-section">
-            <DirectoryLinks />
+            <DirectoryLinks showHomeLabel />
           </div>
-          <Link href="/help" className="mobile-header-link">
-            <CircleQuestionMark size={19} aria-hidden="true" />
-            ヘルプ
-          </Link>
-          <div className="mobile-header-account">
-            <HeaderAuth viewer={viewer} />
+          <div className="mobile-header-section">
+            <Link href="/edit/shop/new">
+              <Plus size={19} aria-hidden="true" />
+              新しい酒屋を登録
+            </Link>
+            <HistoryLink />
+          </div>
+          <div className="mobile-header-section">
+            <Link href="/help">
+              <CircleQuestionMark size={19} aria-hidden="true" />
+              ヘルプ
+            </Link>
+            <div className="mobile-header-account">
+              <HeaderAuth viewer={viewer} />
+            </div>
           </div>
         </div>
       </details>

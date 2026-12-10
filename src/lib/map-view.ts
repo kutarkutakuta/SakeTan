@@ -5,6 +5,18 @@ export type MapView = {
   zoom: number;
 };
 
+export type MapRegion = { prefecture: string; city?: string };
+
+export function setMapRegionParams(
+  params: URLSearchParams,
+  region?: MapRegion,
+) {
+  if (region) params.set("region_prefecture", region.prefecture);
+  else params.delete("region_prefecture");
+  if (region?.city) params.set("region_city", region.city);
+  else params.delete("region_city");
+}
+
 export function brandPrefectureMapPath(brandId: string, prefecture: string) {
   return `/?${new URLSearchParams({ brand_id: brandId, map_prefecture: prefecture })}`;
 }
@@ -136,12 +148,15 @@ export function saveSessionMapView(view: MapView) {
 export function mapReturnPath({
   brandId,
   shopId,
+  region,
 }: {
   brandId?: string;
   shopId: string;
+  region?: MapRegion;
 }) {
   const params = new URLSearchParams({ shop_id: shopId });
   if (brandId) params.set("brand_id", brandId);
+  setMapRegionParams(params, region);
   return `/?${params.toString()}`;
 }
 

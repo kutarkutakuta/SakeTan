@@ -52,20 +52,6 @@ export const prefectures = [
   "沖縄県",
 ] as const;
 
-export const kanaGroups = [
-  "あ",
-  "か",
-  "さ",
-  "た",
-  "な",
-  "は",
-  "ま",
-  "や",
-  "ら",
-  "わ",
-] as const;
-
-export type KanaGroup = (typeof kanaGroups)[number] | "other";
 export type BrandCatalogSort =
   "brand" | "brewery" | "region" | "recent" | "ranking";
 
@@ -73,65 +59,6 @@ const collator = new Intl.Collator("ja", {
   sensitivity: "base",
   numeric: true,
 });
-
-export function brandFilterCriteriaLabel(
-  query: string,
-  selectedPrefectures: ReadonlySet<string>,
-  selectedKana: ReadonlySet<KanaGroup>,
-) {
-  const parts: string[] = [];
-  const normalizedQuery = query.trim().slice(0, 150);
-  if (normalizedQuery) parts.push(normalizedQuery);
-
-  const selectedPrefectureNames = prefectures.filter((value) =>
-    selectedPrefectures.has(value),
-  );
-  if (selectedPrefectureNames.length) {
-    const shown = selectedPrefectureNames.slice(0, 5);
-    const remainder = selectedPrefectureNames.length - shown.length;
-    parts.push(
-      ...shown.map((value) =>
-        value === "北海道" ? value : value.replace(/[都府県]$/u, ""),
-      ),
-    );
-    if (remainder > 0) parts.push(`ほか${remainder}県`);
-  }
-
-  const selectedKanaNames = [
-    ...kanaGroups
-      .filter((value) => selectedKana.has(value))
-      .map((value) => value),
-    ...(selectedKana.has("other") ? ["他"] : []),
-  ];
-  parts.push(...selectedKanaNames);
-
-  return parts.map((value) => `「${value}」`).join("");
-}
-
-const rows: Record<(typeof kanaGroups)[number], string> = {
-  あ: "あいうえおぁぃぅぇぉ",
-  か: "かきくけこがぎぐげご",
-  さ: "さしすせそざじずぜぞ",
-  た: "たちつてとだぢづでどっ",
-  な: "なにぬねの",
-  は: "はひふへほばびぶべぼぱぴぷぺぽ",
-  ま: "まみむめも",
-  や: "やゆよゃゅょ",
-  ら: "らりるれろ",
-  わ: "わをんゎ",
-};
-
-function hiragana(character: string) {
-  const code = character.codePointAt(0);
-  if (code != null && code >= 0x30a1 && code <= 0x30f6)
-    return String.fromCodePoint(code - 0x60);
-  return character;
-}
-
-export function kanaGroup(value: string | null | undefined): KanaGroup {
-  const first = hiragana(value?.trim().charAt(0) ?? "");
-  return kanaGroups.find((group) => rows[group].includes(first)) ?? "other";
-}
 
 function brandReading(brand: Brand) {
   return brand.name_kana?.trim() || brand.name;

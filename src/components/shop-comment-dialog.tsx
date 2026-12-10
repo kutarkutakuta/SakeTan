@@ -1,5 +1,7 @@
 "use client";
 
+import { useModalDialog } from "@/components/use-modal-dialog";
+
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { MessageCircle, X } from "lucide-react";
@@ -40,16 +42,7 @@ export function ShopCommentDialog({
       )
     : [];
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    dialog?.showModal();
-    return () => {
-      dialog?.close();
-      document.body.style.overflow = previousOverflow;
-    };
-  }, []);
+  useModalDialog(dialogRef);
 
   useEffect(() => {
     if (thread?.userId) inputRef.current?.focus();
