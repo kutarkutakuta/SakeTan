@@ -1,4 +1,5 @@
 import { ChevronRight, MessageCircle } from "lucide-react";
+import { shopMarkerLevel } from "@/lib/shop-marker";
 import type { Brand, Shop } from "@/lib/types";
 import { ShopBrandInfoNotice } from "@/components/shop-brand-info-notice";
 import { PlaceCardArt } from "@/components/place-card-art";
@@ -6,6 +7,7 @@ import { ShopBrandTags } from "./shop-brand-tags";
 import type { ShopBrandPreview } from "./use-shop-metadata";
 
 export function ShopListCard({
+  brandCount,
   brands,
   commentOpen,
   expanded,
@@ -22,6 +24,7 @@ export function ShopListCard({
   shop,
   shopHref,
 }: {
+  brandCount?: number;
   brands?: Brand[];
   commentOpen: boolean;
   expanded: boolean;
@@ -39,6 +42,7 @@ export function ShopListCard({
   shopHref: string;
 }) {
   const location = [shop.prefecture, shop.city].filter(Boolean).join(" ");
+  const count = brandCount ?? preview?.total;
 
   return (
     <div
@@ -62,53 +66,56 @@ export function ShopListCard({
         onClick={onSelect}
       />
       <div className="shop-card-head">
-        <div className="shop-card-main">
-          <PlaceCardArt type="shop" />
-          <span className="shop-card-copy">
-            <h3>
-              {shop.name}
-              {shop.seeking_brand_info && <ShopBrandInfoNotice compact />}
-            </h3>
-            {location && <span className="shop-card-location">{location}</span>}
-          </span>
-        </div>
-        <div className="shop-card-actions">
-          <button
-            type="button"
-            data-comment-trigger
-            className={"shop-comment-trigger " + (commentOpen ? "active" : "")}
-            aria-label={`${shop.name}のコメント${commentCount}件を表示`}
-            aria-expanded={commentOpen}
-            aria-controls={commentOpen ? "latest-shop-comment" : undefined}
-            onClick={(event) => onCommentToggle(event.currentTarget)}
-          >
-            <MessageCircle size={18} strokeWidth={1.8} aria-hidden="true" />
-            {commentCount > 0 && (
-              <span className="shop-comment-count" aria-hidden="true">
-                {commentCount}
-              </span>
-            )}
-          </button>
+        <PlaceCardArt type="shop" />
+        <h3>
           <a
-            className="shop-page-link"
+            className="shop-card-title-link"
             href={shopHref}
-            aria-label={`${shop.name}の詳細を見る`}
             onClick={onShopNavigate}
           >
-            詳細へ
-            <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{shop.name}</span>
+            <ChevronRight size={14} strokeWidth={1.8} aria-hidden="true" />
           </a>
-        </div>
+          {shop.seeking_brand_info && <ShopBrandInfoNotice compact />}
+        </h3>
+        {count !== undefined && (
+          <span className="shop-card-brand-count">
+            <span
+              className={`shop-card-count-dot marker-color-swatch-${shopMarkerLevel(count) ?? 0}`}
+              aria-hidden="true"
+            />
+            {count}銘柄
+          </span>
+        )}
+        {location && <span className="shop-card-location">{location}</span>}
+        <button
+          type="button"
+          data-comment-trigger
+          className={"shop-comment-trigger " + (commentOpen ? "active" : "")}
+          aria-label={`${shop.name}のコメント${commentCount}件を表示`}
+          aria-expanded={commentOpen}
+          aria-controls={commentOpen ? "latest-shop-comment" : undefined}
+          onClick={(event) => onCommentToggle(event.currentTarget)}
+        >
+          <MessageCircle size={18} strokeWidth={1.8} aria-hidden="true" />
+          {commentCount > 0 && (
+            <span className="shop-comment-count" aria-hidden="true">
+              {commentCount}
+            </span>
+          )}
+        </button>
       </div>
-      <ShopBrandTags
-        brands={brands}
-        expanded={expanded}
-        loading={loading}
-        onBrandSelect={onBrandSelect}
-        onToggle={onToggleBrands}
-        preview={preview}
-        shopId={shop.id}
-      />
+      {count !== 0 && (
+        <ShopBrandTags
+          brands={brands}
+          expanded={expanded}
+          loading={loading}
+          onBrandSelect={onBrandSelect}
+          onToggle={onToggleBrands}
+          preview={preview}
+          shopId={shop.id}
+        />
+      )}
     </div>
   );
 }

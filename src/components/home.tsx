@@ -776,6 +776,7 @@ export function Home({
                 return (
                   <ShopListCard
                     key={s.id}
+                    brandCount={shopBrandTotals[s.id]}
                     brands={displayedBrands}
                     commentOpen={openComment === s.id}
                     commentCount={commentSummary?.total ?? 0}

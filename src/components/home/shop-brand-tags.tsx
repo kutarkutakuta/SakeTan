@@ -2,6 +2,14 @@ import type { Brand } from "@/lib/types";
 import { shopBrandRankingLabel } from "@/lib/shop-brand-order";
 import type { ShopBrandPreview } from "./use-shop-metadata";
 
+function brandRankingBand(brand: Brand) {
+  if (brand.sakenowa_rank != null)
+    return brand.sakenowa_rank <= 20 ? "national-top" : "national";
+  if (brand.sakenowa_area_rank != null)
+    return brand.sakenowa_area_rank <= 5 ? "regional-top" : "regional";
+  return "unranked";
+}
+
 export function ShopBrandTags({
   brands,
   expanded,
@@ -29,11 +37,14 @@ export function ShopBrandTags({
     <div className="shop-card-brands" id={contentId}>
       {brands.map((brand) => {
         const pending = brand.registration_status === "pending";
-        const ranking = shopBrandRankingLabel(brand);
+        const ranking = shopBrandRankingLabel(brand, {
+          includeAllRegionalRanks: true,
+        });
         return (
           <button
             type="button"
-            className={`shop-card-brand${pending ? " has-pending" : ""}${ranking ? (brand.sakenowa_rank != null ? " is-national-ranked" : " is-regional-ranked") : ""}`}
+            className={`shop-card-brand${pending ? " has-pending" : ""}`}
+            data-ranking={brandRankingBand(brand)}
             key={brand.id}
             onClick={() => onBrandSelect(brand)}
             title={ranking ?? undefined}

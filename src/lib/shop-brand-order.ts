@@ -19,10 +19,16 @@ export function shopBrandRankingTag(brand: Brand) {
   return null;
 }
 
-export function shopBrandRankingLabel(brand: Brand) {
+export function shopBrandRankingLabel(
+  brand: Brand,
+  { includeAllRegionalRanks = false } = {},
+) {
   if (brand.sakenowa_rank != null)
     return `さけのわ全国${brand.sakenowa_rank}位`;
-  if (brand.sakenowa_area_rank != null && brand.sakenowa_area_rank <= 5)
+  if (
+    brand.sakenowa_area_rank != null &&
+    (includeAllRegionalRanks || brand.sakenowa_area_rank <= 5)
+  )
     return `さけのわ${brand.sakenowa_area_name ?? "地域"}${brand.sakenowa_area_rank}位`;
   return null;
 }
