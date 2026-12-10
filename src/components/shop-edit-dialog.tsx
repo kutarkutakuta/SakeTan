@@ -1,6 +1,9 @@
 "use client";
 
-import { useModalDialog } from "@/components/use-modal-dialog";
+import {
+  useBackdropDismiss,
+  useModalDialog,
+} from "@/components/use-modal-dialog";
 
 import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
@@ -39,6 +42,7 @@ export function ShopEditDialog({
   const [saving, setSaving] = useState(false);
 
   useModalDialog(dialogRef, { scrollPosition: pageScroll });
+  const backdrop = useBackdropDismiss(closeDialog, saving);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -90,9 +94,7 @@ export function ShopEditDialog({
         event.preventDefault();
         if (!saving) closeDialog();
       }}
-      onClick={(event) => {
-        if (!saving && event.target === event.currentTarget) closeDialog();
-      }}
+      {...backdrop}
     >
       <section className="shop-copy-dialog master-detail-dialog">
         <div className="shop-copy-handle" aria-hidden="true" />

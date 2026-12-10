@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { HomePageLoader } from "@/components/home-page-loader";
 import { HomeRedirect } from "@/components/home-redirect";
 import { DetailLoading } from "@/components/detail-loading";
+import { legacyMasterEditHref } from "@/lib/master-navigation";
 import type { EntityType } from "@/lib/types";
 
 const ShopPageLoader = lazy(() =>
@@ -42,6 +43,12 @@ export function HomeEntry({
     pathname: string;
     search: string;
   } | null>(null);
+  const legacyEdit = location
+    ? legacyMasterEditHref(
+        location.pathname,
+        new URLSearchParams(location.search),
+      )
+    : undefined;
   useEffect(() => {
     setLocation({
       pathname: window.location.pathname,
@@ -50,19 +57,24 @@ export function HomeEntry({
   }, []);
   useEffect(() => {
     if (!location) return;
+    if (legacyEdit) {
+      window.location.replace(legacyEdit);
+      return;
+    }
     const legacyBrand = /^\/shops\/([^/]+)\/brands\/[^/]+\/?$/.exec(
       location.pathname,
     );
     if (legacyBrand) window.location.replace(`/shops/${legacyBrand[1]}`);
     else if (location.pathname === "/admin/brand-requests")
       window.location.replace("/brands");
-  }, [location]);
+  }, [location, legacyEdit]);
   if (!location)
     return detailShell ? (
       <DetailLoading />
     ) : (
       <main id="main" className="explore" />
     );
+  if (legacyEdit) return <DetailLoading />;
   if (location.pathname === "/") {
     const entryKey = entryParamNames
       .map((name) => `${name}=${searchParams.get(name) ?? ""}`)
@@ -96,7 +108,7 @@ export function HomeEntry({
       </Suspense>
     );
   }
-  const edit = /^\/edit\/(shop|brand|brewery)\/([^/]+)\/?$/.exec(
+  const edit = /^\/edit\/(shop|brand|brewery)\/(new)\/?$/.exec(
     location.pathname,
   );
   if (edit)

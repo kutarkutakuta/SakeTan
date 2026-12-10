@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { HeaderAuth, type HeaderViewer } from "@/components/header-auth";
 import { fetchJson } from "@/lib/client";
+import { masterRegistrationHref } from "@/lib/master-navigation";
 
 const directoryLinks = [
   { href: "/brands", label: "銘柄一覧" },
@@ -86,6 +87,7 @@ function closeOnFocusOut(event: FocusEvent<HTMLDetailsElement>) {
 }
 
 export function HeaderNavigation() {
+  const pathname = usePathname();
   const [viewer, setViewer] = useState<HeaderViewer | null>();
 
   useEffect(() => {
@@ -136,10 +138,19 @@ export function HeaderNavigation() {
             <DirectoryLinks showHomeLabel />
           </div>
           <div className="mobile-header-section">
-            <Link href="/edit/shop/new">
+            <a
+              href={masterRegistrationHref("shop", pathname)}
+              onClick={(event) => {
+                const { pathname, search } = window.location;
+                event.currentTarget.href = masterRegistrationHref(
+                  "shop",
+                  pathname + search,
+                );
+              }}
+            >
               <Plus size={19} aria-hidden="true" />
               新しい酒屋を登録
-            </Link>
+            </a>
             <HistoryLink />
           </div>
           <div className="mobile-header-section">

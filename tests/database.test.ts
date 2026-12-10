@@ -275,28 +275,34 @@ test("the obsolete shop website field remains unavailable", async () => {
 });
 test("shop editors can save external links and visitors can read them", async () => {
   const website = "https://example.com/shop";
+  const onlineShop = "https://example.com/shop/orders";
   const socials = ["https://x.com/shop", "https://www.instagram.com/shop/"];
   await db.exec("begin");
   try {
     await asUser(alice);
     await db.query("select public.save_master('shop',$1,$2,$3)", [
       shop,
-      JSON.stringify({ official_website_url: website, social_urls: socials }),
+      JSON.stringify({
+        official_website_url: website,
+        online_shop_url: onlineShop,
+        social_urls: socials,
+      }),
       "公式サイトを確認",
     ]);
     await asUser(null);
     const { rows } = await db.query(
-      "select official_website_url,social_urls from public.shops where id=$1",
+      "select official_website_url,online_shop_url,social_urls from public.shops where id=$1",
       [shop],
     );
     assert.deepEqual(rows[0], {
       official_website_url: website,
+      online_shop_url: onlineShop,
       social_urls: socials,
     });
     await asUser(alice);
     await db.query("select public.save_master('shop',$1,$2,$3)", [
       shop,
-      JSON.stringify({ official_website_url: null, social_urls: [] }),
+      JSON.stringify({ online_shop_url: null, social_urls: [] }),
       "リンクを削除",
     ]);
     assert.deepEqual(
@@ -306,10 +312,32 @@ test("shop editors can save external links and visitors can read them", async ()
       ),
       [],
     );
+    assert.equal(
+      await scalar<string | null>(
+        "select online_shop_url from public.shops where id=$1",
+        [shop],
+      ),
+      null,
+    );
+    assert.equal(
+      await scalar(
+        "select official_website_url from public.shops where id=$1",
+        [shop],
+      ),
+      website,
+    );
   } finally {
     await db.exec("rollback");
   }
   await asUser(alice);
+  await assert.rejects(
+    db.query("select public.save_master('shop',$1,$2,$3)", [
+      shop,
+      JSON.stringify({ online_shop_url: "javascript:alert(1)" }),
+      "通販サイトを確認",
+    ]),
+    /shop_online_shop_url_valid/,
+  );
   await assert.rejects(
     db.query("select public.save_master('shop',$1,$2,$3)", [
       shop,

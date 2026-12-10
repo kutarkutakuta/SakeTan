@@ -1,6 +1,9 @@
 "use client";
 
-import { useModalDialog } from "@/components/use-modal-dialog";
+import {
+  useBackdropDismiss,
+  useModalDialog,
+} from "@/components/use-modal-dialog";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Copy, FilePenLine, Plus, X } from "lucide-react";
@@ -121,6 +124,7 @@ export function PostForm({
     open: requestOpen,
     initialFocus: requestNameRef,
   });
+  const backdrop = useBackdropDismiss(closeBrandRequest, requestBusy);
 
   useEffect(() => {
     if (requestBreweryId || !requestOpen || !requestBreweryName.trim()) {
@@ -575,10 +579,7 @@ export function PostForm({
             event.preventDefault();
             if (!requestBusy) closeBrandRequest();
           }}
-          onClick={(event) => {
-            if (event.target === event.currentTarget && !requestBusy)
-              closeBrandRequest();
-          }}
+          {...backdrop}
         >
           <section className="shop-copy-dialog">
             <div className="shop-copy-handle" aria-hidden="true" />

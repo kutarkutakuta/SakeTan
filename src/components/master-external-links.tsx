@@ -1,4 +1,4 @@
-import { Facebook, Globe, Instagram } from "lucide-react";
+import { Facebook, Globe, Instagram, ShoppingCart } from "lucide-react";
 import { socialPlatform, socialUrls } from "@/lib/social-links";
 import { websiteUrlSchema } from "@/lib/validation";
 
@@ -29,18 +29,27 @@ const socialLinks = {
 
 export function MasterExternalLinks({
   website,
+  onlineShop,
   socials,
   label,
 }: {
   website?: unknown;
+  onlineShop?: unknown;
   socials?: unknown;
   label: string;
 }) {
   const websiteUrl = websiteUrlSchema.safeParse(website).data;
+  const onlineShopUrl = websiteUrlSchema.safeParse(onlineShop).data;
   const links = socialUrls(socials).flatMap((href) => {
     const platform = socialPlatform(href);
     return platform ? [{ ...socialLinks[platform], href }] : [];
   });
+  if (onlineShopUrl)
+    links.unshift({
+      label: "通販サイト",
+      icon: <ShoppingCart size={18} aria-hidden="true" />,
+      href: onlineShopUrl,
+    });
   if (websiteUrl)
     links.unshift({
       label: "公式サイト",

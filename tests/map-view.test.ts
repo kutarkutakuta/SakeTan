@@ -23,6 +23,17 @@ test("prefecture map links retain the selected brand and target prefecture", () 
   assert.equal(url.searchParams.get("map_prefecture"), "神奈川県");
 });
 
+test("returning to the map after shop registration does not require a selected shop", () => {
+  assert.equal(mapReturnPath({}), "/");
+  const path = new URL(
+    mapReturnPath({ brandId: "brand-1", region: { prefecture: "神奈川県" } }),
+    "https://saketan.local",
+  );
+  assert.equal(path.searchParams.get("shop_id"), null);
+  assert.equal(path.searchParams.get("brand_id"), "brand-1");
+  assert.equal(path.searchParams.get("region_prefecture"), "神奈川県");
+});
+
 test("regional map framing zooms out for spread-out stores and ignores missing locations", () => {
   const yokohama = { latitude: 35.44, longitude: 139.64 };
   const odawara = { latitude: 35.26, longitude: 139.15 };

@@ -1,13 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { EditDetailClient } from "@/components/edit-detail-client";
 import { RestoreButton } from "@/components/restore-button";
+import { ShopEditDialog } from "@/components/shop-edit-dialog";
 import { errorMessage, fetchJson, isAbortError } from "@/lib/client";
-import { masterDetailPath } from "@/lib/master-navigation";
-import type { History } from "@/lib/types";
+import type { EntityType, History } from "@/lib/types";
 import { changedFields, labels } from "@/lib/utils";
 
 const types: Record<string, string> = {
@@ -58,6 +59,13 @@ export function HistoryLoader() {
   const [data, setData] = useState<HistoryData | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState<{ type: EntityType; id: string }>();
+  const editTrigger = useRef<HTMLButtonElement>(null);
+  const historyUrl = query ? `/history?${query}` : "/history";
+  const closeEditor = () => {
+    setEditing(undefined);
+    editTrigger.current?.focus({ preventScroll: true });
+  };
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -92,8 +100,7 @@ export function HistoryLoader() {
   const type = searchParams.get("type") ?? "";
   const id = searchParams.get("id") ?? "";
   const shopId = searchParams.get("shop_id") ?? "";
-  const actor =
-    searchParams.get("actor") === "non_admin" ? "non_admin" : "all";
+  const actor = searchParams.get("actor") === "non_admin" ? "non_admin" : "all";
   const changeActor = (value: "non_admin" | "all") => {
     const next = new URLSearchParams(query);
     if (value === "non_admin") next.set("actor", value);
@@ -178,6 +185,7 @@ export function HistoryLoader() {
           (history.entity_type === "brand" ||
             history.entity_type === "brewery") &&
           fields.includes("name_kana");
+        const entityType = history.entity_type;
         return (
           <article className="card history-entry" key={history.id}>
             <div className="history-title">
@@ -195,21 +203,18 @@ export function HistoryLoader() {
                   </small>
                 </div>
               </div>
-              {history.entity_type !== "shop_brand" && (
-                <a
+              {entityType !== "shop_brand" && (
+                <button
+                  type="button"
                   className="inline-link"
-                  href={
-                    history.entity_type === "brand" ||
-                    history.entity_type === "brewery"
-                      ? masterDetailPath(
-                          history.entity_type,
-                          history.entity_id,
-                        )
-                      : `/edit/shop/${history.entity_id}`
-                  }
+                  aria-haspopup="dialog"
+                  onClick={(event) => {
+                    editTrigger.current = event.currentTarget;
+                    setEditing({ type: entityType, id: history.entity_id });
+                  }}
                 >
                   編集
-                </a>
+                </button>
               )}
             </div>
             {fields.map((key) => (
@@ -261,6 +266,25 @@ export function HistoryLoader() {
           )}
         </div>
       )}
+      {editing?.type === "shop" ? (
+        <ShopEditDialog
+          shopId={editing.id}
+          loginReturnPath={historyUrl}
+          onClose={closeEditor}
+          onSaved={() => void load()}
+        />
+      ) : editing ? (
+        <EditDetailClient
+          key={`${editing.type}:${editing.id}`}
+          type={editing.type}
+          recordId={editing.id}
+          inPlaceEdit={{
+            loginReturnPath: historyUrl,
+            onClose: closeEditor,
+            onSaved: () => void load(),
+          }}
+        />
+      ) : null}
     </main>
   );
 }

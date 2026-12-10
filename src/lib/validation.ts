@@ -59,6 +59,7 @@ export const masterSchemas = {
       longitude: z.number().min(-180).max(180),
       google_place_id: optionalText,
       official_website_url: websiteUrlSchema.optional(),
+      online_shop_url: websiteUrlSchema.optional(),
       social_urls: socialLinks.optional(),
       seeking_brand_info: z.boolean().optional(),
       geocode_source: z.literal("google").optional(),

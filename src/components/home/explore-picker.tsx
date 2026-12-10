@@ -1,6 +1,9 @@
 "use client";
 
-import { useModalDialog } from "@/components/use-modal-dialog";
+import {
+  useBackdropDismiss,
+  useModalDialog,
+} from "@/components/use-modal-dialog";
 
 import { useEffect, useId, useRef, useState } from "react";
 import { MapPin, Star, X } from "lucide-react";
@@ -76,6 +79,7 @@ export function ExplorePicker({
   }, [mode, region]);
 
   useModalDialog(ref, { open: Boolean(mode) });
+  const backdrop = useBackdropDismiss(close);
 
   useEffect(() => {
     if (!mode || (mode === "popular" ? brands : !prefecture || cities)) return;
@@ -127,9 +131,7 @@ export function ExplorePicker({
         event.preventDefault();
         close();
       }}
-      onClick={(event) => {
-        if (event.currentTarget === event.target) close();
-      }}
+      {...backdrop}
     >
       <section className="shop-copy-dialog explore-picker">
         <div className="shop-copy-handle" aria-hidden="true" />

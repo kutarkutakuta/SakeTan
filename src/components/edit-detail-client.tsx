@@ -1,6 +1,9 @@
 "use client";
 
-import { useModalDialog } from "@/components/use-modal-dialog";
+import {
+  useBackdropDismiss,
+  useModalDialog,
+} from "@/components/use-modal-dialog";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -21,10 +24,12 @@ import { BrandReviewPanel } from "@/components/brand-review-panel";
 import { LoginRequired } from "@/components/login-required";
 import { MasterForm } from "@/components/master-form";
 import { sortBrands } from "@/lib/brand-index";
-import { shopEditorFields } from "@/lib/shop-api";
+import { directoryPaths } from "@/lib/directory-index";
 import {
+  clearMasterEditRequest,
   masterDetailHref,
   masterDetailPath,
+  masterEditHref,
   masterReturnPath,
 } from "@/lib/master-navigation";
 import { authorization, configured, supabase } from "@/lib/supabase/browser";
@@ -46,7 +51,6 @@ type DetailState = {
   brands: Brand[];
   signedIn: boolean;
   admin: boolean;
-  canDeactivate: boolean;
   found: boolean;
 };
 
@@ -55,16 +59,28 @@ export function EditDetailClient({
   recordId,
   query,
   initialData,
+  inPlaceEdit,
 }: {
   type: EntityType;
   recordId: string;
   query?: string;
   initialData?: PublicMasterData;
+  inPlaceEdit?: {
+    loginReturnPath: string;
+    onClose: () => void;
+    onSaved: () => void;
+  };
 }) {
   const params = useBrowserQuery(query);
-  const shopId = params.get("shop_id") ?? undefined;
-  const requestedName = params.get("name")?.slice(0, 150) ?? "";
-  const returnTo = masterReturnPath(params.get("return_to"));
+  const inPlace = Boolean(inPlaceEdit);
+  const requestedEdit = !inPlace && params.get("edit") === "1";
+  const shopId = inPlace ? undefined : (params.get("shop_id") ?? undefined);
+  const requestedName = inPlace
+    ? ""
+    : (params.get("name")?.slice(0, 150) ?? "");
+  const returnTo = inPlace
+    ? undefined
+    : masterReturnPath(params.get("return_to"));
   const id = recordId === "new" ? null : recordId;
   const entity = entities[type];
   const nextParams = new URLSearchParams();
@@ -84,7 +100,6 @@ export function EditDetailClient({
           brands: initialData.brands,
           signedIn: false,
           admin: false,
-          canDeactivate: false,
           found: true,
         }
       : null,
@@ -93,13 +108,15 @@ export function EditDetailClient({
   const [revision, setRevision] = useState(0);
   const [detailDialog, setDetailDialog] = useState<
     "edit" | "merge" | "review" | null
-  >(null);
+  >(inPlace ? "edit" : null);
   const [saving, setSaving] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogScroll = useRef(0);
   const savedScroll = useRef<number | null>(null);
   const dialogTitleId = useId();
-  useDetailCanonical(id && type !== "shop" ? masterDetailPath(type, id) : null);
+  useDetailCanonical(
+    !inPlace && id && type !== "shop" ? masterDetailPath(type, id) : null,
+  );
 
   useEffect(() => {
     if (id && !z.uuid().safeParse(id).success) return;
@@ -111,17 +128,18 @@ export function EditDetailClient({
       let brewery: Brewery | null = null;
       let brands: Brand[] = [];
       let found = true;
-      let canDeactivate = type !== "shop" || access.admin;
-      if (id && db) {
+      if (id && db && type !== "shop") {
+        const breweryFields =
+          "id,name,name_kana,prefecture,website_url,social_urls,is_active";
         const fields = {
-          shop: shopEditorFields,
           brand:
             "id,name,name_kana,brewery_id,is_active,registration_status,requested_brewery_name",
-          brewery:
-            "id,name,name_kana,prefecture,website_url,social_urls,is_active,brands(id,name,name_kana,brewery_id,registration_status)",
+          brewery: inPlace
+            ? breweryFields
+            : `${breweryFields},brands(id,name,name_kana,brewery_id,registration_status)`,
         }[type];
         let request = db.from(entity.table).select(fields).eq("id", id);
-        if (type === "brewery") {
+        if (type === "brewery" && !inPlace) {
           request = request
             .eq("brands.is_active", true)
             .in("brands.registration_status", ["pending", "approved"]);
@@ -132,15 +150,10 @@ export function EditDetailClient({
         if (!rawData) found = false;
         else {
           initial = rawData as unknown as Record<string, unknown>;
-          if (type === "brewery") {
+          if (type === "brewery" && !inPlace) {
             const { brands: relatedBrands, ...record } = initial;
             initial = record;
             brands = sortBrands((relatedBrands ?? []) as Brand[], "brand");
-          }
-          if (type === "shop") {
-            canDeactivate =
-              access.admin ||
-              access.user?.id === (initial.created_by as string | null);
           }
           if (type === "brand" && typeof initial.brewery_id === "string") {
             const { data } = await db
@@ -159,7 +172,6 @@ export function EditDetailClient({
           brands,
           signedIn: Boolean(access.user && !access.anonymous),
           admin: access.admin,
-          canDeactivate,
           found,
         });
     })().catch((reason) => {
@@ -173,12 +185,13 @@ export function EditDetailClient({
     return () => {
       active = false;
     };
-  }, [entity.table, id, requestedName, type, revision]);
+  }, [entity.table, id, inPlace, requestedName, type, revision]);
 
   const publicRecord =
     id && state?.found && type !== "shop" ? state.initial : null;
   const recordName =
     typeof publicRecord?.name === "string" ? publicRecord.name.trim() : "";
+  const isMasterDetail = Boolean(recordName);
   const recordKana =
     typeof publicRecord?.name_kana === "string"
       ? publicRecord.name_kana.trim()
@@ -198,18 +211,25 @@ export function EditDetailClient({
     : "";
 
   useEffect(() => {
-    if (!publicTitle) return;
+    if (inPlace || !publicTitle) return;
     const previousTitle = document.title;
     document.title = publicTitle;
     return () => {
       document.title = previousTitle;
     };
-  }, [publicTitle]);
+  }, [inPlace, publicTitle]);
+
+  useEffect(() => {
+    if (!isMasterDetail || !requestedEdit) return;
+    setDetailDialog("edit");
+    clearMasterEditRequest();
+  }, [id, isMasterDetail, requestedEdit]);
 
   useModalDialog(dialogRef, {
     open: Boolean(detailDialog),
     scrollPosition: dialogScroll,
   });
+  const backdrop = useBackdropDismiss(closeDetailDialog, saving);
 
   useLayoutEffect(() => {
     if (savedScroll.current === null) return;
@@ -221,14 +241,18 @@ export function EditDetailClient({
     ? `/post?shop_id=${encodeURIComponent(shopId)}`
     : returnTo
       ? returnTo
-      : type === "shop" && id
-        ? `/shops/${id}`
-        : `/edit?type=${type}`;
+      : type === "shop"
+        ? id
+          ? `/shops/${id}`
+          : "/"
+        : directoryPaths[type];
 
-  if ((id && !z.uuid().safeParse(id).success) || (state && !state.found))
-    return <HomeRedirect />;
+  const missingRecord =
+    (id && (type === "shop" || !z.uuid().safeParse(id).success)) ||
+    state?.found === false;
+  if (!inPlace && missingRecord) return <HomeRedirect />;
 
-  if (id && type !== "shop" && !state)
+  if (!inPlace && id && type !== "shop" && !state)
     return (
       <DetailLoading label={entity.name}>
         {error && (
@@ -239,7 +263,6 @@ export function EditDetailClient({
       </DetailLoading>
     );
 
-  const isMasterDetail = Boolean(recordName);
   const editLabel = `${entity.name}を編集`;
   const pending = publicRecord?.registration_status === "pending";
   const canReviewBrand =
@@ -253,9 +276,15 @@ export function EditDetailClient({
     dialogRef.current?.close();
     window.scrollTo({ top: dialogScroll.current, behavior: "instant" });
     setDetailDialog(null);
+    inPlaceEdit?.onClose();
   }
 
   function refreshDetail() {
+    if (inPlaceEdit) {
+      closeDetailDialog();
+      inPlaceEdit.onSaved();
+      return;
+    }
     savedScroll.current = dialogScroll.current;
     closeDetailDialog();
     setRevision((value) => value + 1);
@@ -283,17 +312,85 @@ export function EditDetailClient({
       afterSaveHref={returnTo}
       breweryReturnTo={type === "brand" ? next : undefined}
       kanaOnly={(type === "brand" || type === "brewery") && !state.admin}
-      canDeactivate={state.canDeactivate}
       admin={state.admin}
-      compact={isMasterDetail}
+      compact={isMasterDetail || inPlace}
       onSaved={
-        isMasterDetail && !(type === "brand" && shopId)
+        (inPlace || isMasterDetail) && !(type === "brand" && shopId)
           ? refreshDetail
           : undefined
       }
-      onSavingChange={isMasterDetail ? setSaving : undefined}
+      onSavingChange={isMasterDetail || inPlace ? setSaving : undefined}
     />
   );
+
+  const dialog =
+    (isMasterDetail || inPlace) && detailDialog ? (
+      <dialog
+        ref={dialogRef}
+        className="shop-copy-overlay"
+        aria-labelledby={dialogTitleId}
+        onCancel={(event) => {
+          event.preventDefault();
+          if (!saving) closeDetailDialog();
+        }}
+        {...backdrop}
+      >
+        <section className="shop-copy-dialog master-detail-dialog">
+          <div className="shop-copy-handle" aria-hidden="true" />
+          <header className="shop-copy-head">
+            <h2 id={dialogTitleId}>
+              {detailDialog === "merge"
+                ? "既存銘柄に統合"
+                : detailDialog === "review"
+                  ? "申請情報"
+                  : pending && state?.admin && publicRecord?.is_active !== false
+                    ? "申請内容を確認して承認"
+                    : editLabel}
+            </h2>
+            <button
+              className="shop-copy-close"
+              type="button"
+              aria-label="閉じる"
+              disabled={saving}
+              onClick={closeDetailDialog}
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </header>
+          {detailDialog === "edit" ? (
+            error || missingRecord ? (
+              <p className="notice error" role="alert">
+                {error || "登録情報が見つかりませんでした"}
+              </p>
+            ) : !state ? (
+              <p className="muted" role="status">
+                登録情報を読み込んでいます…
+              </p>
+            ) : state.signedIn ? (
+              masterForm
+            ) : (
+              <LoginRequired
+                next={
+                  inPlaceEdit?.loginReturnPath ??
+                  (id ? masterEditHref(type, id, nextParams) : next)
+                }
+                ready={configured()}
+              />
+            )
+          ) : canReviewBrand && id ? (
+            <BrandReviewPanel
+              brandId={id}
+              pending={pending}
+              onReviewed={refreshDetail}
+              onSavingChange={setSaving}
+              showMerge={detailDialog === "merge"}
+            />
+          ) : null}
+        </section>
+      </dialog>
+    ) : null;
+
+  if (inPlace) return dialog;
 
   return (
     <main
@@ -491,69 +588,14 @@ export function EditDetailClient({
           revision={revision}
         />
       )}
-      {isMasterDetail && detailDialog && (
-        <dialog
-          ref={dialogRef}
-          className="shop-copy-overlay"
-          aria-labelledby={dialogTitleId}
-          onCancel={(event) => {
-            event.preventDefault();
-            if (!saving) closeDetailDialog();
-          }}
-          onClick={(event) => {
-            if (!saving && event.target === event.currentTarget)
-              closeDetailDialog();
-          }}
-        >
-          <section className="shop-copy-dialog master-detail-dialog">
-            <div className="shop-copy-handle" aria-hidden="true" />
-            <header className="shop-copy-head">
-              <h2 id={dialogTitleId}>
-                {detailDialog === "merge"
-                  ? "既存銘柄に統合"
-                  : detailDialog === "review"
-                    ? "申請情報"
-                    : pending &&
-                        state?.admin &&
-                        publicRecord?.is_active !== false
-                      ? "申請内容を確認して承認"
-                      : editLabel}
-              </h2>
-              <button
-                className="shop-copy-close"
-                type="button"
-                aria-label="閉じる"
-                disabled={saving}
-                onClick={closeDetailDialog}
-              >
-                <X size={20} aria-hidden="true" />
-              </button>
-            </header>
-            {detailDialog === "edit" ? (
-              state?.signedIn ? (
-                masterForm
-              ) : (
-                <LoginRequired next={next} ready={configured()} />
-              )
-            ) : canReviewBrand && id ? (
-              <BrandReviewPanel
-                brandId={id}
-                pending={pending}
-                onReviewed={refreshDetail}
-                onSavingChange={setSaving}
-                showMerge={detailDialog === "merge"}
-              />
-            ) : null}
-          </section>
-        </dialog>
-      )}
+      {dialog}
       {error ? (
         <p className="notice error" role="alert">
           {error}
         </p>
       ) : !state ? (
         <p className="muted">登録情報を読み込んでいます…</p>
-      ) : isMasterDetail ? null : (type === "brand" || type === "brewery") &&
+      ) : id ? null : (type === "brand" || type === "brewery") &&
         !id &&
         !state.admin ? (
         <div className="card">

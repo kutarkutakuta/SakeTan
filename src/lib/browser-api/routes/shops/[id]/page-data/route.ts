@@ -19,7 +19,7 @@ export async function GET(
     db
       .from("shops")
       .select(
-        "id,name,name_kana,prefecture,city,google_place_id,official_website_url,social_urls,is_active,seeking_brand_info",
+        "id,name,name_kana,prefecture,city,google_place_id,official_website_url,online_shop_url,social_urls,is_active,seeking_brand_info",
       )
       .eq("id", id.data)
       .maybeSingle(),

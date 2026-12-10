@@ -6,7 +6,7 @@ import { ChevronRight, Plus, Search, X } from "lucide-react";
 import { KanaEditDialog } from "@/components/kana-edit-dialog";
 import { useToast } from "@/components/toast-provider";
 import { errorMessage, fetchJson } from "@/lib/client";
-import { masterDetailHref } from "@/lib/master-navigation";
+import { masterDetailHref, masterEditHref } from "@/lib/master-navigation";
 import type { Brand, Brewery, EntityType, Shop } from "@/lib/types";
 
 type SearchItem = Brand | Brewery | Shop;
@@ -228,15 +228,15 @@ export function EditSearch({
               normalizedQuery,
             )}`;
             const detailHref =
-              target === "shop"
-                ? `/edit/shop/${item.id}?return_to=${encodeURIComponent(returnTo)}`
+              target === "shop" || admin
+                ? masterEditHref(
+                    target,
+                    item.id,
+                    new URLSearchParams({ return_to: returnTo }),
+                  )
                 : masterDetailHref(target, item.id, returnTo);
             return target !== "shop" && admin ? (
-              <Link
-                className="edit-result"
-                key={item.id}
-                href={detailHref}
-              >
+              <Link className="edit-result" key={item.id} href={detailHref}>
                 {content}
               </Link>
             ) : target !== "shop" && signedIn ? (
@@ -252,20 +252,12 @@ export function EditSearch({
               <a
                 className="edit-result"
                 key={item.id}
-                href={
-                  signedIn
-                    ? detailHref
-                    : `/shops/${item.id}`
-                }
+                href={signedIn ? detailHref : `/shops/${item.id}`}
               >
                 {content}
               </a>
             ) : (
-              <a
-                className="edit-result"
-                key={item.id}
-                href={detailHref}
-              >
+              <a className="edit-result" key={item.id} href={detailHref}>
                 {content}
               </a>
             );

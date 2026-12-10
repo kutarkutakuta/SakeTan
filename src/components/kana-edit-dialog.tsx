@@ -7,6 +7,7 @@ import { changeReasonError } from "@/lib/change-reason";
 import { masterDetailPath } from "@/lib/master-navigation";
 import type { Brand, Brewery } from "@/lib/types";
 import { useToast } from "@/components/toast-provider";
+import { useBackdropDismiss } from "@/components/use-modal-dialog";
 
 type KanaTarget = "brand" | "brewery";
 
@@ -29,6 +30,7 @@ export function KanaEditDialog({
   const [nameKana, setNameKana] = useState(item.name_kana?.trim() ?? "");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const backdrop = useBackdropDismiss(onClose, busy);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -68,13 +70,7 @@ export function KanaEditDialog({
   }
 
   return (
-    <div
-      className="quick-kana-overlay"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose();
-      }}
-    >
+    <div className="quick-kana-overlay" role="presentation" {...backdrop}>
       <section
         className="quick-kana-dialog"
         role="dialog"
@@ -137,7 +133,10 @@ export function KanaEditDialog({
           </label>
           <div className="quick-kana-actions">
             {admin && (
-              <a className="button ghost" href={masterDetailPath(type, item.id)}>
+              <a
+                className="button ghost"
+                href={masterDetailPath(type, item.id)}
+              >
                 詳細編集
               </a>
             )}

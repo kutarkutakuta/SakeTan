@@ -1,6 +1,9 @@
 "use client";
 
-import { useModalDialog } from "@/components/use-modal-dialog";
+import {
+  useBackdropDismiss,
+  useModalDialog,
+} from "@/components/use-modal-dialog";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Search, X } from "lucide-react";
@@ -69,6 +72,7 @@ export function ShopBrandCopyDialog({
   }, [incoming, selected, shop.id]);
 
   useModalDialog(dialogRef, { initialFocus: searchRef });
+  const backdrop = useBackdropDismiss(onClose, copyBusy);
 
   useEffect(() => {
     const normalizedQuery = query.trim();
@@ -176,9 +180,7 @@ export function ShopBrandCopyDialog({
         event.preventDefault();
         if (!copyBusy) onClose();
       }}
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !copyBusy) onClose();
-      }}
+      {...backdrop}
     >
       <section className="shop-copy-dialog">
         <div className="shop-copy-handle" aria-hidden="true" />

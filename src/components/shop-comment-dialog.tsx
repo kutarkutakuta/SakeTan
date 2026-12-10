@@ -1,6 +1,9 @@
 "use client";
 
-import { useModalDialog } from "@/components/use-modal-dialog";
+import {
+  useBackdropDismiss,
+  useModalDialog,
+} from "@/components/use-modal-dialog";
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
@@ -43,6 +46,7 @@ export function ShopCommentDialog({
     : [];
 
   useModalDialog(dialogRef);
+  const backdrop = useBackdropDismiss(closeDialog, busy);
 
   useEffect(() => {
     if (thread?.userId) inputRef.current?.focus();
@@ -79,9 +83,7 @@ export function ShopCommentDialog({
         event.preventDefault();
         if (!busy) closeDialog();
       }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget && !busy) closeDialog();
-      }}
+      {...backdrop}
     >
       <section className="shop-copy-dialog shop-comment-dialog">
         <div className="shop-copy-handle" aria-hidden="true" />

@@ -151,13 +151,14 @@ export function mapReturnPath({
   region,
 }: {
   brandId?: string;
-  shopId: string;
+  shopId?: string;
   region?: MapRegion;
 }) {
-  const params = new URLSearchParams({ shop_id: shopId });
+  const params = new URLSearchParams();
+  if (shopId) params.set("shop_id", shopId);
   if (brandId) params.set("brand_id", brandId);
   setMapRegionParams(params, region);
-  return `/?${params.toString()}`;
+  return params.size ? `/?${params.toString()}` : "/";
 }
 
 export function mapAwareShopPath(shopId: string, returnPath: string) {

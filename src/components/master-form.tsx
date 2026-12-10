@@ -4,6 +4,7 @@ import { Plus, Search } from "lucide-react";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
 import { changeReasonError } from "@/lib/change-reason";
 import { prefectures } from "@/lib/brand-index";
+import { directoryPaths } from "@/lib/directory-index";
 import { masterDetailHref, masterDetailPath } from "@/lib/master-navigation";
 import type { Brewery, EntityType } from "@/lib/types";
 import { LocationPicker } from "@/components/location-picker";
@@ -132,8 +133,7 @@ export function MasterForm({
     }
     if (type === "brand" && shopId)
       return "/post?shop_id=" + shopId + "&brand_id=" + resultId;
-    if (approving) return afterSaveHref ?? "/brands";
-    return afterSaveHref ?? "/edit?type=" + type;
+    return afterSaveHref ?? directoryPaths[type];
   };
   function setSaving(saving: boolean) {
     setBusy(saving);
@@ -213,6 +213,7 @@ export function MasterForm({
           .filter(Boolean);
       }
       if (type === "shop") {
+        data.online_shop_url = nullable("online_shop_url");
         if (admin)
           data.seeking_brand_info = f.get("seeking_brand_info") === "on";
         const latitude = text("latitude");
@@ -566,6 +567,17 @@ export function MasterForm({
               placeholder="https://"
             />
           </label>
+          {type === "shop" && (
+            <label>
+              通販サイト <span className="muted">任意</span>
+              <input
+                name="online_shop_url"
+                type="url"
+                defaultValue={value("online_shop_url")}
+                placeholder="https://"
+              />
+            </label>
+          )}
           <SocialLinkFields initial={initial.social_urls} />
         </>
       )}

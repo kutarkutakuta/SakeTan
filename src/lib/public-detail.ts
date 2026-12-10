@@ -11,6 +11,7 @@ export type PublicShopData = {
     | "city"
     | "google_place_id"
     | "official_website_url"
+    | "online_shop_url"
     | "social_urls"
     | "is_active"
     | "seeking_brand_info"

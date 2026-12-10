@@ -37,6 +37,7 @@ import { ShopCommentDialog } from "./shop-comment-dialog";
 import { useShopMetadata } from "./home/use-shop-metadata";
 import { useToast } from "./toast-provider";
 import { errorMessage, fetchJson } from "@/lib/client";
+import { masterRegistrationHref } from "@/lib/master-navigation";
 import {
   mapAreaSearchKey,
   mapAwareShopPath,
@@ -856,7 +857,17 @@ export function Home({
                   shopName={openCommentShop.name}
                 />
               )}
-            <a href="/edit/shop/new" className="add-shop">
+            <a
+              href={masterRegistrationHref(
+                "shop",
+                mapReturnPath({
+                  brandId: brand?.id,
+                  shopId: selected ?? undefined,
+                  region,
+                }),
+              )}
+              className="add-shop"
+            >
               <Plus size={18} /> 新しい酒屋を登録
             </a>
           </section>

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { authorization } from "@/lib/supabase/browser";
 import { directoryLabels, directoryPaths } from "@/lib/directory-index";
+import { masterRegistrationHref } from "@/lib/master-navigation";
 import type { EntityType } from "@/lib/types";
 
 export function DirectoryRegistrationButton({ type }: { type: EntityType }) {
@@ -27,7 +28,7 @@ export function DirectoryRegistrationButton({ type }: { type: EntityType }) {
   return (
     <a
       className="button small directory-registration-button"
-      href={`/edit/${type}/new?${new URLSearchParams({ return_to: returnTo })}`}
+      href={masterRegistrationHref(type, returnTo)}
     >
       <Plus size={17} aria-hidden="true" />
       {directoryLabels[type]}を登録

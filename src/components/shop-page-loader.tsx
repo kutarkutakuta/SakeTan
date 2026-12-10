@@ -31,7 +31,11 @@ import {
   isMissingPageError,
 } from "@/lib/client";
 import { safeMapReturnPath } from "@/lib/map-view";
-import { masterReturnPath } from "@/lib/master-navigation";
+import {
+  clearMasterEditRequest,
+  masterEditHref,
+  masterReturnPath,
+} from "@/lib/master-navigation";
 import { shopPageTitle } from "@/lib/shop-page-title";
 import type { PublicShopData } from "@/lib/public-detail";
 import { useBrowserQuery } from "./use-browser-query";
@@ -49,6 +53,7 @@ export function ShopPageLoader({
   initialData?: PublicShopData;
 }) {
   const searchParams = useBrowserQuery(query);
+  const requestedEdit = searchParams.get("edit") === "1";
   const id = shopId;
   const [data, setData] = useState<PublicShopData | null>(initialData ?? null);
   useDetailCanonical(`/shops/${encodeURIComponent(id)}`);
@@ -94,6 +99,14 @@ export function ShopPageLoader({
     return () => controller.abort();
   }, [load]);
 
+  useEffect(() => {
+    if (!requestedEdit) return;
+    setEditReturnPath(
+      masterEditHref("shop", id, new URLSearchParams(window.location.search)),
+    );
+    clearMasterEditRequest();
+  }, [id, requestedEdit]);
+
   useLayoutEffect(() => {
     if (savedScroll.current === null || loading) return;
     window.scrollTo({ top: savedScroll.current, behavior: "instant" });
@@ -117,12 +130,16 @@ export function ShopPageLoader({
     (query === undefined
       ? searchParams.get("return_to")
       : new URLSearchParams(query).get("return_to")) ?? undefined;
-  const directoryReturn =
-    returnTo?.split("?", 1)[0] === "/shops"
-      ? masterReturnPath(returnTo)
-      : undefined;
-  const backHref = directoryReturn ?? safeMapReturnPath(returnTo, id);
-  const backLabel = directoryReturn ? "酒屋一覧に戻る" : "地図に戻る";
+  const origin = masterReturnPath(returnTo);
+  const originPath = origin?.split(/[?#]/u, 1)[0];
+  const backHref =
+    origin && originPath !== "/" ? origin : safeMapReturnPath(returnTo, id);
+  const backLabel =
+    originPath === "/shops"
+      ? "酒屋一覧に戻る"
+      : originPath && originPath !== "/"
+        ? "戻る"
+        : "地図に戻る";
   if (missing) return <HomeRedirect />;
   if (!data)
     return (
@@ -173,6 +190,7 @@ export function ShopPageLoader({
             )}
             <MasterExternalLinks
               website={data.shop.official_website_url}
+              onlineShop={data.shop.online_shop_url}
               socials={data.shop.social_urls}
               label="酒屋の外部リンク"
             />
@@ -210,7 +228,11 @@ export function ShopPageLoader({
               aria-haspopup="dialog"
               onClick={() =>
                 setEditReturnPath(
-                  `/shops/${encodeURIComponent(id)}${window.location.search}`,
+                  masterEditHref(
+                    "shop",
+                    id,
+                    new URLSearchParams(window.location.search),
+                  ),
                 )
               }
             >

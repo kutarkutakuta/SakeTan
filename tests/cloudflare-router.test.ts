@@ -50,16 +50,20 @@ test("ID pages serve the static shell while missing pages redirect home", async 
   assert.equal(staleApi.status, 410);
 });
 
-test("legacy brand and brewery detail URLs redirect to public paths", async () => {
+test("legacy master edit URLs redirect to the editor on the public detail page", async () => {
   const env = {
     ASSETS: { fetch: async () => new Response("static shell") },
   };
   for (const [legacy, destination] of [
     [
       "/edit/brand/brand-id?return_to=%2Fbrands",
-      "/brands/brand-id?return_to=%2Fbrands",
+      "/brands/brand-id?return_to=%2Fbrands&edit=1",
     ],
-    ["/edit/brewery/brewery-id", "/breweries/brewery-id"],
+    ["/edit/brewery/brewery-id", "/breweries/brewery-id?edit=1"],
+    [
+      "/edit/shop/shop-id?return_to=%2Fhistory",
+      "/shops/shop-id?return_to=%2Fhistory&edit=1",
+    ],
   ]) {
     const response = await router.fetch(
       new Request(`https://example.com${legacy}`),

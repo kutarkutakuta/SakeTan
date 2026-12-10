@@ -45,6 +45,7 @@ export type Shop = {
   longitude: number | null;
   google_place_id?: string | null;
   official_website_url?: string | null;
+  online_shop_url?: string | null;
   social_urls?: string[];
   source?: string | null;
   source_id?: string | null;

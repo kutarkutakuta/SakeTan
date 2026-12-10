@@ -1,4 +1,5 @@
 "use client";
+import { useBackdropDismiss } from "@/components/use-modal-dialog";
 
 import {
   useId,
@@ -53,6 +54,7 @@ export function BrandListFilters({
   };
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const backdrop = useBackdropDismiss(() => dialogRef.current?.close());
   const dialogId = useId();
   const hasChips =
     selectedPrefectures.size > 0 || Boolean(additionalFilters?.chips.length);
@@ -126,9 +128,7 @@ export function BrandListFilters({
         ref={dialogRef}
         className="shop-brand-filter-dialog"
         aria-labelledby={`${dialogId}-title`}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) event.currentTarget.close();
-        }}
+        {...backdrop}
       >
         <div className="shop-brand-filter-panel">
           <header className="shop-brand-filter-heading">
