@@ -1,9 +1,50 @@
-import type { Bounds } from "@/lib/types";
+import type { Bounds, Shop } from "@/lib/types";
 
 export type MapView = {
   center: [number, number];
   zoom: number;
 };
+
+export function brandPrefectureMapPath(brandId: string, prefecture: string) {
+  return `/?${new URLSearchParams({ brand_id: brandId, map_prefecture: prefecture })}`;
+}
+
+export function mapViewForShops(
+  shops: readonly Pick<Shop, "latitude" | "longitude">[],
+): MapView | undefined {
+  let north = -90;
+  let south = 90;
+  let east = -180;
+  let west = 180;
+  for (const { latitude, longitude } of shops) {
+    if (latitude == null || longitude == null) continue;
+    north = Math.max(north, latitude);
+    south = Math.min(south, latitude);
+    east = Math.max(east, longitude);
+    west = Math.min(west, longitude);
+  }
+  if (north < south) return undefined;
+
+  // Work in Web Mercator so the frame covers the same pins at higher latitudes.
+  const project = (latitude: number) =>
+    Math.asinh(Math.tan((latitude * Math.PI) / 180));
+  const top = project(north);
+  const bottom = project(south);
+  const centerLatitude =
+    (Math.atan(Math.sinh((top + bottom) / 2)) * 180) / Math.PI;
+  const tileSize = 256;
+  const horizontal = (east - west) / 360;
+  const vertical = (top - bottom) / (2 * Math.PI);
+  // Leave room for map controls and the collapsed results panel on mobile.
+  const scale = Math.min(
+    240 / (tileSize * horizontal),
+    200 / (tileSize * vertical),
+  );
+  return {
+    center: [centerLatitude, (east + west) / 2],
+    zoom: Math.min(13, Math.max(0, Math.floor(Math.log2(scale)))),
+  };
+}
 
 export function mapAreaSearchKey(area: Bounds, brandId?: string) {
   const { south, north, west, east } = area;

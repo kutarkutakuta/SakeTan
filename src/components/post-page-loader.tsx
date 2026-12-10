@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Store } from "lucide-react";
-import { AvailabilityInfo } from "@/components/availability-info";
 import { PostForm } from "@/components/post-form";
 import { HomeRedirect } from "@/components/home-redirect";
 import {
@@ -127,12 +126,15 @@ export function PostPageLoader() {
             <div className="page-head post-page-head">
               <div className="post-page-title">
                 <h1>取扱銘柄の編集</h1>
-                <AvailabilityInfo />
+                <a
+                  className="post-shop"
+                  href={`/shops/${data.shop.id}`}
+                  title={data.shop.name}
+                >
+                  <Store size={16} aria-hidden="true" />
+                  <span>{data.shop.name}</span>
+                </a>
               </div>
-              <a className="post-shop" href={`/shops/${data.shop.id}`}>
-                <Store size={18} />
-                <span>{data.shop.name}</span>
-              </a>
             </div>
             <p className="notice">この酒屋は無効化されています。</p>
           </>

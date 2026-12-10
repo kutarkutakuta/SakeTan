@@ -12,6 +12,7 @@ test("map search retrieves at most 200 shops with the exact filtered total", asy
   let total = 1201;
   let requests = 0;
   let fail = false;
+  let prefecture: string | null = null;
   try {
     globalThis.fetch = async (input, init) => {
       requests += 1;
@@ -19,6 +20,7 @@ test("map search retrieves at most 200 shops with the exact filtered total", asy
       assert.equal(url.pathname, "/rest/v1/rpc/search_shops");
       assert.equal(url.searchParams.get("limit"), "200");
       assert.equal(url.searchParams.get("order"), "name.asc,id.asc");
+      assert.equal(url.searchParams.get("prefecture"), prefecture);
       assert.match(
         new Headers(init?.headers).get("Prefer") ?? "",
         /count=exact/,
@@ -57,6 +59,12 @@ test("map search retrieves at most 200 shops with the exact filtered total", asy
       assert.equal(result.total, total);
     }
     assert.equal(requests, 5);
+    prefecture = "eq.神奈川県";
+    const regional = new URL(request().url);
+    regional.searchParams.set("prefecture", "神奈川県");
+    assert.equal((await GET(new Request(regional))).status, 200);
+    assert.equal(requests, 6);
+    prefecture = null;
     fail = true;
     const response = await GET(request());
     assert.equal(response.status, 500);

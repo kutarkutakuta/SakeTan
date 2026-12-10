@@ -66,7 +66,6 @@ export const kanaGroups = [
 ] as const;
 
 export type KanaGroup = (typeof kanaGroups)[number] | "other";
-export type BrandFilterTarget = "brand" | "brewery";
 export type BrandCatalogSort =
   "brand" | "brewery" | "region" | "recent" | "ranking";
 
@@ -150,31 +149,6 @@ function breweryReading(brand: Brand) {
 
 export function brandPrefecture(brand: Brand) {
   return brand.breweries?.prefecture ?? brand.prefecture ?? null;
-}
-
-export function matchesBrandFilters(
-  brand: Brand,
-  selectedPrefectures: ReadonlySet<string>,
-  selectedTargets: ReadonlySet<BrandFilterTarget>,
-  selectedKana: ReadonlySet<KanaGroup>,
-) {
-  const prefecture = brandPrefecture(brand);
-  if (
-    selectedPrefectures.size > 0 &&
-    (!prefecture || !selectedPrefectures.has(prefecture))
-  )
-    return false;
-  if (selectedKana.size === 0) return true;
-
-  const targets = selectedTargets.size
-    ? selectedTargets
-    : new Set<BrandFilterTarget>(["brand", "brewery"]);
-  return (
-    (targets.has("brand") &&
-      selectedKana.has(kanaGroup(brandReading(brand)))) ||
-    (targets.has("brewery") &&
-      selectedKana.has(kanaGroup(breweryReading(brand))))
-  );
 }
 
 export function matchesBrandQuery(brand: Brand, query: string) {

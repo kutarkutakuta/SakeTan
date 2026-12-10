@@ -2,6 +2,9 @@ import { z } from "zod";
 
 export const mapShopLimit = 200;
 
+export const shopEditorFields =
+  "id,name,name_kana,prefecture,city,latitude,longitude,google_place_id,geocode_source,geocode_precision,is_active,seeking_brand_info,created_by";
+
 export function mapShopCountLabel(total: number) {
   return total > mapShopLimit
     ? `${total}件中${mapShopLimit}件まで表示`

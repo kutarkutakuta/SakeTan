@@ -19,6 +19,7 @@ function markup(
   status: "pending" | "approved",
   selectedBrewery: Brewery | null = brewery,
   admin = true,
+  reviewMode: "merge" | "review" = "review",
 ) {
   const initial = {
     name: "申請の酒",
@@ -40,6 +41,9 @@ function markup(
               created_at: "2026-10-12T00:00:00Z",
             },
             onReviewed: () => undefined,
+            onSavingChange: () => undefined,
+            showMerge: reviewMode === "merge",
+            showReject: reviewMode === "review",
           }),
           createElement(MasterForm, {
             type: "brand",
@@ -70,8 +74,11 @@ test("pending brand details expose one save-and-approve button and one brewery s
   );
   assert.equal($("input[name=is_active]").length, 0);
   assert.equal($(".fixed-shop").length, 1);
-  assert.match($.text(), /既存銘柄に統合/);
   assert.match($.text(), /却下/);
+  assert.equal($('input[aria-label="統合先の銘柄・酒蔵を検索"]').length, 0);
+  const merge = markup("pending", brewery, true, "merge");
+  assert.equal(merge('input[aria-label="統合先の銘柄・酒蔵を検索"]').length, 1);
+  assert.doesNotMatch(merge.text(), /却下/);
 });
 test("approval requires a brewery while registered and ordinary-editor saves retain their behavior", () => {
   const pending = markup("pending", null);

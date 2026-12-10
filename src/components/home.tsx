@@ -27,6 +27,7 @@ import {
   useShopCommentPopover,
 } from "./home/shop-comment-popover";
 import { ShopListCard } from "./home/shop-list-card";
+import { ShopCommentDialog } from "./shop-comment-dialog";
 import { BrandCardArt } from "./brand-card-art";
 import { PlaceCardArt } from "./place-card-art";
 import { useShopMetadata } from "./home/use-shop-metadata";
@@ -95,12 +96,14 @@ export function Home({
   ready,
   initialBrand,
   initialShop,
+  initialArea,
   initialMapView,
   initialError,
 }: {
   ready: boolean;
   initialBrand: Brand | null;
   initialShop: Shop | null;
+  initialArea?: { shops: Shop[]; total: number };
   initialMapView?: MapView;
   initialError?: string;
 }) {
@@ -117,8 +120,12 @@ export function Home({
     () => resolveInitialMapTarget(initialMapView, initialShopPosition),
     [initialMapView, initialShopPosition],
   );
-  const [shops, setShops] = useState<Shop[]>(initialShop ? [initialShop] : []);
-  const [shopTotal, setShopTotal] = useState(initialShop ? 1 : 0);
+  const [shops, setShops] = useState<Shop[]>(
+    initialArea?.shops ?? (initialShop ? [initialShop] : []),
+  );
+  const [shopTotal, setShopTotal] = useState(
+    initialArea?.total ?? (initialShop ? 1 : 0),
+  );
   const [query, setQuery] = useState("");
   const [hideSearchResults, setHideSearchResults] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(
@@ -130,6 +137,7 @@ export function Home({
     initialShopPosition ? (initialShop?.id ?? null) : null,
   );
   const [focusedShop, setFocusedShop] = useState<string | null>(null);
+  const [commentDialogShop, setCommentDialogShop] = useState<Shop | null>(null);
   const [bounds, setBounds] = useState<Bounds>();
   const [center, setCenter] = useState<[number, number] | undefined>(
     initialMapTarget.center,
@@ -152,7 +160,9 @@ export function Home({
   const [busy, setBusy] = useState(false);
   const [areaSearchFailed, setAreaSearchFailed] = useState(false);
   const [loadingMoreSearchShops, setLoadingMoreSearchShops] = useState(false);
-  const [resolvingInitialArea, setResolvingInitialArea] = useState(ready);
+  const [resolvingInitialArea, setResolvingInitialArea] = useState(
+    ready && !initialArea,
+  );
   const [error, setError] = useState("");
   const [mobileSheetSnap, setMobileSheetSnap] =
     useState<MobileSheetSnap>("peek");
@@ -212,10 +222,12 @@ export function Home({
     collapseBrands,
     expandedShopId: expandedBrandShop,
     commentSummaries: listCommentSummaries,
+    refreshCommentSummaries,
     loadingShopId: loadingBrandShop,
     toggleBrands: toggleShopBrands,
   } = useShopMetadata(visibleShops, shops, setError, commentShops);
   const {
+    anchorRef: commentAnchorRef,
     close: closeComment,
     popoverRef: commentPreviewRef,
     position: commentPopoverPosition,
@@ -332,6 +344,7 @@ export function Home({
   useEffect(() => {
     if (requestedInitialArea.current || !ready) return;
     requestedInitialArea.current = true;
+    if (initialArea) return;
     if (initialShopPosition || initialMapView) {
       searchAtLocation.current = true;
       return;
@@ -367,7 +380,14 @@ export function Home({
       loadDefaultShops,
       { timeout: 8000, maximumAge: 300000 },
     );
-  }, [initialBrand, initialMapView, initialShopPosition, loadShops, ready]);
+  }, [
+    initialArea,
+    initialBrand,
+    initialMapView,
+    initialShopPosition,
+    loadShops,
+    ready,
+  ]);
 
   const handleMapViewChange = useCallback((view: MapView) => {
     setMapView(view);
@@ -459,6 +479,7 @@ export function Home({
     if (value) url.searchParams.set("brand_id", value.id);
     else url.searchParams.delete("brand_id");
     url.searchParams.delete("shop_id");
+    url.searchParams.delete("map_prefecture");
     window.history.replaceState(window.history.state, "", url);
     if (value) revealMobileResults();
     void loadShops(
@@ -500,6 +521,7 @@ export function Home({
     collapseBrands();
     const url = new URL(window.location.href);
     url.searchParams.delete("brand_id");
+    url.searchParams.delete("map_prefecture");
     window.history.replaceState(window.history.state, "", url);
     selectShop(shop, false, true);
   }
@@ -980,9 +1002,11 @@ export function Home({
                   onClose={closeComment}
                   popoverRef={commentPreviewRef}
                   position={commentPopoverPosition}
-                  shopHref={`${shopPagePath(openComment)}#comments`}
                   shopId={openComment}
-                  onShopNavigate={() => prepareShopNavigation(openComment)}
+                  onWriteComment={() => {
+                    setCommentDialogShop(openCommentShop);
+                    closeComment();
+                  }}
                   shopName={openCommentShop.name}
                 />
               )}
@@ -1001,8 +1025,6 @@ export function Home({
               const shop = shops.find((item) => item.id === id);
               if (shop) selectShop(shop, true, true, false);
             }}
-            shopHref={shopPagePath}
-            onShopNavigate={prepareShopNavigation}
             onBounds={handleMapBounds}
             center={center}
             initialZoom={initialMapTarget.initialZoom}
@@ -1056,6 +1078,20 @@ export function Home({
           )}
         </section>
       </div>
+      {commentDialogShop && (
+        <ShopCommentDialog
+          shopId={commentDialogShop.id}
+          shopName={commentDialogShop.name}
+          loginReturnPath={returnPathForShop(commentDialogShop.id)}
+          onChanged={refreshCommentSummaries}
+          onClose={() => {
+            setCommentDialogShop(null);
+            window.requestAnimationFrame(() =>
+              commentAnchorRef.current?.focus(),
+            );
+          }}
+        />
+      )}
     </main>
   );
 }

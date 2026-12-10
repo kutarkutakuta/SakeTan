@@ -4,6 +4,7 @@ import { mapShopLimit } from "@/lib/shop-api";
 import type { Shop } from "@/lib/types";
 const schema = z.object({
   brand_id: z.uuid().optional(),
+  prefecture: z.string().trim().min(1).max(20).optional(),
   south: z.coerce.number().min(-90).max(90).optional(),
   north: z.coerce.number().min(-90).max(90).optional(),
   west: z.coerce.number().min(-180).max(180).optional(),
@@ -17,15 +18,18 @@ export async function GET(request: Request) {
     return Response.json({ error: "検索条件が不正です" }, { status: 400 });
   const db = await supabase();
   if (!db) return Response.json({ shops: [], total: 0 });
+  const { prefecture, ...filters } = parsed.data;
   const params = Object.fromEntries(
-    Object.entries(parsed.data).map(([k, v]) => ["p_" + k, v]),
+    Object.entries(filters).map(([k, v]) => ["p_" + k, v]),
   );
   try {
-    const { data, error, count } = await db
+    const query = db
       .rpc("search_shops", params, { count: "exact" })
       .select(
         "id,name,name_kana,prefecture,city,latitude,longitude,google_place_id,geocode_source,geocoded_at,is_active,seeking_brand_info",
-      )
+      );
+    if (prefecture) query.eq("prefecture", prefecture);
+    const { data, error, count } = await query
       .order("name")
       .order("id")
       .limit(mapShopLimit)

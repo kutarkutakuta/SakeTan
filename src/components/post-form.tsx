@@ -1,19 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Plus, Search, Store, X } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Copy, FilePenLine, Plus, Store, X } from "lucide-react";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
 import { loadBrandCatalog } from "@/lib/brand-catalog";
 import { prioritizeBrewerySearchResults } from "@/lib/brewery-search";
 import {
-  brandFilterCriteriaLabel,
   brandPrefecture,
-  matchesBrandFilters,
   matchesBrandQuery,
   sortBrands,
   type BrandCatalogSort,
-  type BrandFilterTarget,
-  type KanaGroup,
 } from "@/lib/brand-index";
 import type {
   Brand,
@@ -22,8 +18,8 @@ import type {
   PostShopRelation,
   ShopBrandStatus,
 } from "@/lib/types";
-import { AvailabilityInfo } from "./availability-info";
-import { BrandFilterControls, BrandFilterCount } from "./brand-filter-controls";
+import { BrandFilterCount } from "./brand-filter-controls";
+import { BrandListFilters } from "./brand-list-filters";
 import { BrandInfoLink } from "./brand-info-link";
 import {
   ShopBrandCopyDialog,
@@ -37,6 +33,12 @@ const statusLabels: Record<ShopBrandStatus, string> = {
   unavailable: "現在は取扱なし",
   incorrect: "誤った取扱情報",
 };
+
+const postSortOptions = [
+  ["brand", "銘柄順"],
+  ["brewery", "蔵元順"],
+  ["region", "県順"],
+] as const;
 
 function breweryName(brand: Brand) {
   return (
@@ -68,15 +70,14 @@ export function PostForm({
   const [selectedPrefectures, setSelectedPrefectures] = useState<Set<string>>(
     new Set(),
   );
-  const [selectedTargets, setSelectedTargets] = useState<
-    Set<BrandFilterTarget>
-  >(() => new Set(["brand", "brewery"]));
-  const [selectedKana, setSelectedKana] = useState<Set<KanaGroup>>(new Set());
   const [sort, setSort] = useState<BrandCatalogSort>("brand");
   const [catalogBusy, setCatalogBusy] = useState(true);
   const [working, setWorking] = useState<Set<string>>(new Set());
   const pendingAdds = useRef(new Set<string>());
   const [requestOpen, setRequestOpen] = useState(false);
+  const requestTitleId = useId();
+  const requestDialogRef = useRef<HTMLDialogElement>(null);
+  const requestNameRef = useRef<HTMLInputElement>(null);
   const [requestBrandName, setRequestBrandName] = useState("");
   const [requestBrandKana, setRequestBrandKana] = useState("");
   const [requestBreweryId, setRequestBreweryId] = useState<string | null>(null);
@@ -88,8 +89,10 @@ export function PostForm({
   const [requestBreweryError, setRequestBreweryError] = useState("");
   const [requestNote, setRequestNote] = useState("");
   const [requestBusy, setRequestBusy] = useState(false);
+  const [requestError, setRequestError] = useState("");
   const [copyDirection, setCopyDirection] =
     useState<ShopBrandCopyDirection | null>(null);
+  const copyMenuRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -109,6 +112,19 @@ export function PostForm({
     })();
     return () => abort.abort();
   }, [showToast]);
+
+  useEffect(() => {
+    if (!requestOpen) return;
+    const dialog = requestDialogRef.current;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialog?.showModal();
+    requestNameRef.current?.focus();
+    return () => {
+      dialog?.close();
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [requestOpen]);
 
   useEffect(() => {
     if (requestBreweryId || !requestOpen || !requestBreweryName.trim()) {
@@ -146,9 +162,7 @@ export function PostForm({
   }, [requestBreweryId, requestBreweryName, requestOpen]);
 
   const isBrowsingCatalog =
-    query.trim().length > 0 ||
-    selectedPrefectures.size > 0 ||
-    selectedKana.size > 0;
+    query.trim().length > 0 || selectedPrefectures.size > 0;
 
   const visibleBrands = useMemo(() => {
     const source = isBrowsingCatalog
@@ -161,12 +175,8 @@ export function PostForm({
     const filtered = source.filter(
       (brand) =>
         matchesBrandQuery(brand, query) &&
-        matchesBrandFilters(
-          brand,
-          selectedPrefectures,
-          selectedTargets,
-          selectedKana,
-        ),
+        (selectedPrefectures.size === 0 ||
+          selectedPrefectures.has(brandPrefecture(brand) ?? "")),
     );
     if (sort === "recent") {
       const relationOrder = new Map(
@@ -184,18 +194,11 @@ export function PostForm({
     isBrowsingCatalog,
     query,
     relationStatuses,
-    selectedKana,
     selectedPrefectures,
-    selectedTargets,
     shopRelations,
     sort,
   ]);
 
-  const missingCriteriaLabel = brandFilterCriteriaLabel(
-    query,
-    selectedPrefectures,
-    selectedKana,
-  );
   const availableCount = [...relationStatuses.values()].filter(
     (status) => status === "available",
   ).length;
@@ -203,7 +206,7 @@ export function PostForm({
     !catalogBusy &&
     query.trim().length > 0 &&
     visibleBrands.length === 0 &&
-    (selectedPrefectures.size > 0 || selectedKana.size > 0);
+    selectedPrefectures.size > 0;
   const firstAddableBrand =
     !catalogBusy &&
     isBrowsingCatalog &&
@@ -224,6 +227,15 @@ export function PostForm({
     showToast(
       `${message}${result.skip_count ? `（${result.skip_count}件は既存のためスキップ）` : ""}`,
     );
+  }
+
+  function chooseCopyDirection(direction: ShopBrandCopyDirection) {
+    const menu = copyMenuRef.current;
+    if (menu) {
+      menu.querySelector("summary")?.focus();
+      menu.open = false;
+    }
+    setCopyDirection(direction);
   }
 
   async function addBrand(brand: Brand) {
@@ -285,12 +297,33 @@ export function PostForm({
     }
   }
 
+  function openBrandRequest() {
+    setRequestBrandName(query.trim().slice(0, 150));
+    setRequestBrandKana("");
+    setRequestBreweryId(null);
+    setRequestBreweryName("");
+    setRequestBreweryResults([]);
+    setRequestNote("");
+    setRequestError("");
+    setRequestOpen(true);
+  }
+
+  function closeBrandRequest() {
+    requestDialogRef.current?.close();
+    setRequestOpen(false);
+  }
+
   async function submitMissingBrand() {
     const brandName = requestBrandName.trim();
     const brandKana = requestBrandKana.trim();
     const requestedBreweryName = requestBreweryName.trim();
-    if (!brandName || !requestedBreweryName) return;
+    if (requestBusy) return;
+    if (!brandName || !requestedBreweryName) {
+      setRequestError("銘柄名と酒蔵名を入力してください。");
+      return;
+    }
     setRequestBusy(true);
+    setRequestError("");
     try {
       const result = await mutate<string>({
         kind: "brand_application",
@@ -318,19 +351,10 @@ export function PostForm({
           : [pendingBrand, ...current],
       );
       onRelationStatusChange(result.id, "available");
-      setRequestOpen(false);
-      setRequestBrandName("");
-      setRequestBrandKana("");
-      setRequestBreweryId(null);
-      setRequestBreweryName("");
-      setRequestBreweryResults([]);
-      setRequestNote("");
+      closeBrandRequest();
       showToast(`「${brandName}」を申請中の銘柄として追加しました`);
     } catch (reason) {
-      showToast(
-        reason instanceof Error ? reason.message : "登録を申請できませんでした",
-        "error",
-      );
+      setRequestError(errorMessage(reason, "登録を申請できませんでした"));
     } finally {
       setRequestBusy(false);
     }
@@ -341,99 +365,91 @@ export function PostForm({
       <div className="page-head post-page-head">
         <div className="post-page-title">
           <h1>取扱銘柄の編集</h1>
-          <AvailabilityInfo />
-          <span
-            className="post-title-count"
-            aria-label={`${visibleBrands.length}件表示、全${catalog.length}件`}
-            aria-live="polite"
-          >
-            {visibleBrands.length}件<span> / {catalog.length}件</span>
-          </span>
-        </div>
-        <div className="post-page-head-meta">
-          <BrandFilterCount
-            visibleCount={visibleBrands.length}
-            totalCount={catalog.length}
-          />
-          {copyAllowed && (
-            <button
-              type="button"
-              className="button ghost small post-copy-button"
-              disabled={working.size > 0 || requestBusy}
-              onClick={() => setCopyDirection("from")}
-            >
-              <Copy size={17} aria-hidden="true" />
-              他店舗からコピー
-            </button>
-          )}
-          {copyAllowed && availableCount > 0 && (
-            <button
-              type="button"
-              className="button ghost small post-copy-button"
-              onClick={() => setCopyDirection("to")}
-            >
-              <Copy size={17} />
-              他店舗へコピー
-            </button>
-          )}
-          <a className="post-shop" href={`/shops/${shop.id}`}>
-            <Store size={18} />
+          <a className="post-shop" href={`/shops/${shop.id}`} title={shop.name}>
+            <Store size={16} aria-hidden="true" />
             <span>{shop.name}</span>
           </a>
         </div>
-      </div>
-      <label className="searchbox brand-search">
-        <Search size={20} />
-        <input
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setRequestOpen(false);
-          }}
-          onKeyDown={(event) => {
-            if (
-              event.key !== "Enter" ||
-              event.repeat ||
-              event.nativeEvent.isComposing ||
-              event.nativeEvent.keyCode === 229 ||
-              !firstAddableBrand
-            )
-              return;
-            event.preventDefault();
-            void addBrand(firstAddableBrand);
-          }}
-          placeholder="銘柄名・酒蔵名・かなで検索"
-          aria-label="銘柄名・酒蔵名・かなで検索"
-          aria-keyshortcuts={firstAddableBrand ? "Enter" : undefined}
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery("")}
-            aria-label="検索をクリア"
-          >
-            <X size={18} />
-          </button>
+        {!catalogBusy && (
+          <div className="post-brand-request">
+            <button
+              type="button"
+              className="button"
+              aria-haspopup="dialog"
+              onClick={openBrandRequest}
+            >
+              <FilePenLine size={17} aria-hidden="true" />
+              新規銘柄の申請
+            </button>
+          </div>
         )}
-      </label>
-
-      <BrandFilterControls
+        {copyAllowed && (
+          <details
+            ref={copyMenuRef}
+            className="shop-page-menu"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget))
+                event.currentTarget.open = false;
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape" || !event.currentTarget.open) return;
+              event.preventDefault();
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector("summary")?.focus();
+            }}
+          >
+            <summary
+              className="shop-page-menu-trigger"
+              title="他店舗とのコピー"
+            >
+              <Copy size={19} aria-hidden="true" />
+              <span className="sr-only">他店舗とのコピー</span>
+            </summary>
+            <div className="shop-page-menu-panel">
+              <button
+                type="button"
+                disabled={working.size > 0 || requestBusy}
+                aria-haspopup="dialog"
+                onClick={() => chooseCopyDirection("from")}
+              >
+                他店舗からコピー
+              </button>
+              {availableCount > 0 && (
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => chooseCopyDirection("to")}
+                >
+                  他店舗へコピー
+                </button>
+              )}
+            </div>
+          </details>
+        )}
+      </div>
+      <BrandListFilters
+        query={query}
+        onQueryChange={setQuery}
+        onSearchKeyDown={(event) => {
+          if (
+            event.key !== "Enter" ||
+            event.repeat ||
+            event.nativeEvent.isComposing ||
+            event.nativeEvent.keyCode === 229 ||
+            !firstAddableBrand
+          )
+            return;
+          event.preventDefault();
+          void addBrand(firstAddableBrand);
+        }}
+        searchLabel="銘柄名・酒蔵名・かなで検索"
+        searchKeyShortcuts={firstAddableBrand ? "Enter" : undefined}
         selectedPrefectures={selectedPrefectures}
         onPrefecturesChange={setSelectedPrefectures}
-        selectedTargets={selectedTargets}
-        onTargetsChange={setSelectedTargets}
-        defaultTargets={["brand", "brewery"]}
-        selectedKana={selectedKana}
-        onKanaChange={setSelectedKana}
         sort={sort}
+        defaultSort="brand"
         onSortChange={setSort}
-        sortOptions={[
-          ["brand", "銘柄順"],
-          ["brewery", "蔵元順"],
-          ["region", "県順"],
-        ]}
-        emphasizePrefectures={hasFilterConflict && selectedPrefectures.size > 0}
-        emphasizeKana={hasFilterConflict && selectedKana.size > 0}
+        sortOptions={postSortOptions}
       />
 
       <div className="brand-options" aria-live="polite">
@@ -443,14 +459,13 @@ export function PostForm({
               ? "全銘柄からの絞り込み結果"
               : "この酒屋の取扱情報"}
           </span>
-          <span
-            className={
-              "brand-options-shortcut" + (firstAddableBrand ? "" : " hidden")
-            }
-            aria-hidden={!firstAddableBrand}
-          >
-            Enterで先頭を追加
-          </span>
+          <BrandFilterCount
+            visibleCount={visibleBrands.length}
+            totalCount={catalog.length}
+          />
+          {firstAddableBrand && (
+            <span className="brand-options-shortcut">Enterで先頭を追加</span>
+          )}
         </div>
         {visibleBrands.map((brand) => {
           const isWorking = working.has(brand.id);
@@ -475,10 +490,7 @@ export function PostForm({
                     <button
                       type="button"
                       aria-label={`${resolvedBreweryName}の銘柄に絞り込む`}
-                      onClick={() => {
-                        setQuery(resolvedBreweryName);
-                        setRequestOpen(false);
-                      }}
+                      onClick={() => setQuery(resolvedBreweryName)}
                     >
                       {resolvedBreweryName}
                     </button>
@@ -548,38 +560,42 @@ export function PostForm({
         {!catalogBusy && visibleBrands.length === 0 && (
           <p className="brand-status">
             {hasFilterConflict
-              ? "テキスト検索に一致しません。選択中の都道府県・かなも確認してください。"
+              ? "テキスト検索に一致しません。選択中の都道府県も確認してください。"
               : isBrowsingCatalog
                 ? "条件に合う銘柄がありません"
-                : "取扱情報はありません。検索または都道府県・かなを選んで追加してください。"}
+                : "取扱情報はありません。検索または都道府県を選んで追加してください。"}
           </p>
         )}
       </div>
 
-      {!catalogBusy && (
-        <div className="missing-brand">
-          <p>
-            {missingCriteriaLabel
-              ? "見つからない銘柄は登録を申請し、この酒屋の取扱銘柄へ追加できます。"
-              : "お探しの銘柄が見つからない場合は、登録を申請できます。"}
-          </p>
-          {!requestOpen ? (
-            <button
-              type="button"
-              className="text-link"
-              onClick={() => {
-                setRequestBrandName(query.trim().slice(0, 150));
-                setRequestBrandKana("");
-                setRequestBreweryId(null);
-                setRequestBreweryName("");
-                setRequestBreweryResults([]);
-                setRequestNote("");
-                setRequestOpen(true);
-              }}
-            >
-              新しい銘柄として登録を申請
-            </button>
-          ) : (
+      {requestOpen && (
+        <dialog
+          ref={requestDialogRef}
+          className="shop-copy-overlay"
+          aria-labelledby={requestTitleId}
+          onCancel={(event) => {
+            event.preventDefault();
+            if (!requestBusy) closeBrandRequest();
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !requestBusy)
+              closeBrandRequest();
+          }}
+        >
+          <section className="shop-copy-dialog">
+            <div className="shop-copy-handle" aria-hidden="true" />
+            <header className="shop-copy-head">
+              <h2 id={requestTitleId}>新規銘柄の申請</h2>
+              <button
+                type="button"
+                className="shop-copy-close"
+                aria-label="閉じる"
+                disabled={requestBusy}
+                onClick={closeBrandRequest}
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </header>
             <form
               className="form-stack missing-brand-form"
               onSubmit={(event) => {
@@ -591,11 +607,13 @@ export function PostForm({
                 <label>
                   銘柄名
                   <input
+                    ref={requestNameRef}
                     value={requestBrandName}
                     onChange={(event) =>
                       setRequestBrandName(event.target.value)
                     }
                     maxLength={150}
+                    readOnly={requestBusy}
                     required
                     placeholder="見つからない銘柄名"
                   />
@@ -608,6 +626,7 @@ export function PostForm({
                       setRequestBrandKana(event.target.value)
                     }
                     maxLength={150}
+                    readOnly={requestBusy}
                     placeholder="銘柄かな"
                   />
                 </label>
@@ -620,6 +639,7 @@ export function PostForm({
                       setRequestBreweryName(event.target.value);
                     }}
                     maxLength={150}
+                    readOnly={requestBusy}
                     required
                     placeholder="酒蔵名"
                     aria-describedby="brand-application-brewery-hint"
@@ -641,6 +661,7 @@ export function PostForm({
                           type="button"
                           className="brand-application-brewery-option"
                           key={brewery.id}
+                          disabled={requestBusy}
                           onClick={() => {
                             setRequestBreweryId(brewery.id);
                             setRequestBreweryName(brewery.name);
@@ -671,20 +692,31 @@ export function PostForm({
                   value={requestNote}
                   onChange={(event) => setRequestNote(event.target.value)}
                   maxLength={500}
+                  readOnly={requestBusy}
                   placeholder="例：店頭で商品を確認"
                 />
               </label>
-              <div className="actions">
-                <button className="button small" disabled={requestBusy}>
+              {requestError && (
+                <p className="notice error" role="alert">
+                  {requestError}
+                </p>
+              )}
+              <div className="shop-copy-actions">
+                <button className="button" disabled={requestBusy}>
                   {requestBusy ? "申請しています…" : "申請して取扱に追加"}
                 </button>
-                <button type="button" onClick={() => setRequestOpen(false)}>
+                <button
+                  type="button"
+                  className="button ghost"
+                  disabled={requestBusy}
+                  onClick={closeBrandRequest}
+                >
                   キャンセル
                 </button>
               </div>
             </form>
-          )}
-        </div>
+          </section>
+        </dialog>
       )}
 
       {copyDirection && (

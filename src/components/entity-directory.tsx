@@ -3,13 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { DirectoryCard } from "./directory-card";
 import {
   useDirectoryCatalog,
   useDirectoryRelatedData,
 } from "./use-directory-data";
-import { BrandFilterControls } from "./brand-filter-controls";
+import {
+  FilterRadioOptions,
+  type FilterChipProps,
+} from "./brand-filter-controls";
+import { BrandListFilters } from "./brand-list-filters";
 import {
   directoryFilters,
   directoryLabels,
@@ -20,6 +24,12 @@ import {
 } from "@/lib/directory-index";
 import type { BrandCatalogSort } from "@/lib/brand-index";
 import type { EntityType } from "@/lib/types";
+
+const registrationOptions = [
+  ["all", "すべて"],
+  ["approved", "登録済み"],
+  ["pending", "申請中"],
+] as const;
 
 export function EntityDirectory({ type }: { type: EntityType }) {
   const searchParams = useSearchParams();
@@ -65,7 +75,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
   ];
 
   function updateFilters(patch: Partial<DirectoryFilters>) {
-    // Read the latest URL so a control that clears two filters preserves both changes.
+    // Merge against the latest URL while Next.js is updating useSearchParams.
     const current = directoryFilters(
       new URLSearchParams(window.location.search),
       type,
@@ -82,76 +92,63 @@ export function EntityDirectory({ type }: { type: EntityType }) {
   }
 
   const filterConflict = Boolean(
-    filters.query.trim() &&
-    !result.count &&
-    (filters.prefectures.size || filters.kana.size),
+    filters.query.trim() && !result.count && filters.prefectures.size,
   );
+
+  const chips: FilterChipProps[] = [];
+  if (type === "brand" && filters.status !== "all") {
+    chips.push({
+      label: filters.status === "pending" ? "申請中" : "登録済み",
+      removeLabel: "登録状態の絞り込みを解除",
+      onRemove: () => updateFilters({ status: "all" }),
+    });
+  }
+
+  function changeQuery(value: string) {
+    setQuery(value);
+    if (!composing.current) updateFilters({ query: value });
+  }
 
   return (
     <>
-      <div className="directory-toolbar">
-        <label className="searchbox">
-          <Search size={19} aria-hidden="true" />
-          <input
-            value={query}
-            maxLength={150}
-            onChange={(event) => {
-              const value = event.currentTarget.value;
-              setQuery(value);
-              if (!composing.current) updateFilters({ query: value });
-            }}
-            onCompositionStart={() => {
-              composing.current = true;
-            }}
-            onCompositionEnd={(event) => {
-              composing.current = false;
-              const value = event.currentTarget.value;
-              setQuery(value);
-              updateFilters({ query: value });
-            }}
-            placeholder={
-              type === "brand"
-                ? "銘柄名・酒蔵名・かなで検索"
-                : `${label}名・かなで検索`
-            }
-            aria-label={
-              type === "brand"
-                ? "銘柄名・酒蔵名・かなで検索"
-                : `${label}名・かなで検索`
-            }
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => {
-                setQuery("");
-                updateFilters({ query: "" });
-              }}
-              aria-label="検索をクリア"
-            >
-              <X size={18} />
-            </button>
-          )}
-        </label>
-      </div>
-      <BrandFilterControls
+      <BrandListFilters
+        query={query}
+        onQueryChange={changeQuery}
+        searchLabel={
+          type === "brand"
+            ? "銘柄名・酒蔵名・かなで検索"
+            : `${label}名・かなで検索`
+        }
+        searchInputProps={{
+          maxLength: 150,
+          onCompositionStart: () => {
+            composing.current = true;
+          },
+          onCompositionEnd: (event) => {
+            composing.current = false;
+            changeQuery(event.currentTarget.value);
+          },
+        }}
         selectedPrefectures={filters.prefectures}
         onPrefecturesChange={(prefectures) => updateFilters({ prefectures })}
-        selectedTargets={filters.targets}
-        onTargetsChange={(targets) => updateFilters({ targets })}
-        selectedKana={filters.kana}
-        onKanaChange={(kana) => updateFilters({ kana })}
-        showTargets={type === "brand"}
         sort={filters.sort}
+        defaultSort={type === "brand" ? "ranking" : "brand"}
         onSortChange={(sort) => updateFilters({ sort })}
         sortOptions={sortOptions}
-        emphasizePrefectures={filterConflict && filters.prefectures.size > 0}
-        emphasizeKana={filterConflict && filters.kana.size > 0}
-        registrationFilter={
+        additionalFilters={
           type === "brand"
             ? {
-                value: filters.status,
-                onChange: (status) => updateFilters({ status }),
+                chips,
+                onClear: () =>
+                  updateFilters({ prefectures: new Set(), status: "all" }),
+                options: (
+                  <FilterRadioOptions
+                    label="登録状態"
+                    value={filters.status}
+                    onChange={(status) => updateFilters({ status })}
+                    options={registrationOptions}
+                  />
+                ),
               }
             : undefined
         }
@@ -177,7 +174,6 @@ export function EntityDirectory({ type }: { type: EntityType }) {
               : "0件"}
             {(filters.query ||
               filters.prefectures.size > 0 ||
-              filters.kana.size > 0 ||
               (type === "brand" && filters.status !== "all")) && (
               <span>（全{items.length}件）</span>
             )}
@@ -213,7 +209,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
           {!result.count && (
             <p className="directory-feedback">
               {filterConflict
-                ? "テキスト検索に一致しません。選択中の都道府県・かなも確認してください。"
+                ? "テキスト検索に一致しません。選択中の都道府県も確認してください。"
                 : `条件に合う${label}がありません`}
             </p>
           )}

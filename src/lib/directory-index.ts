@@ -1,14 +1,9 @@
 import {
   brandPrefecture,
-  kanaGroup,
-  kanaGroups,
-  matchesBrandFilters,
   matchesBrandQuery,
   prefectures,
   sortBrands,
   type BrandCatalogSort,
-  type BrandFilterTarget,
-  type KanaGroup,
 } from "./brand-index";
 import { normalizeKanaSearchText } from "./search-text";
 import type { Brand, Brewery, EntityType, Shop } from "./types";
@@ -23,8 +18,6 @@ export type DirectoryFilters = {
   query: string;
   status: "all" | "pending" | "approved";
   prefectures: Set<string>;
-  kana: Set<KanaGroup>;
-  targets: Set<BrandFilterTarget>;
   sort: BrandCatalogSort;
   page: number;
 };
@@ -56,20 +49,6 @@ export function directoryFilters(
         prefectures.some((prefecture) => prefecture === value),
       ),
     ),
-    kana: new Set(
-      values("kana").filter(
-        (value): value is KanaGroup =>
-          value === "other" || kanaGroups.some((group) => group === value),
-      ),
-    ),
-    targets: params.has("targets")
-      ? new Set(
-          values("targets").filter(
-            (value): value is BrandFilterTarget =>
-              value === "brand" || value === "brewery",
-          ),
-        )
-      : new Set(["brand"]),
     sort:
       sort === "brand" ||
       sort === "brewery" ||
@@ -93,9 +72,6 @@ export function directorySearchParams(
   if (filters.status !== "all") params.set("status", filters.status);
   if (filters.prefectures.size)
     params.set("prefectures", [...filters.prefectures].join(","));
-  if (filters.kana.size) params.set("kana", [...filters.kana].join(","));
-  if (filters.targets.size !== 1 || !filters.targets.has("brand"))
-    params.set("targets", [...filters.targets].join(","));
   if (filters.sort !== (type === "brand" ? "ranking" : "brand"))
     params.set("sort", filters.sort);
   if (filters.page > 1) params.set("page", String(filters.page));
@@ -129,33 +105,18 @@ export function directoryPage(
 ) {
   const query = normalize(filters.query);
   const matching = items.filter((item) => {
+    if (filters.prefectures.size > 0) {
+      const prefecture = directoryPrefecture(type, item);
+      if (!prefecture || !filters.prefectures.has(prefecture)) return false;
+    }
     if (type === "brand") {
       const brand = item as Brand;
       return (
         (filters.status === "all" ||
           brand.registration_status === filters.status) &&
-        matchesBrandQuery(brand, filters.query) &&
-        matchesBrandFilters(
-          brand,
-          filters.prefectures,
-          filters.targets,
-          filters.kana,
-        )
+        matchesBrandQuery(brand, filters.query)
       );
     }
-    const prefecture = directoryPrefecture(type, item);
-    if (
-      filters.prefectures.size &&
-      (!prefecture || !filters.prefectures.has(prefecture))
-    )
-      return false;
-    if (
-      filters.kana.size &&
-      !filters.kana.has(
-        kanaGroup((item.name_kana?.trim() || item.name).normalize("NFKC")),
-      )
-    )
-      return false;
     return [
       item.name,
       item.name_kana,

@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { HomePageLoader } from "@/components/home-page-loader";
 import { HomeRedirect } from "@/components/home-redirect";
+import { DetailLoading } from "@/components/detail-loading";
 import type { EntityType } from "@/lib/types";
 
 const ShopPageLoader = lazy(() =>
@@ -23,10 +24,17 @@ const entryParamNames = [
   "map_lat",
   "map_lng",
   "map_zoom",
+  "map_prefecture",
   "error",
 ] as const;
 
-export function HomeEntry({ ready }: { ready: boolean }) {
+export function HomeEntry({
+  ready,
+  detailShell = false,
+}: {
+  ready: boolean;
+  detailShell?: boolean;
+}) {
   const searchParams = useSearchParams();
   const [location, setLocation] = useState<{
     pathname: string;
@@ -47,7 +55,12 @@ export function HomeEntry({ ready }: { ready: boolean }) {
     else if (location.pathname === "/admin/brand-requests")
       window.location.replace("/brands");
   }, [location]);
-  if (!location) return <main id="main" className="explore" />;
+  if (!location)
+    return detailShell ? (
+      <DetailLoading />
+    ) : (
+      <main id="main" className="explore" />
+    );
   if (location.pathname === "/") {
     const entryKey = entryParamNames
       .map((name) => `${name}=${searchParams.get(name) ?? ""}`)
@@ -57,7 +70,7 @@ export function HomeEntry({ ready }: { ready: boolean }) {
   const shop = /^\/shops\/([^/]+)\/?$/.exec(location.pathname);
   if (shop)
     return (
-      <Suspense fallback={<main id="main" className="page shop-page" />}>
+      <Suspense fallback={<DetailLoading label="酒屋情報" />}>
         <ShopPageLoader
           shopId={decodeURIComponent(shop[1])}
           query={location.search}
@@ -67,16 +80,20 @@ export function HomeEntry({ ready }: { ready: boolean }) {
   const publicMaster = /^\/(brands|breweries)\/([^/]+)\/?$/.exec(
     location.pathname,
   );
-  if (publicMaster)
+  if (publicMaster) {
+    const type = publicMaster[1] === "brands" ? "brand" : "brewery";
     return (
-      <Suspense fallback={<main id="main" className="page narrow" />}>
+      <Suspense
+        fallback={<DetailLoading label={type === "brand" ? "銘柄" : "酒蔵"} />}
+      >
         <EditDetailClient
-          type={publicMaster[1] === "brands" ? "brand" : "brewery"}
+          type={type}
           recordId={decodeURIComponent(publicMaster[2])}
           query={location.search}
         />
       </Suspense>
     );
+  }
   const edit = /^\/edit\/(shop|brand|brewery)\/([^/]+)\/?$/.exec(
     location.pathname,
   );

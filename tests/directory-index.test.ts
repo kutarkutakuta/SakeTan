@@ -49,7 +49,7 @@ test("directory searches filter the full catalog before pagination, including la
   );
 });
 
-test("status, prefecture and kana combine and requested brewery names remain searchable", () => {
+test("status and prefecture combine with kana text search and requested brewery names remain searchable", () => {
   const items = [
     brand(1),
     brand(2, { name_kana: "かい", registration_status: "pending" }),
@@ -62,7 +62,7 @@ test("status, prefecture and kana combine and requested brewery names remain sea
     }),
   ];
   const filters = directoryFilters(
-    new URLSearchParams("status=pending&prefectures=新潟県&kana=か"),
+    new URLSearchParams("status=pending&prefectures=新潟県&q=かい"),
   );
   assert.deepEqual(
     directoryPage("brand", items, filters).items.map((item) => item.id),
@@ -77,16 +77,8 @@ test("status, prefecture and kana combine and requested brewery names remain sea
     ["3"],
   );
   assert.equal(
-    directoryPage("brand", items, { ...filters, kana: new Set(["あ"]) }).count,
+    directoryPage("brand", items, { ...filters, query: "あ" }).count,
     0,
-  );
-  assert.equal(
-    directoryPage("brand", items, {
-      ...filters,
-      kana: new Set(["な"]),
-      targets: new Set(["brewery"]),
-    }).count,
-    1,
   );
 });
 
@@ -106,12 +98,16 @@ test("filter URLs preserve selections and sanitize invalid values", () => {
   assert.equal(invalid.sort, "ranking");
   assert.equal(invalid.page, 1);
   assert.equal(invalid.prefectures.size, 0);
-  assert.equal(invalid.kana.size, 0);
-  const emptyTargets = directoryFilters(new URLSearchParams("targets="));
-  assert.equal(
-    directoryFilters(directorySearchParams(emptyTargets)).targets.size,
-    0,
-  );
+  for (const type of ["brand", "brewery", "shop"] as const) {
+    const bookmarked = new URLSearchParams(
+      "prefectures=新潟県&kana=な&targets=brewery",
+    );
+    const filters = directoryFilters(bookmarked, type);
+    const current = directorySearchParams(filters, type);
+    assert.equal(current.get("prefectures"), "新潟県");
+    assert.equal(current.has("kana"), false);
+    assert.equal(current.has("targets"), false);
+  }
 });
 
 test("brand ranking is the default and stays in order when a text search is applied", () => {
@@ -159,7 +155,7 @@ test("brewery and shop directories filter names and locations with the same pagi
     },
   ];
   const filters = directoryFilters(
-    new URLSearchParams("prefectures=新潟県&kana=な"),
+    new URLSearchParams("prefectures=新潟県&kana=か"),
   );
   assert.deepEqual(
     directoryPage("brewery", breweries, filters).items.map((item) => item.id),

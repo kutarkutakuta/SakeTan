@@ -10,7 +10,12 @@ import {
   isAbortError,
   isMissingPageError,
 } from "@/lib/client";
-import { parseMapView, readSessionMapView, type MapView } from "@/lib/map-view";
+import {
+  mapViewForShops,
+  parseMapView,
+  readSessionMapView,
+  type MapView,
+} from "@/lib/map-view";
 import type { Brand, Shop } from "@/lib/types";
 
 type ExploreContext = {
@@ -33,6 +38,7 @@ export function HomePageLoader({ ready }: { ready: boolean }) {
   );
   const brandId = initialParams.brand_id ?? "";
   const shopId = initialParams.shop_id ?? "";
+  const prefecture = initialParams.map_prefecture;
   const contextQuery = useMemo(() => {
     const query = new URLSearchParams();
     if (brandId) query.set("brand_id", brandId);
@@ -44,10 +50,37 @@ export function HomePageLoader({ ready }: { ready: boolean }) {
   );
   const [loadError, setLoadError] = useState("");
   const [missing, setMissing] = useState(false);
+  const regionalQuery =
+    brandId && prefecture && !shopId
+      ? new URLSearchParams({ brand_id: brandId, prefecture }).toString()
+      : "";
+  const [regionalSearch, setRegionalSearch] = useState<{
+    results?: { shops: Shop[]; total: number };
+    error?: string;
+  }>();
 
   useEffect(() => {
     setSavedMapView(readSessionMapView() ?? null);
   }, []);
+
+  useEffect(() => {
+    if (!regionalQuery) return;
+    const controller = new AbortController();
+    const fallback = "この県の取扱店舗を取得できませんでした";
+    void fetchJson<{ shops: Shop[]; total: number }>(
+      `/api/shops?${regionalQuery}`,
+      { signal: controller.signal },
+      fallback,
+    )
+      .then((results) => {
+        if (!controller.signal.aborted) setRegionalSearch({ results });
+      })
+      .catch((reason) => {
+        if (!controller.signal.aborted)
+          setRegionalSearch({ error: errorMessage(reason, fallback) });
+      });
+    return () => controller.abort();
+  }, [regionalQuery]);
 
   useEffect(() => {
     if (!contextQuery) {
@@ -77,16 +110,29 @@ export function HomePageLoader({ ready }: { ready: boolean }) {
   }, [contextQuery]);
 
   if (missing) return <HomeRedirect />;
-  if (!context || (!urlMapView && savedMapView === undefined))
+  if (
+    !context ||
+    (regionalQuery && !regionalSearch) ||
+    (!urlMapView && savedMapView === undefined)
+  )
     return <main id="main" className="explore" />;
 
+  const initialArea = context.brand ? regionalSearch?.results : undefined;
   return (
     <Home
       initialBrand={context.brand}
       initialShop={context.shop}
-      initialMapView={urlMapView ?? savedMapView ?? undefined}
+      initialArea={initialArea}
+      initialMapView={
+        urlMapView ??
+        (initialArea && mapViewForShops(initialArea.shops)) ??
+        savedMapView ??
+        undefined
+      }
       ready={ready}
-      initialError={loadError || initialParams.error || undefined}
+      initialError={
+        loadError || regionalSearch?.error || initialParams.error || undefined
+      }
     />
   );
 }

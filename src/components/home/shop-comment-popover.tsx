@@ -21,6 +21,7 @@ export function useShopCommentPopover() {
   const [shopId, setShopId] = useState<string | null>(null);
   const [position, setPosition] = useState<CommentPopoverPosition | null>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<HTMLElement | null>(null);
 
   const close = useCallback(() => {
     setShopId(null);
@@ -33,6 +34,7 @@ export function useShopCommentPopover() {
         close();
         return;
       }
+      anchorRef.current = anchor;
       setPosition(positionFromAnchor(anchor));
       setShopId(nextShopId);
     },
@@ -68,27 +70,25 @@ export function useShopCommentPopover() {
     };
   }, [close, shopId]);
 
-  return { close, popoverRef, position, shopId, toggle };
+  return { anchorRef, close, popoverRef, position, shopId, toggle };
 }
 
 export function ShopCommentPopover({
   initialComment,
   initialTotal,
   onClose,
-  onShopNavigate,
+  onWriteComment,
   popoverRef,
   position,
-  shopHref,
   shopId,
   shopName,
 }: {
   initialComment: LatestShopComment | null;
   initialTotal: number;
   onClose: () => void;
-  onShopNavigate: () => void;
+  onWriteComment: () => void;
   popoverRef: RefObject<HTMLDivElement | null>;
   position: CommentPopoverPosition;
-  shopHref: string;
   shopId: string;
   shopName: string;
 }) {
@@ -194,10 +194,15 @@ export function ShopCommentPopover({
             <span aria-hidden="true">→</span>
           </button>
         </div>
-        <a href={shopHref} onClick={onShopNavigate}>
+        <button
+          className="shop-comment-compose"
+          type="button"
+          aria-haspopup="dialog"
+          onClick={onWriteComment}
+        >
           コメントする
           <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
-        </a>
+        </button>
       </nav>
     </div>,
     document.body,

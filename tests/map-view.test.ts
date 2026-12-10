@@ -1,15 +1,48 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  brandPrefectureMapPath,
   mapAreaSearchKey,
   mapAwareShopPath,
   mapReturnPath,
+  mapViewForShops,
   parseMapView,
   readSessionMapView,
   resolveInitialMapTarget,
   safeMapReturnPath,
   saveSessionMapView,
 } from "@/lib/map-view";
+
+test("prefecture map links retain the selected brand and target prefecture", () => {
+  const url = new URL(
+    brandPrefectureMapPath("brand-1", "神奈川県"),
+    "https://saketan.local",
+  );
+  assert.equal(url.pathname, "/");
+  assert.equal(url.searchParams.get("brand_id"), "brand-1");
+  assert.equal(url.searchParams.get("map_prefecture"), "神奈川県");
+});
+
+test("regional map framing zooms out for spread-out stores and ignores missing locations", () => {
+  const yokohama = { latitude: 35.44, longitude: 139.64 };
+  const odawara = { latitude: 35.26, longitude: 139.15 };
+  const missing = { latitude: null, longitude: null };
+  const local = mapViewForShops([yokohama, missing]);
+  const regional = mapViewForShops([yokohama, odawara]);
+  assert.equal(mapViewForShops([missing]), undefined);
+  assert.ok(local && regional);
+  assert.ok(Math.abs(local.center[0] - yokohama.latitude) < 0.001);
+  assert.equal(local.center[1], yokohama.longitude);
+  assert.ok(
+    regional.center[0] > odawara.latitude &&
+      regional.center[0] < yokohama.latitude,
+  );
+  assert.ok(
+    regional.center[1] > odawara.longitude &&
+      regional.center[1] < yokohama.longitude,
+  );
+  assert.ok(regional.zoom < local.zoom);
+});
 
 test("area search deduplicates map jitter without merging different areas or brands", () => {
   const area = { south: 35, north: 36, west: 139, east: 140 };

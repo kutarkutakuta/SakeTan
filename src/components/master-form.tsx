@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
 import { changeReasonError } from "@/lib/change-reason";
+import { prefectures } from "@/lib/brand-index";
 import { masterDetailHref, masterDetailPath } from "@/lib/master-navigation";
 import type { Brewery, EntityType } from "@/lib/types";
 import { LocationPicker } from "@/components/location-picker";
@@ -21,6 +22,9 @@ export function MasterForm({
   kanaOnly = false,
   canDeactivate = true,
   admin,
+  compact = false,
+  onSaved,
+  onSavingChange,
 }: {
   type: EntityType;
   id: string | null;
@@ -32,8 +36,12 @@ export function MasterForm({
   kanaOnly?: boolean;
   canDeactivate?: boolean;
   admin: boolean;
+  compact?: boolean;
+  onSaved?: () => void;
+  onSavingChange?: (saving: boolean) => void;
 }) {
   const { showToast } = useToast();
+  const compactClass = compact ? " master-form-compact" : "";
   const approving =
     type === "brand" &&
     Boolean(id) &&
@@ -49,6 +57,7 @@ export function MasterForm({
         : `${entityLabels[type]}を登録`;
   const [searchError, setSearchError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [brewery, setBrewery] = useState(initialBrewery);
   const [query, setQuery] = useState(
     type === "brand" && !initialBrewery
@@ -123,9 +132,23 @@ export function MasterForm({
     if (approving) return afterSaveHref ?? "/brands";
     return afterSaveHref ?? "/edit?type=" + type;
   };
+  function setSaving(saving: boolean) {
+    setBusy(saving);
+    onSavingChange?.(saving);
+    if (saving) setSaveError("");
+  }
+  function finishSave(resultId: string) {
+    if (onSaved) onSaved();
+    else window.location.assign(destinationAfterSave(resultId));
+  }
+  function reportSaveError(reason: unknown) {
+    const message = errorMessage(reason, "保存できませんでした");
+    if (onSavingChange) setSaveError(message);
+    else showToast(message, "error");
+  }
   async function saveKana(form: HTMLFormElement) {
-    if (!id || type === "shop") return;
-    setBusy(true);
+    if (!id || type === "shop" || busy) return;
+    setSaving(true);
     const f = new FormData(form);
     const text = (key: string) => String(f.get(key) ?? "").trim();
     try {
@@ -139,18 +162,16 @@ export function MasterForm({
         reason: text("reason") || null,
       });
       showToast(`${entityLabels[type]}のかなを保存しました`);
-      window.location.assign(destinationAfterSave(result.id));
+      finishSave(result.id);
     } catch (e) {
-      showToast(
-        e instanceof Error ? e.message : "保存できませんでした",
-        "error",
-      );
+      reportSaveError(e);
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   }
   async function save(form: HTMLFormElement) {
-    setBusy(true);
+    if (busy) return;
+    setSaving(true);
     const f = new FormData(form);
     const text = (key: string) => String(f.get(key) ?? "").trim();
     const nullable = (key: string) => text(key) || null;
@@ -227,27 +248,24 @@ export function MasterForm({
             ? `${entityLabels[type]}の変更を保存しました`
             : `${entityLabels[type]}を登録しました`,
       );
-      window.location.assign(destinationAfterSave(result.id));
+      finishSave(result.id);
     } catch (e) {
-      showToast(
-        e instanceof Error ? e.message : "保存できませんでした",
-        "error",
-      );
+      reportSaveError(e);
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   }
   if (kanaOnly && id && type !== "shop")
     return (
       <form
-        className="card form-stack kana-only-form"
+        className={`card form-stack kana-only-form${compactClass}`}
         onSubmit={(event) => {
           event.preventDefault();
           void saveKana(event.currentTarget);
         }}
       >
         <div className="master-readonly-summary">
-          <span>{entityLabels[type]}名</span>
+          {!compact && <span>{entityLabels[type]}名</span>}
           <strong>{value("name")}</strong>
           {type === "brand" && initialBrewery && (
             <small>
@@ -269,9 +287,11 @@ export function MasterForm({
             maxLength={150}
             autoFocus
           />
-          <small>
-            現在の読みを確認し、誤りや未登録の場合だけ修正してください。空欄で保存すると未登録に戻ります。
-          </small>
+          {!compact && (
+            <small>
+              現在の読みを確認し、誤りや未登録の場合だけ修正してください。空欄で保存すると未登録に戻ります。
+            </small>
+          )}
         </label>
         <label>
           変更理由 <span className="required">必須</span>
@@ -280,10 +300,18 @@ export function MasterForm({
             minLength={2}
             maxLength={500}
             required
+            rows={compact ? 2 : undefined}
             placeholder="例：公式サイトの表記に合わせて修正"
           />
-          <small>2文字以上で、変更内容が分かる理由を入力してください。</small>
+          {!compact && (
+            <small>2文字以上で、変更内容が分かる理由を入力してください。</small>
+          )}
         </label>
+        {saveError && (
+          <p className="notice error" role="alert">
+            {saveError}
+          </p>
+        )}
         <button disabled={busy} type="submit" className="button full">
           {busy ? "保存しています…" : "かなを保存"}
         </button>
@@ -291,7 +319,7 @@ export function MasterForm({
     );
   return (
     <form
-      className="card form-stack"
+      className={`card form-stack${compactClass}`}
       onSubmit={(e) => {
         e.preventDefault();
         void save(e.currentTarget);
@@ -329,7 +357,7 @@ export function MasterForm({
           }}
         />
       )}
-      <label>
+      <label className={compact ? "master-name-field" : undefined}>
         {entityLabels[type]}名<span className="required">必須</span>
         <input
           name="name"
@@ -358,13 +386,16 @@ export function MasterForm({
           required={type === "shop"}
           maxLength={150}
         />
-        {type !== "shop" && (
+        {type !== "shop" && !compact && (
           <small>現在の読みを確認し、必要な場合だけ修正してください。</small>
         )}
       </label>
       {type === "brand" ? (
-        <div>
-          <label>酒蔵</label>
+        <div className={compact ? "master-brand-brewery" : undefined}>
+          <span>
+            酒蔵
+            {compact && approving && <span className="required">必須</span>}
+          </span>
           {brewery && (
             <div className="fixed-shop">
               <span>
@@ -377,7 +408,7 @@ export function MasterForm({
               >
                 選び直す
               </button>
-              {id && (
+              {id && !compact && (
                 <a
                   className="inline-link"
                   href={
@@ -441,16 +472,20 @@ export function MasterForm({
                     <Plus size={17} aria-hidden="true" />
                     酒蔵を新規登録
                   </button>
-                  <p className="hint">
-                    該当する酒蔵がない場合は、このページで登録できます。
-                  </p>
+                  {!compact && (
+                    <p className="hint">
+                      該当する酒蔵がない場合は、このページで登録できます。
+                    </p>
+                  )}
                 </div>
               )}
-              <p className="hint">
-                {approving
-                  ? "承認には酒蔵の選択が必要です。見つからない場合は新規登録してください。"
-                  : "酒蔵が分からない場合は、未選択で登録できます。"}
-              </p>
+              {!compact && (
+                <p className="hint">
+                  {approving
+                    ? "承認には酒蔵の選択が必要です。見つからない場合は新規登録してください。"
+                    : "酒蔵が分からない場合は、未選択で登録できます。"}
+                </p>
+              )}
             </>
           )}
           {admin && !brewery && creatingBrewery && (
@@ -479,7 +514,31 @@ export function MasterForm({
         </div>
       ) : (
         <>
-          {type === "brewery" ? (
+          {type === "brewery" && compact ? (
+            <label>
+              都道府県 <span className="muted">任意</span>
+              <select
+                name="prefecture"
+                value={breweryPrefecture}
+                onChange={(event) => setBreweryPrefecture(event.target.value)}
+              >
+                <option value="">未設定</option>
+                {breweryPrefecture &&
+                  !prefectures.some(
+                    (prefecture) => prefecture === breweryPrefecture,
+                  ) && (
+                    <option value={breweryPrefecture}>
+                      {breweryPrefecture}
+                    </option>
+                  )}
+                {prefectures.map((prefecture) => (
+                  <option key={prefecture} value={prefecture}>
+                    {prefecture}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : type === "brewery" ? (
             <PrefectureRadioGroup
               name="prefecture"
               value={breweryPrefecture}
@@ -530,11 +589,15 @@ export function MasterForm({
                     name="is_active"
                     defaultChecked={initial.is_active !== false}
                   />
-                  {entityLabels[type]}を有効にする
+                  {compact && type === "brand"
+                    ? "検索・取扱情報に表示する"
+                    : `${entityLabels[type]}を有効にする`}
                 </label>
-                <p className="hint">
-                  チェックを外すと検索・取扱情報に表示されなくなります。履歴は残ります。
-                </p>
+                {!compact && (
+                  <p className="hint">
+                    チェックを外すと検索・取扱情報に表示されなくなります。履歴は残ります。
+                  </p>
+                )}
               </>
             ) : (
               <p className="hint">
@@ -551,7 +614,10 @@ export function MasterForm({
               minLength={admin ? undefined : 2}
               maxLength={500}
               required={!admin}
-              placeholder="例：お店の移転に伴い地図位置を変更"
+              rows={compact ? 2 : undefined}
+              placeholder={
+                compact ? undefined : "例：お店の移転に伴い地図位置を変更"
+              }
             />
             {!admin && (
               <small>
@@ -564,6 +630,11 @@ export function MasterForm({
       {searchError && (
         <p className="notice error" role="alert">
           {searchError}
+        </p>
+      )}
+      {saveError && (
+        <p className="notice error" role="alert">
+          {saveError}
         </p>
       )}
       <button

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { HomeEntry } from "@/components/home-entry";
+import { DetailLoading } from "@/components/detail-loading";
 import { configured } from "@/lib/supabase/server";
 
 // New records can still open before the next build. This fallback must not
@@ -11,8 +12,8 @@ export const metadata = {
 
 export default function DetailShell() {
   return (
-    <Suspense fallback={<main id="main" className="page" />}>
-      <HomeEntry ready={configured()} />
+    <Suspense fallback={<DetailLoading />}>
+      <HomeEntry ready={configured()} detailShell />
     </Suspense>
   );
 }

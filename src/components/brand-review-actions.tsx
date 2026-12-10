@@ -9,24 +9,29 @@ import { useToast } from "@/components/toast-provider";
 export function BrandReviewActions({
   brand,
   onReviewed,
+  onSavingChange,
+  showMerge,
+  showReject,
 }: {
   brand: BrandReviewItem;
   onReviewed: () => void | Promise<void>;
+  onSavingChange: (saving: boolean) => void;
+  showMerge: boolean;
+  showReject: boolean;
 }) {
   const { showToast } = useToast();
-  const pending = brand.registration_status === "pending";
   const [busy, setBusy] = useState(false);
-  const [mergeOpen, setMergeOpen] = useState(false);
   const [mergeQuery, setMergeQuery] = useState("");
   const [mergeResults, setMergeResults] = useState<Brand[]>([]);
   const [mergeSearching, setMergeSearching] = useState(false);
   const [mergeError, setMergeError] = useState("");
+  const [reviewError, setReviewError] = useState("");
 
   useEffect(() => {
     const normalized = mergeQuery.trim();
     setMergeResults([]);
     setMergeError("");
-    if (!mergeOpen || !normalized) {
+    if (!showMerge || !normalized) {
       setMergeSearching(false);
       return;
     }
@@ -57,13 +62,16 @@ export function BrandReviewActions({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [brand.id, mergeOpen, mergeQuery]);
+  }, [brand.id, showMerge, mergeQuery]);
 
   async function review(
     action: "merge" | "reject",
     targetBrandId: string | null = null,
   ) {
+    if (busy) return;
     setBusy(true);
+    onSavingChange(true);
+    setReviewError("");
     try {
       await mutate({
         kind: "brand_application_review",
@@ -81,24 +89,17 @@ export function BrandReviewActions({
       );
       await onReviewed();
     } catch (reason) {
-      showToast(errorMessage(reason, "申請を確認できませんでした"), "error");
+      setReviewError(errorMessage(reason, "申請を確認できませんでした"));
     } finally {
       setBusy(false);
+      onSavingChange(false);
     }
   }
 
   return (
     <div className="brand-review-actions">
-      <div className="actions">
-        <button
-          className="button small ghost"
-          disabled={busy}
-          type="button"
-          onClick={() => setMergeOpen((current) => !current)}
-        >
-          既存銘柄に統合
-        </button>
-        {pending && (
+      {showReject && brand.registration_status === "pending" && (
+        <div className="actions">
           <button
             className="button small ghost danger"
             disabled={busy}
@@ -110,9 +111,14 @@ export function BrandReviewActions({
           >
             却下
           </button>
-        )}
-      </div>
-      {mergeOpen && (
+        </div>
+      )}
+      {reviewError && (
+        <p className="notice error" role="alert">
+          {reviewError}
+        </p>
+      )}
+      {showMerge && (
         <div className="brand-merge-picker">
           <label className="searchbox">
             <Search size={18} />

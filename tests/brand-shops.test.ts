@@ -4,10 +4,55 @@ import { createClient } from "@supabase/supabase-js";
 import {
   groupBrandShops,
   loadBrandShops,
+  loadBreweryShops,
   loadBrandShopCounts,
 } from "../src/lib/brand-shops";
 
 const brandId = "12958fa6-062a-4b2e-9962-49e859a69b7c";
+
+test("brewery shop search pages unique shops through active available brands", async () => {
+  const breweryId = "d72df2b0-51a7-4aee-ac63-5495ec170121";
+  let requests = 0;
+  const db = client(async (input) => {
+    requests++;
+    const url = new URL(String(input));
+    const params = url.searchParams;
+    assert.equal(url.pathname, "/rest/v1/shops");
+    assert.match(params.get("select") ?? "", /shop_brands!inner\(brands!inner/);
+    assert.equal(params.get("is_active"), "eq.true");
+    assert.equal(params.get("shop_brands.is_active"), "eq.true");
+    assert.equal(params.get("shop_brands.status"), "eq.available");
+    assert.equal(
+      params.get("shop_brands.brands.brewery_id"),
+      `eq.${breweryId}`,
+    );
+    assert.equal(params.get("shop_brands.brands.is_active"), "eq.true");
+    assert.equal(
+      params.get("shop_brands.brands.registration_status"),
+      "in.(pending,approved)",
+    );
+    assert.equal(params.get("order"), "id.asc");
+    const rows = Array.from({ length: 1001 }, (_, index) => ({
+      ...shops[0],
+      id: `shop-${index}`,
+      shop_brands: [
+        { brands: { brewery_id: breweryId } },
+        { brands: { brewery_id: breweryId } },
+      ],
+    }));
+    const offset = Number(params.get("offset"));
+    return Response.json(rows.slice(offset, offset + 1000));
+  });
+  const entries = await loadBreweryShops(
+    db,
+    breweryId,
+    new AbortController().signal,
+  );
+  assert.equal(entries.length, 1001);
+  assert.equal(new Set(entries.map(({ id }) => id)).size, 1001);
+  assert.equal(requests, 2);
+});
+
 test("brand shop counts batch the page and count only distinct active available shops", async () => {
   const requests: URL[] = [];
   const rows = Array.from({ length: 1001 }, (_, index) => ({
@@ -198,6 +243,37 @@ test("prefecture groups retain every shop, count them and use geographic order",
   );
   assert.equal(source[0].id, "kanagawa");
   assert.deepEqual(groupBrandShops([]), []);
+});
+
+test("brand shops follow the requested region and prefecture sequence", () => {
+  const expected = [
+    ["北海道", "北海道"],
+    ["東北", "青森県 秋田県 山形県 岩手県 宮城県 福島県"],
+    ["関東", "東京都 神奈川県 埼玉県 千葉県 栃木県 茨城県 群馬県"],
+    [
+      "中部",
+      "愛知県 岐阜県 静岡県 三重県 新潟県 山梨県 長野県 石川県 富山県 福井県",
+    ],
+    ["関西", "大阪府 兵庫県 京都府 滋賀県 奈良県 和歌山県"],
+    [
+      "中国・四国",
+      "岡山県 広島県 鳥取県 島根県 山口県 香川県 徳島県 愛媛県 高知県",
+    ],
+    ["九州・沖縄", "福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県"],
+  ].flatMap(([region, names]) =>
+    names.split(" ").map((prefecture) => ({ region, prefecture })),
+  );
+  const grouped = groupBrandShops(
+    [...expected].reverse().map(({ prefecture }) => ({
+      ...shops[0],
+      id: prefecture,
+      prefecture,
+    })),
+  );
+  assert.deepEqual(
+    grouped.map(({ region, prefecture }) => ({ region, prefecture })),
+    expected,
+  );
 });
 
 test("a later page failure does not silently return incomplete prefecture groups", async () => {

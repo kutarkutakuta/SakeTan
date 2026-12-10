@@ -22,6 +22,11 @@ export function useShopMetadata(
   const [commentSummaries, setCommentSummaries] = useState<
     Record<string, ShopCommentSummary>
   >({});
+  const [commentRevision, setCommentRevision] = useState(0);
+  const refreshCommentSummaries = useCallback(
+    () => setCommentRevision((revision) => revision + 1),
+    [],
+  );
   const [brandTotals, setBrandTotals] = useState<Record<string, number>>({});
   const lastBrandTotals = useRef<Record<string, number>>({});
   const commentShopIds = Array.from(
@@ -73,13 +78,15 @@ export function useShopMetadata(
         `/api/shops/comments?ids=${encodeURIComponent(chunk.join(","))}`,
       abort.signal,
     )
-      .then(setCommentSummaries)
+      .then((summaries) => {
+        if (!abort.signal.aborted) setCommentSummaries(summaries);
+      })
       .catch((reason) => {
         if (!abort.signal.aborted)
           setError(errorMessage(reason, "最新コメントを取得できませんでした"));
       });
     return () => abort.abort();
-  }, [commentShopIds, setError]);
+  }, [commentRevision, commentShopIds, setError]);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -152,6 +159,7 @@ export function useShopMetadata(
     collapseBrands,
     expandedShopId,
     commentSummaries,
+    refreshCommentSummaries,
     loadingShopId,
     toggleBrands,
   };

@@ -9,10 +9,14 @@ export function BrandReviewPanel({
   brandId,
   pending,
   onReviewed,
+  onSavingChange,
+  showMerge,
 }: {
   brandId: string;
   pending: boolean;
   onReviewed: () => void;
+  onSavingChange: (saving: boolean) => void;
+  showMerge: boolean;
 }) {
   const [brand, setBrand] = useState<BrandReviewItem | null>(null);
   const [error, setError] = useState("");
@@ -36,11 +40,7 @@ export function BrandReviewPanel({
     return () => controller.abort();
   }, [brandId]);
   return (
-    <section
-      className="master-related-section brand-review-panel"
-      aria-labelledby="brand-review-heading"
-    >
-      <h2 id="brand-review-heading">{pending ? "申請情報" : "銘柄を整理"}</h2>
+    <div className="brand-review-panel">
       {error ? (
         <p className="notice error" role="alert">
           {error}
@@ -55,9 +55,15 @@ export function BrandReviewPanel({
               {brand.application_reason || "記載なし"}
             </p>
           )}
-          <BrandReviewActions brand={brand} onReviewed={onReviewed} />
+          <BrandReviewActions
+            brand={brand}
+            onReviewed={onReviewed}
+            onSavingChange={onSavingChange}
+            showMerge={showMerge}
+            showReject={pending && !showMerge}
+          />
         </>
       )}
-    </section>
+    </div>
   );
 }

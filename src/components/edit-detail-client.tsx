@@ -1,9 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowLeft, History } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ChevronRight,
+  Ellipsis,
+  History,
+  Pencil,
+  X,
+} from "lucide-react";
 import { z } from "zod";
 import { HomeRedirect } from "@/components/home-redirect";
+import { DetailLoading } from "@/components/detail-loading";
 import { BrandCardArt } from "@/components/brand-card-art";
 import { PlaceCardArt } from "@/components/place-card-art";
 import { BrandShopList } from "@/components/brand-shop-list";
@@ -11,6 +19,7 @@ import { BrandReviewPanel } from "@/components/brand-review-panel";
 import { LoginRequired } from "@/components/login-required";
 import { MasterForm } from "@/components/master-form";
 import { sortBrands } from "@/lib/brand-index";
+import { shopEditorFields } from "@/lib/shop-api";
 import {
   masterDetailHref,
   masterDetailPath,
@@ -79,6 +88,14 @@ export function EditDetailClient({
   );
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
+  const [detailDialog, setDetailDialog] = useState<
+    "edit" | "merge" | "review" | null
+  >(null);
+  const [saving, setSaving] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dialogScroll = useRef(0);
+  const savedScroll = useRef<number | null>(null);
+  const dialogTitleId = useId();
   useDetailCanonical(id && type !== "shop" ? masterDetailPath(type, id) : null);
 
   useEffect(() => {
@@ -94,7 +111,7 @@ export function EditDetailClient({
       let canDeactivate = type !== "shop" || access.admin;
       if (id && db) {
         const fields = {
-          shop: "id,name,name_kana,prefecture,city,latitude,longitude,google_place_id,geocode_source,geocode_precision,is_active,seeking_brand_info,created_by",
+          shop: shopEditorFields,
           brand:
             "id,name,name_kana,brewery_id,is_active,registration_status,requested_brewery_name",
           brewery:
@@ -156,7 +173,7 @@ export function EditDetailClient({
   }, [entity.table, id, requestedName, type, revision]);
 
   const publicRecord =
-    id && state?.found && !error && type !== "shop" ? state.initial : null;
+    id && state?.found && type !== "shop" ? state.initial : null;
   const recordName =
     typeof publicRecord?.name === "string" ? publicRecord.name.trim() : "";
   const recordKana =
@@ -186,6 +203,25 @@ export function EditDetailClient({
     };
   }, [publicTitle]);
 
+  useEffect(() => {
+    if (!detailDialog) return;
+    const dialog = dialogRef.current;
+    dialogScroll.current = window.scrollY;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [detailDialog]);
+
+  useLayoutEffect(() => {
+    if (savedScroll.current === null) return;
+    window.scrollTo({ top: savedScroll.current, behavior: "instant" });
+    savedScroll.current = null;
+  }, [state]);
+
   const back = shopId
     ? `/post?shop_id=${encodeURIComponent(shopId)}`
     : returnTo
@@ -197,13 +233,92 @@ export function EditDetailClient({
   if ((id && !z.uuid().safeParse(id).success) || (state && !state.found))
     return <HomeRedirect />;
 
+  if (id && type !== "shop" && !state)
+    return (
+      <DetailLoading label={entity.name}>
+        {error && (
+          <p className="notice error" role="alert">
+            {error}
+          </p>
+        )}
+      </DetailLoading>
+    );
+
+  const isMasterDetail = Boolean(recordName);
+  const editLabel = `${entity.name}を編集`;
+  const pending = publicRecord?.registration_status === "pending";
+  const canReviewBrand =
+    type === "brand" &&
+    isMasterDetail &&
+    state?.admin &&
+    publicRecord?.is_active !== false &&
+    (pending || publicRecord?.registration_status === "approved");
+
+  function closeDetailDialog() {
+    dialogRef.current?.close();
+    window.scrollTo({ top: dialogScroll.current, behavior: "instant" });
+    setDetailDialog(null);
+  }
+
+  function refreshDetail() {
+    savedScroll.current = dialogScroll.current;
+    closeDetailDialog();
+    setRevision((value) => value + 1);
+  }
+
+  const historyLink = id && (
+    <a
+      className="button ghost small"
+      href={`/history?type=${type}&id=${id}`}
+      aria-label="更新履歴"
+    >
+      <History size={16} aria-hidden="true" />
+      <span>更新履歴</span>
+    </a>
+  );
+
+  const masterForm = state && (
+    <MasterForm
+      key={`${type}-${id}-${revision}`}
+      type={type}
+      id={id}
+      initial={state.initial}
+      initialBrewery={state.brewery}
+      shopId={shopId}
+      afterSaveHref={returnTo}
+      breweryReturnTo={type === "brand" ? next : undefined}
+      kanaOnly={(type === "brand" || type === "brewery") && !state.admin}
+      canDeactivate={state.canDeactivate}
+      admin={state.admin}
+      compact={isMasterDetail}
+      onSaved={
+        isMasterDetail && !(type === "brand" && shopId)
+          ? refreshDetail
+          : undefined
+      }
+      onSavingChange={isMasterDetail ? setSaving : undefined}
+    />
+  );
+
   return (
-    <main id="main" className="page narrow">
-      <a className="back" href={back}>
-        <ArrowLeft size={17} />
-        戻る
-      </a>
-      <div className="page-head master-detail-head">
+    <main
+      id="main"
+      className={
+        isMasterDetail ? "page narrow master-detail-page" : "page narrow"
+      }
+    >
+      {!isMasterDetail && (
+        <a className="back" href={back}>
+          <ArrowLeft size={17} />
+          戻る
+        </a>
+      )}
+      <div
+        className={
+          "page-head master-detail-head" +
+          (isMasterDetail ? " master-detail-banner" : "")
+        }
+      >
         <div>
           <h1 className={recordName ? "shop-title" : undefined}>
             {recordName ? (
@@ -249,14 +364,72 @@ export function EditDetailClient({
             </p>
           )}
         </div>
-        {id && (
-          <a
-            className="button ghost small"
-            href={`/history?type=${type}&id=${id}`}
-          >
-            <History size={16} />
-            更新履歴
-          </a>
+        {isMasterDetail ? (
+          <div className="master-detail-actions">
+            <button
+              className="button ghost small"
+              type="button"
+              aria-label={editLabel}
+              aria-haspopup="dialog"
+              onClick={() => setDetailDialog("edit")}
+            >
+              <Pencil size={16} aria-hidden="true" />
+              <span>{editLabel}</span>
+            </button>
+            {historyLink}
+            {canReviewBrand && (
+              <details
+                className="shop-page-menu"
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget))
+                    event.currentTarget.open = false;
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Escape" || !event.currentTarget.open)
+                    return;
+                  event.preventDefault();
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector("summary")?.focus();
+                }}
+                onClick={(event) => {
+                  if (
+                    !(event.target instanceof Element) ||
+                    !event.target.closest("button")
+                  )
+                    return;
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector("summary")?.focus();
+                }}
+              >
+                <summary
+                  className="shop-page-menu-trigger"
+                  aria-label="銘柄の管理メニュー"
+                >
+                  <Ellipsis size={20} aria-hidden="true" />
+                </summary>
+                <div className="shop-page-menu-panel">
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => setDetailDialog("merge")}
+                  >
+                    既存銘柄に統合
+                  </button>
+                  {pending && (
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={() => setDetailDialog("review")}
+                    >
+                      申請を確認
+                    </button>
+                  )}
+                </div>
+              </details>
+            )}
+          </div>
+        ) : (
+          historyLink
         )}
       </div>
       {recordName && publicRecord?.is_active === false && (
@@ -269,21 +442,25 @@ export function EditDetailClient({
         >
           <h2 id="brewery-brands-heading">この酒蔵の銘柄</h2>
           {state.brands.length ? (
-            <ul className="brewery-brand-list">
+            <ul className="master-related-cards brewery-brand-list">
               {state.brands.map((brand) => (
                 <li key={brand.id}>
                   <a href={masterDetailHref("brand", brand.id, next)}>
-                    <span>
-                      {brand.name}
+                    <BrandCardArt />
+                    <div>
+                      <span className="master-related-card-name">
+                        {brand.name}
+                      </span>
                       {brand.name_kana && (
-                        <span className="brewery-brand-kana">
-                          （{brand.name_kana}）
+                        <span className="master-related-card-meta">
+                          {brand.name_kana}
                         </span>
                       )}
-                    </span>
-                    {brand.registration_status === "pending" && (
-                      <span className="brewery-brand-pending">申請中</span>
-                    )}
+                      {brand.registration_status === "pending" && (
+                        <span className="brewery-brand-pending">申請中</span>
+                      )}
+                    </div>
+                    <ChevronRight size={15} aria-hidden="true" />
                   </a>
                 </li>
               ))}
@@ -295,32 +472,85 @@ export function EditDetailClient({
       )}
       {recordName && type === "brand" && id && (
         <BrandShopList
-          key={`brand-shops-${id}-${revision}`}
+          key={id}
           brandId={id}
           initialShops={initialData?.shops}
+          revision={revision}
         />
       )}
-      {recordName &&
-        type === "brand" &&
-        id &&
-        state?.admin &&
-        publicRecord?.is_active !== false &&
-        (publicRecord?.registration_status === "pending" ||
-          publicRecord?.registration_status === "approved") && (
-          <BrandReviewPanel
-            key={`brand-review-${id}-${revision}`}
-            brandId={id}
-            pending={publicRecord.registration_status === "pending"}
-            onReviewed={() => setRevision((value) => value + 1)}
-          />
-        )}
+      {recordName && type === "brewery" && id && (
+        <BrandShopList
+          key={id}
+          breweryId={id}
+          preferredPrefecture={recordPrefecture}
+          revision={revision}
+        />
+      )}
+      {isMasterDetail && detailDialog && (
+        <dialog
+          ref={dialogRef}
+          className="shop-copy-overlay"
+          aria-labelledby={dialogTitleId}
+          onCancel={(event) => {
+            event.preventDefault();
+            if (!saving) closeDetailDialog();
+          }}
+          onClick={(event) => {
+            if (!saving && event.target === event.currentTarget)
+              closeDetailDialog();
+          }}
+        >
+          <section className="shop-copy-dialog master-detail-dialog">
+            <div className="shop-copy-handle" aria-hidden="true" />
+            <header className="shop-copy-head">
+              <h2 id={dialogTitleId}>
+                {detailDialog === "merge"
+                  ? "既存銘柄に統合"
+                  : detailDialog === "review"
+                    ? "申請情報"
+                    : pending &&
+                        state?.admin &&
+                        publicRecord?.is_active !== false
+                      ? "申請内容を確認して承認"
+                      : editLabel}
+              </h2>
+              <button
+                className="shop-copy-close"
+                type="button"
+                aria-label="閉じる"
+                disabled={saving}
+                onClick={closeDetailDialog}
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </header>
+            {detailDialog === "edit" ? (
+              state?.signedIn ? (
+                masterForm
+              ) : (
+                <LoginRequired next={next} ready={configured()} />
+              )
+            ) : canReviewBrand && id ? (
+              <BrandReviewPanel
+                brandId={id}
+                pending={pending}
+                onReviewed={refreshDetail}
+                onSavingChange={setSaving}
+                showMerge={detailDialog === "merge"}
+              />
+            ) : null}
+          </section>
+        </dialog>
+      )}
       {error ? (
         <p className="notice error" role="alert">
           {error}
         </p>
       ) : !state ? (
         <p className="muted">登録情報を読み込んでいます…</p>
-      ) : (type === "brand" || type === "brewery") && !id && !state.admin ? (
+      ) : isMasterDetail ? null : (type === "brand" || type === "brewery") &&
+        !id &&
+        !state.admin ? (
         <div className="card">
           <h2>{entity.name}マスタは管理者が管理しています</h2>
           <p className="hint">
@@ -330,28 +560,9 @@ export function EditDetailClient({
       ) : state.signedIn ? (
         <>
           {recordName && (
-            <h2 className="master-edit-heading">
-              {type === "brand" &&
-              state.admin &&
-              state.initial.registration_status === "pending" &&
-              state.initial.is_active !== false
-                ? "申請内容を確認して承認"
-                : `${entity.name}を編集`}
-            </h2>
+            <h2 className="master-edit-heading">{`${entity.name}を編集`}</h2>
           )}
-          <MasterForm
-            key={`${type}-${id}-${revision}`}
-            type={type}
-            id={id}
-            initial={state.initial}
-            initialBrewery={state.brewery}
-            shopId={shopId}
-            afterSaveHref={returnTo}
-            breweryReturnTo={type === "brand" ? next : undefined}
-            kanaOnly={(type === "brand" || type === "brewery") && !state.admin}
-            canDeactivate={state.canDeactivate}
-            admin={state.admin}
-          />
+          {masterForm}
         </>
       ) : (
         <LoginRequired next={next} ready={configured()} />

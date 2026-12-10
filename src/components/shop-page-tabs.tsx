@@ -15,12 +15,16 @@ export function ShopPageTabs({
   initialTab,
   brandCount,
   commentCount,
+  commentRevision,
+  onCommentCountChange,
   shopId,
   brands,
 }: {
   initialTab: ShopPageTab;
   brandCount: number;
   commentCount: number;
+  commentRevision: number;
+  onCommentCountChange: (count: number) => void;
   shopId: string;
   brands: ReactNode;
 }) {
@@ -28,8 +32,6 @@ export function ShopPageTabs({
   const [commentsRequested, setCommentsRequested] = useState(
     initialTab === "comments",
   );
-  const [commentCountValue, setCommentCount] = useState(commentCount);
-  const tabsRef = useRef<HTMLDivElement>(null);
   const brandTabRef = useRef<HTMLButtonElement>(null);
   const commentTabRef = useRef<HTMLButtonElement>(null);
 
@@ -73,13 +75,11 @@ export function ShopPageTabs({
       "",
       `${url.pathname}${url.search}${url.hash}`,
     );
-
-    requestAnimationFrame(() => {
-      tabsRef.current?.scrollIntoView({ block: "start" });
-      if (moveFocus) {
-        (nextTab === "brands" ? brandTabRef : commentTabRef).current?.focus();
-      }
-    });
+    if (moveFocus) {
+      (nextTab === "brands" ? brandTabRef : commentTabRef).current?.focus({
+        preventScroll: true,
+      });
+    }
   }
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
@@ -96,7 +96,7 @@ export function ShopPageTabs({
   }
 
   return (
-    <div className="shop-tabs" ref={tabsRef}>
+    <div className="shop-tabs">
       <div className="shop-tabs-list" role="tablist" aria-label="店舗情報">
         <button
           ref={brandTabRef}
@@ -126,7 +126,7 @@ export function ShopPageTabs({
           onKeyDown={handleTabKeyDown}
         >
           <span>コメント</span>
-          <span className="shop-tab-count">{commentCountValue}</span>
+          <span className="shop-tab-count">{commentCount}</span>
         </button>
       </div>
 
@@ -147,7 +147,11 @@ export function ShopPageTabs({
         hidden={activeTab !== "comments"}
       >
         {commentsRequested && (
-          <ShopCommentsLoader shopId={shopId} onCountChange={setCommentCount} />
+          <ShopCommentsLoader
+            shopId={shopId}
+            revision={commentRevision}
+            onCountChange={onCommentCountChange}
+          />
         )}
       </div>
     </div>

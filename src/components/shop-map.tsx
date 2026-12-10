@@ -126,14 +126,12 @@ function createShopInfoFlag() {
 }
 
 function updateShopMarkerLabel(
-  labelWrap: HTMLDivElement,
-  label: HTMLAnchorElement,
+  labelWrap: HTMLButtonElement,
+  label: HTMLSpanElement,
   name: string,
-  href: string,
   seekingBrandInfo: boolean,
 ) {
   if (label.textContent !== name) label.textContent = name;
-  if (label.getAttribute("href") !== href) label.href = href;
   const flag = labelWrap.querySelector<HTMLElement>(
     ".shop-map-marker-info-flag",
   );
@@ -145,7 +143,6 @@ function createShopMarker(
   status: ShopMarkerStatus,
   brandTotal: number | undefined,
   name: string,
-  href: string,
   seekingBrandInfo: boolean,
 ) {
   const content = document.createElement("div");
@@ -181,11 +178,11 @@ function createShopMarker(
   count.className = "shop-map-marker-count";
   count.setAttribute("aria-hidden", "true");
 
-  const label = document.createElement("a");
+  const label = document.createElement("span");
   label.className = "shop-map-marker-label";
-  label.href = href;
   label.textContent = name;
-  const labelWrap = document.createElement("div");
+  const labelWrap = document.createElement("button");
+  labelWrap.type = "button";
   labelWrap.className = "shop-map-marker-label-wrap";
   labelWrap.append(label, count);
   if (seekingBrandInfo) labelWrap.append(createShopInfoFlag());
@@ -201,8 +198,6 @@ export default function ShopMap({
   selected,
   highlighted,
   onSelect,
-  shopHref,
-  onShopNavigate,
   onBounds,
   onViewChange,
   center,
@@ -216,8 +211,6 @@ export default function ShopMap({
   selected?: string | null;
   highlighted?: string | null;
   onSelect?: (id: string) => void;
-  shopHref: (id: string) => string;
-  onShopNavigate?: (id: string) => void;
   onBounds?: (bounds: Bounds) => void;
   onViewChange?: (view: MapView) => void;
   center?: [number, number];
@@ -232,7 +225,6 @@ export default function ShopMap({
   const markerInstances = useRef<MarkerInstance[]>([]);
   const onBoundsRef = useRef(onBounds);
   const onSelectRef = useRef(onSelect);
-  const onShopNavigateRef = useRef(onShopNavigate);
   const onViewChangeRef = useRef(onViewChange);
   const centerRef = useRef(center);
   const initialZoomRef = useRef(initialZoom);
@@ -249,7 +241,6 @@ export default function ShopMap({
     (viewport?.zoom ?? initialZoom ?? 5) >= showAllShopLabelsZoom;
   onBoundsRef.current = onBounds;
   onSelectRef.current = onSelect;
-  onShopNavigateRef.current = onShopNavigate;
   onViewChangeRef.current = onViewChange;
   centerRef.current = center;
   selectedRef.current = selected;
@@ -368,10 +359,10 @@ export default function ShopMap({
         );
         const title = shopMarkerTitle(shop.name, brandTotal);
         if (existing.marker.title !== title) existing.marker.title = title;
-        const label = existing.shopContent.querySelector<HTMLAnchorElement>(
+        const label = existing.shopContent.querySelector<HTMLSpanElement>(
           ".shop-map-marker-label",
         );
-        const labelWrap = existing.shopContent.querySelector<HTMLDivElement>(
+        const labelWrap = existing.shopContent.querySelector<HTMLButtonElement>(
           ".shop-map-marker-label-wrap",
         );
         if (label && labelWrap)
@@ -379,7 +370,6 @@ export default function ShopMap({
             labelWrap,
             label,
             shop.name,
-            shopHref(shop.id),
             shop.seeking_brand_info === true,
           );
         if (
@@ -400,18 +390,21 @@ export default function ShopMap({
         shopMarkerStatus(brandTotal),
         brandTotal,
         shop.name,
-        shopHref(shop.id),
         shop.seeking_brand_info === true,
       );
-      const label = shopContent.querySelector<HTMLAnchorElement>(
-        ".shop-map-marker-label",
+      const selectMarker = () => onSelectRef.current?.(shop.id);
+      const bubble = shopContent.querySelector<HTMLButtonElement>(
+        ".shop-map-marker-label-wrap",
       );
-      label?.addEventListener("pointerdown", (event) =>
+      bubble?.addEventListener("pointerdown", (event) =>
         event.stopPropagation(),
       );
-      label?.addEventListener("click", (event) => {
+      bubble?.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+      });
+      bubble?.addEventListener("click", (event) => {
         event.stopPropagation();
-        onShopNavigateRef.current?.(shop.id);
+        selectMarker();
       });
       const marker = new libraries.marker.AdvancedMarkerElement({
         map: map.current,
@@ -421,9 +414,7 @@ export default function ShopMap({
         gmpClickable: Boolean(onSelectRef.current),
         zIndex: 1,
       });
-      marker.addEventListener("gmp-click", () =>
-        onSelectRef.current?.(shop.id),
-      );
+      marker.addEventListener("gmp-click", selectMarker);
       const instance: MarkerInstance = {
         id: shop.id,
         marker,
@@ -451,7 +442,7 @@ export default function ShopMap({
       updateShopMarkerLayer(instance);
     }
     markerInstances.current = next;
-  }, [brandTotals, libraries, shopHref, shops]);
+  }, [brandTotals, libraries, shops]);
 
   useEffect(() => {
     const projection = map.current?.getProjection();
