@@ -9,6 +9,7 @@ import type { Brewery, EntityType } from "@/lib/types";
 import { LocationPicker } from "@/components/location-picker";
 import { PrefectureRadioGroup } from "@/components/prefecture-radio-group";
 import { BreweryCreateFields } from "@/components/brewery-create-fields";
+import { SocialLinkFields } from "@/components/social-link-fields";
 import { useToast } from "@/components/toast-provider";
 const entityLabels = { shop: "酒屋", brand: "銘柄", brewery: "酒蔵" };
 export function MasterForm({
@@ -42,6 +43,8 @@ export function MasterForm({
 }) {
   const { showToast } = useToast();
   const compactClass = compact ? " master-form-compact" : "";
+  const websiteField =
+    type === "brewery" ? "website_url" : "official_website_url";
   const approving =
     type === "brand" &&
     Boolean(id) &&
@@ -203,7 +206,11 @@ export function MasterForm({
           type === "brewery"
             ? breweryPrefecture || null
             : nullable("prefecture");
-        if (type === "brewery") data.website_url = nullable("website_url");
+        data[websiteField] = nullable(websiteField);
+        data.social_urls = f
+          .getAll("social_urls")
+          .map((url) => String(url).trim())
+          .filter(Boolean);
       }
       if (type === "shop") {
         if (admin)
@@ -550,17 +557,16 @@ export function MasterForm({
           {type === "shop" && (
             <input type="hidden" name="city" value={shopCity} />
           )}
-          {type === "brewery" && (
-            <label>
-              公式サイト <span className="muted">任意</span>
-              <input
-                name="website_url"
-                type="url"
-                defaultValue={value("website_url")}
-                placeholder="https://"
-              />
-            </label>
-          )}
+          <label>
+            公式サイト <span className="muted">任意</span>
+            <input
+              name={websiteField}
+              type="url"
+              defaultValue={value(websiteField)}
+              placeholder="https://"
+            />
+          </label>
+          <SocialLinkFields initial={initial.social_urls} />
         </>
       )}
       {type === "shop" && admin && (

@@ -4,6 +4,7 @@ export type Brewery = {
   name_kana: string | null;
   prefecture: string | null;
   website_url?: string | null;
+  social_urls?: string[];
   is_active?: boolean;
   created_at?: string;
 };
@@ -43,6 +44,8 @@ export type Shop = {
   latitude: number | null;
   longitude: number | null;
   google_place_id?: string | null;
+  official_website_url?: string | null;
+  social_urls?: string[];
   source?: string | null;
   source_id?: string | null;
   source_url?: string | null;

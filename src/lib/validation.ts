@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { todayJapan } from "./utils";
 import { prefectures } from "./brand-index";
+import { socialPlatform, socialLinkSlots } from "./social-links";
 const optionalText = z.string().trim().max(150).nullable();
 const prefecture = z.enum(prefectures);
-const website = z.union([
+export const websiteUrlSchema = z.union([
   z
     .url()
     .refine(
@@ -12,13 +13,31 @@ const website = z.union([
     ),
   z.null(),
 ]);
+const socialLinks = z
+  .array(z.string().trim().max(2048))
+  .max(socialLinkSlots, "SNSのURLは3件まで登録できます")
+  .superRefine((urls, context) => {
+    const platforms = urls.map(socialPlatform);
+    if (platforms.includes(null))
+      context.addIssue({
+        code: "custom",
+        message: "SNSにはX・Instagram・FacebookのURLを入力してください",
+      });
+    else if (new Set(platforms).size !== platforms.length)
+      context.addIssue({
+        code: "custom",
+        message: "同じSNSのURLは1件まで登録できます",
+      });
+  })
+  .transform((urls) => urls.map((url) => new URL(url).href));
 export const masterSchemas = {
   brewery: z
     .object({
       name: z.string().trim().min(1).max(150),
       name_kana: optionalText,
       prefecture: optionalText,
-      website_url: website,
+      website_url: websiteUrlSchema,
+      social_urls: socialLinks.optional(),
       is_active: z.boolean().optional(),
     })
     .strict(),
@@ -39,6 +58,8 @@ export const masterSchemas = {
       latitude: z.number().min(-90).max(90),
       longitude: z.number().min(-180).max(180),
       google_place_id: optionalText,
+      official_website_url: websiteUrlSchema.optional(),
+      social_urls: socialLinks.optional(),
       seeking_brand_info: z.boolean().optional(),
       geocode_source: z.literal("google").optional(),
       geocode_precision: z
@@ -115,7 +136,7 @@ export const actionSchema = z.discriminatedUnion("kind", [
     brewery_name: z.string().trim().min(1).max(150).nullable(),
     brewery_name_kana: optionalText,
     brewery_prefecture: prefecture.nullable(),
-    brewery_website_url: website,
+    brewery_website_url: websiteUrlSchema,
   }),
   z.object({
     kind: z.literal("shop_comment"),

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { registerBrewery } from "../src/lib/brewery-registration";
+import { socialPlatform } from "../src/lib/social-links";
 
 const id = "b227e9b6-6536-4a88-9a3a-80c186d2b8b4";
 test("inline brewery registration returns a selectable brewery without saving or approving a brand", async () => {
@@ -61,5 +62,35 @@ test("inline registration does not save invalid data and propagates registration
       throw new Error("同じ情報が登録されています");
     }),
     /同じ情報が登録/,
+  );
+});
+
+test("brewery social links are classified by hostname and validated before registration", async () => {
+  const input = { name: "酒造", nameKana: "", prefecture: "", websiteUrl: "" };
+  const urls = [
+    "https://twitter.com/brewery",
+    "https://www.instagram.com/brewery/",
+    "https://m.facebook.com/brewery",
+  ];
+  assert.deepEqual(urls.map(socialPlatform), ["x", "instagram", "facebook"]);
+  for (const url of [
+    "https://x.com.example.test/brewery",
+    "https://x.com@not-x.example.test/brewery",
+    "https://someone@x.com/brewery",
+    "javascript:alert(1)",
+  ])
+    assert.equal(socialPlatform(url), null);
+
+  const brewery = await registerBrewery(
+    { ...input, socialUrls: [` ${urls[0]} `, "", ...urls.slice(1)] },
+    async () => ({ id }),
+  );
+  assert.deepEqual(brewery.social_urls, urls);
+  await assert.rejects(
+    registerBrewery(
+      { ...input, socialUrls: [urls[0], "https://x.com/other"] },
+      async () => assert.fail("duplicate platforms must not be saved"),
+    ),
+    /同じSNSのURLは1件/,
   );
 });

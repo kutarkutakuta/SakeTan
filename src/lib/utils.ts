@@ -61,6 +61,8 @@ export const labels: Record<string, string> = {
   longitude: "経度",
   google_place_id: "Google マップの店舗",
   website_url: "公式サイト",
+  official_website_url: "公式サイト",
+  social_urls: "SNS",
   brewery_id: "酒蔵",
   is_active: "有効",
   seeking_brand_info: "銘柄情報求む",

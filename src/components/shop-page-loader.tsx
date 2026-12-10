@@ -14,13 +14,13 @@ import {
   History,
   MessageCircle,
   Pencil,
-  Store,
 } from "lucide-react";
 import { ShopBrandList } from "@/components/shop-brand-list";
 import { ShopPageTabs } from "@/components/shop-page-tabs";
 import { ShopBrandInfoNotice } from "@/components/shop-brand-info-notice";
 import { ShopCommentDialog } from "@/components/shop-comment-dialog";
 import { ShopEditDialog } from "@/components/shop-edit-dialog";
+import { MasterExternalLinks } from "@/components/master-external-links";
 import { PlaceCardArt } from "@/components/place-card-art";
 import { HomeRedirect } from "@/components/home-redirect";
 import { DetailLoading } from "@/components/detail-loading";
@@ -57,6 +57,7 @@ export function ShopPageLoader({
   const [missing, setMissing] = useState(false);
   const [commentDialogOpen, setCommentDialogOpen] = useState(false);
   const [editReturnPath, setEditReturnPath] = useState<string>();
+  const shopEditTrigger = useRef<HTMLButtonElement>(null);
   const savedScroll = useRef<number | null>(null);
   const [commentCount, setCommentCount] = useState<number | null>(null);
   const [commentRevision, setCommentRevision] = useState(0);
@@ -164,11 +165,18 @@ export function ShopPageLoader({
               <span className="shop-title-kana">{data.shop.name_kana}</span>
             )}
           </h1>
-          {shopLocation && (
-            <p className="shop-location master-detail-location">
-              {shopLocation}
-            </p>
-          )}
+          <div className="master-detail-meta">
+            {shopLocation && (
+              <p className="shop-location master-detail-location">
+                {shopLocation}
+              </p>
+            )}
+            <MasterExternalLinks
+              website={data.shop.official_website_url}
+              socials={data.shop.social_urls}
+              label="酒屋の外部リンク"
+            />
+          </div>
           <div className="shop-links">
             <Link href={backHref} className="text-link">
               <ArrowLeft size={16} aria-hidden="true" />
@@ -191,16 +199,43 @@ export function ShopPageLoader({
             )}
           </div>
         </div>
-        <div className="master-detail-actions">
+        <div className="shop-detail-actions">
+          <div className="shop-secondary-actions">
+            <button
+              ref={shopEditTrigger}
+              type="button"
+              className="button small ghost"
+              aria-label="店舗を編集"
+              title="店舗を編集"
+              aria-haspopup="dialog"
+              onClick={() =>
+                setEditReturnPath(
+                  `/shops/${encodeURIComponent(id)}${window.location.search}`,
+                )
+              }
+            >
+              <Pencil size={16} aria-hidden="true" />
+              <span>店舗を編集</span>
+            </button>
+            <Link
+              className="button small ghost"
+              href={`/history?shop_id=${id}`}
+              aria-label="更新履歴"
+              title="更新履歴"
+            >
+              <History size={16} aria-hidden="true" />
+              <span>更新履歴</span>
+            </Link>
+          </div>
           {data.shop.is_active && (
-            <div className="actions">
-              <Link className="button small ghost" href={`/post?shop_id=${id}`}>
+            <div className="shop-primary-actions">
+              <Link className="button small" href={`/post?shop_id=${id}`}>
                 <TokkuriIcon size={17} />
                 取扱銘柄の編集
               </Link>
               <button
                 type="button"
-                className="button small ghost"
+                className="button small"
                 aria-haspopup="dialog"
                 onClick={() => setCommentDialogOpen(true)}
               >
@@ -209,52 +244,6 @@ export function ShopPageLoader({
               </button>
             </div>
           )}
-          <details
-            className="shop-page-menu"
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget))
-                event.currentTarget.open = false;
-            }}
-            onClick={(event) => {
-              if (
-                !(event.target instanceof Element) ||
-                !event.target.closest("a,button")
-              )
-                return;
-              event.currentTarget.open = false;
-              if (event.target.closest("button"))
-                event.currentTarget.querySelector("summary")?.focus();
-            }}
-            onKeyDown={(event) => {
-              if (event.key !== "Escape" || !event.currentTarget.open) return;
-              event.preventDefault();
-              event.currentTarget.open = false;
-              event.currentTarget.querySelector("summary")?.focus();
-            }}
-          >
-            <summary className="shop-page-menu-trigger" title="店舗メニュー">
-              <Store size={20} aria-hidden="true" />
-              <span className="sr-only">店舗メニュー</span>
-            </summary>
-            <nav className="shop-page-menu-panel" aria-label="店舗の操作">
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                onClick={() =>
-                  setEditReturnPath(
-                    `/shops/${encodeURIComponent(id)}${window.location.search}`,
-                  )
-                }
-              >
-                <Pencil size={16} aria-hidden="true" />
-                店舗の編集
-              </button>
-              <Link href={`/history?shop_id=${id}`}>
-                <History size={16} aria-hidden="true" />
-                更新履歴
-              </Link>
-            </nav>
-          </details>
         </div>
       </div>
       {!data.shop.is_active && (
@@ -330,7 +319,10 @@ export function ShopPageLoader({
         <ShopEditDialog
           shopId={id}
           loginReturnPath={editReturnPath}
-          onClose={() => setEditReturnPath(undefined)}
+          onClose={() => {
+            setEditReturnPath(undefined);
+            shopEditTrigger.current?.focus({ preventScroll: true });
+          }}
           onSaved={() => {
             savedScroll.current = window.scrollY;
             void load();

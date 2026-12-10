@@ -1724,13 +1724,6 @@ nav {
   flex-wrap: wrap;
   gap: 8px;
 }
-.shop-head .actions {
-  flex: none;
-  flex-wrap: nowrap;
-}
-.shop-head .actions .button {
-  white-space: nowrap;
-}
 .info-page {
   padding-bottom: 64px;
 }
@@ -3524,6 +3517,23 @@ body:has(.shop-brand-filter-dialog[open]) {
   font-size: 16px;
   font-weight: 600;
 }
+.social-link-fields {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.social-link-fields legend {
+  padding: 0;
+}
+.social-link-fields :is(legend > .muted, p) {
+  font-size: 14px;
+}
+.form-stack .social-link-fields label > input {
+  margin-top: 0;
+}
 .prefecture-radio-field {
   min-width: 0;
   margin: 0;
@@ -3655,6 +3665,35 @@ body:has(.shop-brand-filter-dialog[open]) {
 .master-detail-actions .shop-page-menu-trigger {
   min-height: 44px;
 }
+.master-detail-meta,
+.master-external-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.master-detail-meta:not(:empty) {
+  margin-top: 6px;
+}
+.master-detail-meta:empty {
+  display: none;
+}
+.master-detail-meta .shop-location {
+  margin: 0;
+}
+.master-external-links {
+  gap: 4px;
+}
+.master-external-links a {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  min-height: 30px;
+  border-radius: 7px;
+}
+.master-external-links a:hover {
+  color: #f9e5df;
+}
 .master-detail-actions .shop-page-menu-trigger {
   border-color: #cd9b90;
   color: var(--master-banner-text);
@@ -3775,6 +3814,25 @@ body:has(.shop-brand-filter-dialog[open]) {
   .master-detail-actions .button.small > span {
     display: none;
   }
+  .master-detail-banner:has(.master-external-links) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0 8px;
+  }
+  .master-detail-banner:has(.master-external-links) > :first-child {
+    display: contents;
+  }
+  .master-detail-banner:has(.master-external-links) .master-detail-actions {
+    grid-area: 1 / 2;
+  }
+  .master-detail-meta {
+    grid-column: 1 / -1;
+  }
+  .master-external-links a {
+    width: 36px;
+    min-height: 36px;
+  }
 }
 .master-detail-banner .shop-title-kana,
 .master-detail-banner .master-detail-location {
@@ -3793,7 +3851,35 @@ body:has(.shop-brand-filter-dialog[open]) {
 .shop-google-map-label-short {
   display: none;
 }
-@media (max-width: 600px) {
+.shop-head .shop-detail-actions {
+  display: grid;
+  flex: none;
+  align-self: start;
+  gap: 6px;
+}
+.shop-primary-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.shop-primary-actions .button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+.shop-secondary-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.shop-secondary-actions .button.small {
+  min-height: 44px;
+  white-space: nowrap;
+}
+.shop-detail-actions button:focus-visible {
+  outline: 2px solid var(--master-banner-text);
+  outline-offset: 3px;
+}
+@media (max-width: 800px) {
   .shop-head.master-detail-banner {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -3808,6 +3894,29 @@ body:has(.shop-brand-filter-dialog[open]) {
   .shop-head.master-detail-banner .shop-title {
     grid-area: 1 / 1;
     align-self: center;
+  }
+  .shop-head .shop-detail-actions {
+    grid-area: 1 / 2;
+  }
+  .shop-primary-actions,
+  .shop-secondary-actions .button > span {
+    display: none;
+  }
+  .shop-secondary-actions .button.small {
+    width: 44px;
+    min-height: 36px;
+    padding: 0;
+  }
+  .shop-head.master-detail-banner :is(.master-detail-meta, .shop-links) {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+  .shop-page > .shop-tabs {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 600px) {
+  .shop-head.master-detail-banner .shop-title {
     font-size: 24px;
   }
   .shop-head.master-detail-banner
@@ -3816,16 +3925,6 @@ body:has(.shop-brand-filter-dialog[open]) {
   }
   .shop-google-map-label-short {
     display: inline;
-  }
-  .shop-head.master-detail-banner .master-detail-actions {
-    grid-area: 1 / 2;
-  }
-  .shop-head.master-detail-banner :is(.shop-location, .shop-links) {
-    grid-column: 1 / -1;
-    margin-top: 0;
-  }
-  .shop-page > .shop-tabs {
-    margin-top: 8px;
   }
 }
 .master-detail-banner a:focus-visible {
@@ -5101,9 +5200,6 @@ body:has(.shop-brand-filter-dialog[open]) {
   .shop-head {
     flex-direction: row;
     gap: 10px;
-  }
-  .shop-head .actions {
-    display: none;
   }
   .post-page-title h1 {
     font-size: clamp(22px, 5.3vw, 26px);

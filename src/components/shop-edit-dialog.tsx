@@ -97,7 +97,7 @@ export function ShopEditDialog({
       <section className="shop-copy-dialog master-detail-dialog">
         <div className="shop-copy-handle" aria-hidden="true" />
         <header className="shop-copy-head">
-          <h2 id={titleId}>店舗の編集</h2>
+          <h2 id={titleId}>店舗を編集</h2>
           <button
             type="button"
             className="shop-copy-close"

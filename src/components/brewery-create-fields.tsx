@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { SocialLinkFields } from "./social-link-fields";
 import { PrefectureRadioGroup } from "./prefecture-radio-group";
 import { registerBrewery } from "@/lib/brewery-registration";
 import { errorMessage } from "@/lib/client";
@@ -21,6 +22,7 @@ export function BreweryCreateFields({
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const fieldsRef = useRef<HTMLFieldSetElement>(null);
 
   async function save() {
     if (busy) return;
@@ -32,6 +34,12 @@ export function BreweryCreateFields({
         nameKana,
         prefecture,
         websiteUrl,
+        socialUrls: Array.from(
+          fieldsRef.current?.querySelectorAll<HTMLInputElement>(
+            'input[name="social_urls"]',
+          ) ?? [],
+          (input) => input.value,
+        ),
       });
       onCreated(brewery);
     } catch (reason) {
@@ -42,6 +50,7 @@ export function BreweryCreateFields({
 
   return (
     <fieldset
+      ref={fieldsRef}
       className="brewery-create-panel form-stack"
       disabled={busy}
       onKeyDown={(event) => {
@@ -88,6 +97,7 @@ export function BreweryCreateFields({
           placeholder="https://"
         />
       </label>
+      <SocialLinkFields />
       {error && (
         <p className="notice error" role="alert">
           {error}

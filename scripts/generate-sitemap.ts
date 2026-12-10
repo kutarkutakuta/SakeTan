@@ -93,7 +93,9 @@ async function generateSitemap() {
     paged<Brewery & SitemapRow>((from, to) =>
       db
         .from("breweries")
-        .select("id,name,name_kana,prefecture,website_url,is_active,updated_at")
+        .select(
+          "id,name,name_kana,prefecture,website_url,social_urls,is_active,updated_at",
+        )
         .eq("is_active", true)
         .order("id")
         .range(from, to),
@@ -102,7 +104,7 @@ async function generateSitemap() {
       db
         .from("shops")
         .select(
-          "id,name,name_kana,prefecture,city,google_place_id,is_active,seeking_brand_info,updated_at",
+          "id,name,name_kana,prefecture,city,google_place_id,official_website_url,social_urls,is_active,seeking_brand_info,updated_at",
         )
         .eq("is_active", true)
         .order("id")

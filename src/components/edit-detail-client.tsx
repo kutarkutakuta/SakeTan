@@ -30,6 +30,7 @@ import {
 import { authorization, configured, supabase } from "@/lib/supabase/browser";
 import type { Brand, Brewery, EntityType } from "@/lib/types";
 import type { PublicMasterData } from "@/lib/public-detail";
+import { MasterExternalLinks } from "@/components/master-external-links";
 import { useBrowserQuery } from "./use-browser-query";
 import { useDetailCanonical } from "./use-detail-canonical";
 
@@ -117,7 +118,7 @@ export function EditDetailClient({
           brand:
             "id,name,name_kana,brewery_id,is_active,registration_status,requested_brewery_name",
           brewery:
-            "id,name,name_kana,prefecture,website_url,is_active,brands(id,name,name_kana,brewery_id,registration_status)",
+            "id,name,name_kana,prefecture,website_url,social_urls,is_active,brands(id,name,name_kana,brewery_id,registration_status)",
         }[type];
         let request = db.from(entity.table).select(fields).eq("id", id);
         if (type === "brewery") {
@@ -341,21 +342,31 @@ export function EditDetailClient({
               `新しい${entity.name}を登録`
             )}
           </h1>
-          {recordName && (type === "brand" || recordPrefecture) && (
+          {recordName && type === "brand" && (
             <p className="shop-location master-detail-location">
-              {type === "brand" ? (
-                recordBrewery ? (
-                  <a href={masterDetailHref("brewery", recordBrewery.id, next)}>
-                    {recordBrewery.name}
-                    {recordPrefecture && `（${recordPrefecture}）`}
-                  </a>
-                ) : (
-                  "酒蔵未登録"
-                )
+              {recordBrewery ? (
+                <a href={masterDetailHref("brewery", recordBrewery.id, next)}>
+                  {recordBrewery.name}
+                  {recordPrefecture && `（${recordPrefecture}）`}
+                </a>
               ) : (
-                recordPrefecture
+                "酒蔵未登録"
               )}
             </p>
+          )}
+          {recordName && type === "brewery" && (
+            <div className="master-detail-meta">
+              {recordPrefecture && (
+                <p className="shop-location master-detail-location">
+                  {recordPrefecture}
+                </p>
+              )}
+              <MasterExternalLinks
+                website={publicRecord?.website_url}
+                socials={publicRecord?.social_urls}
+                label="酒蔵の外部リンク"
+              />
+            </div>
           )}
         </div>
         {isMasterDetail ? (

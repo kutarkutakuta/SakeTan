@@ -30,6 +30,51 @@ async function asUser(id: string | null) {
   ]);
   await db.exec("set role " + (id ? "authenticated" : "anon"));
 }
+
+test("brewery master saves, publishes and clears social links with one URL per platform", async () => {
+  const urls = [
+    "https://x.com/test-brewery",
+    "https://www.instagram.com/test-brewery/",
+    "https://m.facebook.com/test-brewery",
+  ];
+  await asUser(admin);
+  const id = await scalar("select public.save_master('brewery',null,$1)", [
+    JSON.stringify({ name: "SNS検証酒造", social_urls: urls }),
+  ]);
+  for (const invalid of [
+    ["https://x.com.test/brewery"],
+    ["https://x.com/brewery", "https://twitter.com/brewery"],
+    ["https://x.com@invalid.test/brewery"],
+  ])
+    await assert.rejects(
+      db.query("select public.save_master('brewery',$1,$2)", [
+        id,
+        JSON.stringify({ social_urls: invalid }),
+      ]),
+      /brewery_social_urls_valid/,
+    );
+  await asUser(null);
+  assert.deepEqual(
+    await scalar<string[]>(
+      "select social_urls from public.breweries where id=$1",
+      [id],
+    ),
+    urls,
+  );
+  await asUser(admin);
+  await db.query(
+    "select public.save_master('brewery',$1,'{\"social_urls\":[]}')",
+    [id],
+  );
+  assert.deepEqual(
+    await scalar<string[]>(
+      "select social_urls from public.breweries where id=$1",
+      [id],
+    ),
+    [],
+  );
+});
+
 before(async () => {
   await db.exec(
     `create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}',is_anonymous boolean not null default false);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema public,auth to anon,authenticated,service_role;`,
@@ -211,7 +256,7 @@ test("legacy brand request intake has been removed", async () => {
     0,
   );
 });
-test("shops do not store website URLs", async () => {
+test("the obsolete shop website field remains unavailable", async () => {
   await db.exec("reset role");
   assert.equal(
     await scalar<number>(
@@ -226,6 +271,52 @@ test("shops do not store website URLs", async () => {
       JSON.stringify({ website_url: "https://example.com/" }),
     ]),
     /変更できない項目です: website_url/,
+  );
+});
+test("shop editors can save external links and visitors can read them", async () => {
+  const website = "https://example.com/shop";
+  const socials = ["https://x.com/shop", "https://www.instagram.com/shop/"];
+  await db.exec("begin");
+  try {
+    await asUser(alice);
+    await db.query("select public.save_master('shop',$1,$2,$3)", [
+      shop,
+      JSON.stringify({ official_website_url: website, social_urls: socials }),
+      "公式サイトを確認",
+    ]);
+    await asUser(null);
+    const { rows } = await db.query(
+      "select official_website_url,social_urls from public.shops where id=$1",
+      [shop],
+    );
+    assert.deepEqual(rows[0], {
+      official_website_url: website,
+      social_urls: socials,
+    });
+    await asUser(alice);
+    await db.query("select public.save_master('shop',$1,$2,$3)", [
+      shop,
+      JSON.stringify({ official_website_url: null, social_urls: [] }),
+      "リンクを削除",
+    ]);
+    assert.deepEqual(
+      await scalar<string[]>(
+        "select social_urls from public.shops where id=$1",
+        [shop],
+      ),
+      [],
+    );
+  } finally {
+    await db.exec("rollback");
+  }
+  await asUser(alice);
+  await assert.rejects(
+    db.query("select public.save_master('shop',$1,$2,$3)", [
+      shop,
+      JSON.stringify({ social_urls: ["https://x.com.example.com/shop"] }),
+      "リンクを確認",
+    ]),
+    /shop_social_urls_valid/,
   );
 });
 test("anonymous browsing allowed, posting and master changes denied", async () => {

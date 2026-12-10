@@ -10,6 +10,8 @@ export type PublicShopData = {
     | "prefecture"
     | "city"
     | "google_place_id"
+    | "official_website_url"
+    | "social_urls"
     | "is_active"
     | "seeking_brand_info"
   >;
