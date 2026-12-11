@@ -2161,6 +2161,11 @@ nav {
   line-height: 1.5;
   white-space: nowrap;
 }
+:is(.directory-item, .shop-brand-item) .brand-ranking-tag {
+  min-inline-size: 5.25em;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
 .brand-item-meta .brand-ranking-tag {
   margin-inline-start: auto;
 }
@@ -3914,6 +3919,40 @@ body:has(.shop-brand-filter-dialog[open]) {
   border-color: #c49789;
   background: var(--tint);
   color: #8e382c;
+}
+.rakuten-product-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 10px;
+}
+.rakuten-product-heading > span,
+.rakuten-product-credit {
+  color: var(--muted);
+  font-size: 14px;
+}
+.rakuten-product-credit {
+  margin-top: 6px;
+}
+.rakuten-product-credit a {
+  text-decoration: underline;
+}
+.rakuten-product-cards a:has(img) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.rakuten-product-cards img {
+  display: block;
+  object-fit: contain;
+  border-radius: 4px;
+  background: white;
+}
+.rakuten-product-cards a > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
 .brand-shop-prefectures {
   --region-accent: var(--master-detail-accent, #f1dbd4);

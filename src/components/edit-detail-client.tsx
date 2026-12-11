@@ -19,6 +19,7 @@ import { DetailHistoryButton } from "@/components/detail-history-button";
 import { DetailLoading } from "@/components/detail-loading";
 import { BrandCardArt } from "@/components/brand-card-art";
 import { PlaceCardArt } from "@/components/place-card-art";
+import { BrandRakutenProducts } from "@/components/brand-rakuten-products";
 import { BrandShopList } from "@/components/brand-shop-list";
 import { BrandReviewPanel } from "@/components/brand-review-panel";
 import { LoginRequired } from "@/components/login-required";
@@ -575,6 +576,13 @@ export function EditDetailClient({
           brandId={id}
           initialShops={initialData?.shops}
           revision={revision}
+        />
+      )}
+      {recordName && type === "brand" && id && !pending && publicRecord?.is_active !== false && (
+        <BrandRakutenProducts
+          key={JSON.stringify([id, recordName, recordBrewery?.name])}
+          brand={recordName}
+          brewery={recordBrewery?.name}
         />
       )}
       {recordName && type === "brewery" && id && (

@@ -1,6 +1,8 @@
 // Static assets bypass this Worker. Only URL-shaped app pages and auth handlers
 // reach it, keeping Next's server runtime out of ordinary page navigation.
 import { legacyEditIndexHref, legacyMasterEditHref } from "./lib/master-navigation";
+import { rakutenProducts } from "./lib/rakuten-products";
+
 type Assets = { fetch(request: Request): Promise<Response> };
 type Env = { ASSETS: Assets } & Record<string, unknown>;
 
@@ -15,6 +17,10 @@ export default {
 
     if (request.method !== "GET" && request.method !== "HEAD")
       return new Response(null, { status: 405 });
+    if (url.pathname === "/api/rakuten/products") {
+      if (request.method !== "GET") return new Response(null, { status: 405 });
+      return rakutenProducts(request, env);
+    }
     if (url.pathname.startsWith("/api/"))
       return Response.json(
         { error: "ページを再読み込みしてください" },
