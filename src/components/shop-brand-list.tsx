@@ -9,6 +9,7 @@ import {
 } from "@/lib/brand-index";
 import type { ShopBrand } from "@/lib/types";
 import {
+  shopBrandRankingBand,
   shopBrandRankingLabel,
   shopBrandRankingTag,
 } from "@/lib/shop-brand-order";
@@ -115,7 +116,8 @@ export function ShopBrandList({
                   )}
                   {rankingTag && (
                     <span
-                      className={`brand-ranking-tag is-${rankingTag.kind}-ranked`}
+                      className="brand-ranking-tag"
+                      data-ranking={shopBrandRankingBand(brand)}
                       aria-label={shopBrandRankingLabel(brand) ?? undefined}
                       title={shopBrandRankingLabel(brand) ?? undefined}
                     >

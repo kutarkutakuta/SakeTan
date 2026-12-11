@@ -50,6 +50,25 @@ test("ID pages serve the static shell while missing pages redirect home", async 
   assert.equal(staleApi.status, 410);
 });
 
+test("the retired edit index redirects to the corresponding listing", async () => {
+  const env = {
+    ASSETS: { fetch: async () => new Response("static shell") },
+  };
+  for (const [legacy, destination] of [
+    ["/edit", "/brands"],
+    ["/edit/?type=brewery", "/breweries"],
+    ["/edit?type=shop&q=sample+shop", "/shops?q=sample+shop"],
+  ]) {
+    const response = await router.fetch(
+      new Request("https://example.com" + legacy),
+      env,
+      undefined,
+    );
+    assert.equal(response.status, 308);
+    assert.equal(response.headers.get("Location"), "https://example.com" + destination);
+  }
+});
+
 test("legacy master edit URLs redirect to the editor on the public detail page", async () => {
   const env = {
     ASSETS: { fetch: async () => new Response("static shell") },

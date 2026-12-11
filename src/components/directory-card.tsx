@@ -10,6 +10,7 @@ import {
 } from "@/lib/directory-index";
 import { masterDetailHref } from "@/lib/master-navigation";
 import {
+  shopBrandRankingBand,
   shopBrandRankingLabel,
   shopBrandRankingTag,
 } from "@/lib/shop-brand-order";
@@ -89,10 +90,11 @@ export function DirectoryCard({
           ) : !prefecture ? (
             <span>所在地未登録</span>
           ) : null}
-          {rankingTag && (
+          {brand && rankingTag && (
             <span
-              className={`brand-ranking-tag is-${rankingTag.kind}-ranked`}
-              title={shopBrandRankingLabel(brand!) ?? undefined}
+              className="brand-ranking-tag"
+              data-ranking={shopBrandRankingBand(brand)}
+              title={shopBrandRankingLabel(brand) ?? undefined}
             >
               {rankingTag.label}
             </span>

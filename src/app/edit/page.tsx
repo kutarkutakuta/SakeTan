@@ -1,17 +1,16 @@
-import { Suspense } from "react";
-import type { Metadata } from "next";
-import { EditIndexClient } from "@/components/edit-index-client";
+import { permanentRedirect } from "next/navigation";
+import { legacyEditIndexHref } from "@/lib/master-navigation";
 
-export const metadata: Metadata = {
-  title: "登録情報を探す",
-  description:
-    "酒屋・銘柄・酒蔵の登録情報を検索して確認できます。編集にはログインが必要です。",
-};
-
-export default function EditIndex() {
-  return (
-    <Suspense fallback={<main id="main" className="page narrow" />}>
-      <EditIndexClient />
-    </Suspense>
+export default async function EditIndex({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string | string[]; q?: string | string[] }>;
+}) {
+  const { type, q } = await searchParams;
+  permanentRedirect(
+    legacyEditIndexHref(
+      Array.isArray(type) ? type[0] : type,
+      Array.isArray(q) ? q[0] : q,
+    ),
   );
 }

@@ -139,6 +139,7 @@ export function HeaderNavigation() {
           </div>
           <div className="mobile-header-section">
             <a
+              className="button"
               href={masterRegistrationHref("shop", pathname)}
               onClick={(event) => {
                 const { pathname, search } = window.location;

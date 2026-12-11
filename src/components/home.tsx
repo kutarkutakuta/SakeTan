@@ -698,6 +698,42 @@ export function Home({
   }
 
   const regionLabel = region ? region.city || region.prefecture : undefined;
+  const clearRegion = regionLabel && (
+    <button
+      type="button"
+      className="chip"
+      aria-label={`${regionLabel}の地域フィルタを解除`}
+      onClick={() => chooseRegion()}
+    >
+      <span className="filter-chip-label">{regionLabel}</span>
+      <X size={15} aria-hidden="true" />
+    </button>
+  );
+  const activeFilters = (brand || clearRegion) && (
+    <div className="active-search-filter">
+      {brand && (
+        <button
+          type="button"
+          className="chip"
+          aria-label={`${brand.name}${brand.registration_status === "pending" ? "（申請中）" : ""}の絞り込みを解除`}
+          onClick={() => chooseBrand(null)}
+        >
+          <span className="filter-chip-label">{brand.name}</span>
+          {brand.registration_status === "pending" && (
+            <span
+              className="pending-triangle"
+              title="申請中"
+              aria-hidden="true"
+            >
+              △
+            </span>
+          )}
+          <X size={15} aria-hidden="true" />
+        </button>
+      )}
+      {clearRegion}
+    </div>
+  );
   const resultsHeading = brand
     ? `「${brand.name}」を扱う酒屋`
     : regionLabel
@@ -922,32 +958,10 @@ export function Home({
               </label>
               <ExplorePickerButtons
                 className="explore-picker-desktop"
-                regionLabel={regionLabel}
                 onOpen={setPicker}
               />
             </div>
-            {brand && (
-              <div className="active-search-filter">
-                <button
-                  type="button"
-                  className="chip"
-                  aria-label={`${brand.name}${brand.registration_status === "pending" ? "（申請中）" : ""}の絞り込みを解除`}
-                  onClick={() => chooseBrand(null)}
-                >
-                  {brand.name}
-                  {brand.registration_status === "pending" && (
-                    <span
-                      className="pending-triangle"
-                      title="申請中"
-                      aria-hidden="true"
-                    >
-                      △
-                    </span>
-                  )}
-                  <X size={15} aria-hidden="true" />
-                </button>
-              </div>
-            )}
+            {activeFilters}
             {query.trim() && !hideSearchResults && (
               <ExploreSearchResults
                 results={results}
@@ -994,7 +1008,6 @@ export function Home({
             </button>
             <ExplorePickerButtons
               className="explore-picker-mobile"
-              regionLabel={regionLabel}
               onOpen={setPicker}
             />
             <button
@@ -1021,6 +1034,7 @@ export function Home({
             >
               <LocateFixed size={22} />
             </button>
+            {activeFilters}
           </div>
           {(resolvingInitialArea || busy || areaSearchFailed) && (
             <div className="area-search-feedback">

@@ -5,6 +5,14 @@ export type ShopBrandSummary = {
   brands: Brand;
 };
 
+export function shopBrandRankingBand(brand: Brand) {
+  if (brand.sakenowa_rank != null)
+    return brand.sakenowa_rank <= 20 ? "national-top" : "national";
+  if (brand.sakenowa_area_rank != null)
+    return brand.sakenowa_area_rank <= 5 ? "regional-top" : "regional";
+  return "unranked";
+}
+
 export function shopBrandRankingTag(brand: Brand) {
   if (brand.sakenowa_rank != null)
     return { kind: "national" as const, label: `全国${brand.sakenowa_rank}位` };

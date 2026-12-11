@@ -55,6 +55,12 @@ export function masterEditHref(
   return `${path}?${query}`;
 }
 
+export function legacyEditIndexHref(type?: string | null, query?: string | null) {
+  const path =
+    type === "shop" ? "/shops" : type === "brewery" ? "/breweries" : "/brands";
+  return query ? path + "?" + new URLSearchParams({ q: query.slice(0, 150) }) : path;
+}
+
 export function legacyMasterEditHref(
   pathname: string,
   search: URLSearchParams,

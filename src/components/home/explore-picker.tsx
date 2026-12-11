@@ -17,11 +17,9 @@ export type ExplorePickerMode = "popular" | "region";
 
 export function ExplorePickerButtons({
   className,
-  regionLabel,
   onOpen,
 }: {
   className: string;
-  regionLabel?: string;
   onOpen: (mode: ExplorePickerMode) => void;
 }) {
   return (
@@ -37,11 +35,10 @@ export function ExplorePickerButtons({
       <button
         type="button"
         aria-haspopup="dialog"
-        className={regionLabel ? "is-active" : undefined}
         onClick={() => onOpen("region")}
       >
         <MapPin size={16} aria-hidden="true" />
-        <span>{regionLabel || "地域から"}</span>
+        <span>地域から</span>
       </button>
     </div>
   );
@@ -133,7 +130,9 @@ export function ExplorePicker({
       }}
       {...backdrop}
     >
-      <section className="shop-copy-dialog explore-picker">
+      <section
+        className={`shop-copy-dialog explore-picker explore-picker-${mode}`}
+      >
         <div className="shop-copy-handle" aria-hidden="true" />
         <header className="shop-copy-head">
           <h2 id={titleId}>
@@ -263,18 +262,6 @@ export function ExplorePicker({
                   }}
                 >
                   {prefecture}全体を表示
-                </button>
-              )}
-              {region && (
-                <button
-                  className="button small ghost"
-                  type="button"
-                  onClick={() => {
-                    close();
-                    onRegion();
-                  }}
-                >
-                  地域を解除
                 </button>
               )}
             </div>

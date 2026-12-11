@@ -449,7 +449,7 @@ export function PostForm({
         <div className="brand-options-title">
           <span className="brand-options-title-text">
             {isBrowsingCatalog
-              ? "全銘柄からの絞り込み結果"
+              ? "絞り込み結果"
               : "この酒屋の取扱情報"}
           </span>
           <BrandFilterCount
@@ -529,6 +529,7 @@ export function PostForm({
                       <span className="sr-only">{brand.name}の取扱状況</span>
                       <select
                         value={relationStatus}
+                        data-status={relationStatus}
                         disabled={isWorking}
                         onChange={(event) =>
                           void changeStatus(
@@ -701,7 +702,11 @@ export function PostForm({
                 </p>
               )}
               <div className="shop-copy-actions">
-                <button className="button" disabled={requestBusy}>
+                <button
+                  type="submit"
+                  className="button"
+                  disabled={requestBusy}
+                >
                   {requestBusy ? "申請しています…" : "申請して取扱に追加"}
                 </button>
                 <button

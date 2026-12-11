@@ -10,12 +10,12 @@ import {
   ArrowLeft,
   ChevronRight,
   Ellipsis,
-  History,
   Pencil,
   X,
 } from "lucide-react";
 import { z } from "zod";
 import { HomeRedirect } from "@/components/home-redirect";
+import { DetailHistoryButton } from "@/components/detail-history-button";
 import { DetailLoading } from "@/components/detail-loading";
 import { BrandCardArt } from "@/components/brand-card-art";
 import { PlaceCardArt } from "@/components/place-card-art";
@@ -290,15 +290,12 @@ export function EditDetailClient({
     setRevision((value) => value + 1);
   }
 
-  const historyLink = id && (
-    <a
-      className="button ghost small"
-      href={`/history?type=${type}&id=${id}`}
-      aria-label="更新履歴"
-    >
-      <History size={16} aria-hidden="true" />
-      <span>更新履歴</span>
-    </a>
+  const historyButton = id && (
+    <DetailHistoryButton
+      type={type}
+      id={id}
+      onChanged={() => setRevision((value) => value + 1)}
+    />
   );
 
   const masterForm = state && (
@@ -478,7 +475,7 @@ export function EditDetailClient({
               <Pencil size={16} aria-hidden="true" />
               <span>{editLabel}</span>
             </button>
-            {historyLink}
+            {historyButton}
             {canReviewBrand && (
               <details
                 className="shop-page-menu"
@@ -531,7 +528,7 @@ export function EditDetailClient({
             )}
           </div>
         ) : (
-          historyLink
+          historyButton
         )}
       </div>
       {recordName && publicRecord?.is_active === false && (

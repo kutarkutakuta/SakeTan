@@ -14,7 +14,7 @@ export function RestoreButton({
   const [busy, setBusy] = useState(false);
   const { showToast } = useToast();
   return (
-    <div style={{ marginTop: 16 }}>
+    <div className="history-restore">
       <button
         className="button ghost small"
         disabled={busy}

@@ -11,7 +11,6 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ExternalLink,
-  History,
   MessageCircle,
   Pencil,
 } from "lucide-react";
@@ -23,6 +22,7 @@ import { ShopEditDialog } from "@/components/shop-edit-dialog";
 import { MasterExternalLinks } from "@/components/master-external-links";
 import { PlaceCardArt } from "@/components/place-card-art";
 import { HomeRedirect } from "@/components/home-redirect";
+import { DetailHistoryButton } from "@/components/detail-history-button";
 import { DetailLoading } from "@/components/detail-loading";
 import {
   errorMessage,
@@ -239,15 +239,7 @@ export function ShopPageLoader({
               <Pencil size={16} aria-hidden="true" />
               <span>店舗を編集</span>
             </button>
-            <Link
-              className="button small ghost"
-              href={`/history?shop_id=${id}`}
-              aria-label="更新履歴"
-              title="更新履歴"
-            >
-              <History size={16} aria-hidden="true" />
-              <span>更新履歴</span>
-            </Link>
+            <DetailHistoryButton type="shop" id={id} onChanged={() => void load()} />
           </div>
           {data.shop.is_active && (
             <div className="shop-primary-actions">

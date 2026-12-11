@@ -140,7 +140,7 @@ export function BrandShopList({
             {regionRows.map(({ region, controls }) => (
               <div className="brand-shop-prefecture-row" key={region}>
                 <h3>
-                  {controls.map(({ region, entries }, index) => {
+                  {controls.map(({ region, entries }) => {
                     const selectedCount = entries.filter(({ prefecture }) =>
                       selectedPrefectures.has(prefecture),
                     ).length;
@@ -150,7 +150,6 @@ export function BrandShopList({
                     );
                     return (
                       <span className="brand-shop-region-label" key={region}>
-                        {index > 0 && <span aria-hidden="true">・</span>}
                         <button
                           type="button"
                           className="brand-shop-region-toggle"

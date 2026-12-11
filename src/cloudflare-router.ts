@@ -1,6 +1,6 @@
 // Static assets bypass this Worker. Only URL-shaped app pages and auth handlers
 // reach it, keeping Next's server runtime out of ordinary page navigation.
-import { legacyMasterEditHref } from "./lib/master-navigation";
+import { legacyEditIndexHref, legacyMasterEditHref } from "./lib/master-navigation";
 type Assets = { fetch(request: Request): Promise<Response> };
 type Env = { ASSETS: Assets } & Record<string, unknown>;
 
@@ -31,6 +31,15 @@ export default {
 
     if (url.pathname === "/robots.txt" || url.pathname === "/sitemap.xml")
       return env.ASSETS.fetch(request);
+
+    if (url.pathname === "/edit" || url.pathname === "/edit/") {
+      const { searchParams } = url;
+      const destination = legacyEditIndexHref(
+        searchParams.get("type"),
+        searchParams.get("q"),
+      );
+      return Response.redirect(new URL(destination, url), 308);
+    }
 
     const legacyMaster = legacyMasterEditHref(url.pathname, url.searchParams);
     if (legacyMaster) return Response.redirect(new URL(legacyMaster, url), 308);

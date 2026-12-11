@@ -55,64 +55,100 @@ function historyHeading(history: History, names: Record<string, string>) {
 export function HistoryLoader() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const query = searchParams.toString();
-  const [data, setData] = useState<HistoryData | null>(null);
+  const shopId = searchParams.get("shop_id");
+  const id = searchParams.get("id");
+  const backShopId =
+    shopId || (searchParams.get("type") === "shop" ? id : null);
+
+  return (
+    <main id="main" className="page">
+      <a className="back" href={backShopId ? `/shops/${backShopId}` : "/"}>
+        <ArrowLeft size={17} />
+        戻る
+      </a>
+      <HistoryContent
+        query={searchParams.toString()}
+        onQueryChange={(next) => router.push(historyPath(next))}
+      />
+    </main>
+  );
+}
+
+function historyPath(query: string) {
+  return query ? `/history?${query}` : "/history";
+}
+
+export function HistoryContent({
+  query,
+  onQueryChange,
+  dialog,
+}: {
+  query: string;
+  onQueryChange: (query: string) => void;
+  dialog?: { loginReturnPath: string; onChanged: () => void };
+}) {
+  const [result, setResult] = useState<{ query: string; data: HistoryData }>();
+  const data = result?.query === query ? result.data : null;
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<{ type: EntityType; id: string }>();
   const editTrigger = useRef<HTMLButtonElement>(null);
-  const historyUrl = query ? `/history?${query}` : "/history";
+  const request = useRef<AbortController | null>(null);
+  const loginReturnPath = dialog?.loginReturnPath ?? historyPath(query);
   const closeEditor = () => {
     setEditing(undefined);
     editTrigger.current?.focus({ preventScroll: true });
   };
 
-  const load = useCallback(
-    async (signal?: AbortSignal) => {
-      setLoading(true);
-      setError("");
-      try {
-        const result = await fetchJson<HistoryData>(
-          `/api/history${query ? `?${query}` : ""}`,
-          {
-            cache: "no-store",
-            signal,
-          },
-          "履歴を取得できませんでした",
-        );
-        setData(result);
-      } catch (reason) {
-        if (isAbortError(reason)) return;
-        setError(errorMessage(reason, "履歴を取得できませんでした"));
-      } finally {
-        if (!signal?.aborted) setLoading(false);
-      }
-    },
-    [query],
-  );
+  const load = useCallback(async () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    const { signal } = controller;
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetchJson<HistoryData>(
+        `/api/history${query ? `?${query}` : ""}`,
+        {
+          cache: "no-store",
+          signal,
+        },
+        "履歴を取得できませんでした",
+      );
+      if (!signal.aborted) setResult({ query, data: response });
+    } catch (reason) {
+      if (signal.aborted || isAbortError(reason)) return;
+      setError(errorMessage(reason, "履歴を取得できませんでした"));
+    } finally {
+      if (!signal.aborted) setLoading(false);
+    }
+  }, [query]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
+    void load();
+    return () => request.current?.abort();
   }, [load]);
 
-  const type = searchParams.get("type") ?? "";
-  const id = searchParams.get("id") ?? "";
-  const shopId = searchParams.get("shop_id") ?? "";
-  const actor = searchParams.get("actor") === "non_admin" ? "non_admin" : "all";
+  const actor =
+    new URLSearchParams(query).get("actor") === "non_admin"
+      ? "non_admin"
+      : "all";
   const changeActor = (value: "non_admin" | "all") => {
     const next = new URLSearchParams(query);
     if (value === "non_admin") next.set("actor", value);
     else next.delete("actor");
     next.delete("page");
-    const nextQuery = next.toString();
-    router.push(nextQuery ? `/history?${nextQuery}` : "/history");
+    onQueryChange(next.toString());
   };
   const paging = (page: number) => {
     const next = new URLSearchParams(query);
     next.set("page", String(page));
-    return `/history?${next.toString()}`;
+    return next.toString();
+  };
+  const refreshHistory = () => {
+    dialog?.onChanged();
+    return load();
   };
   const display = (value: unknown) =>
     value === null || value === undefined
@@ -126,30 +162,17 @@ export function HistoryLoader() {
           String(value));
 
   return (
-    <main id="main" className="page">
-      <a
-        className="back"
-        href={
-          shopId
-            ? `/shops/${shopId}`
-            : type === "shop" && id
-              ? `/shops/${id}`
-              : "/"
+    <>
+      <div
+        className={
+          dialog ? "history-dialog-controls" : "page-head history-page-head"
         }
       >
-        <ArrowLeft size={17} />
-        戻る
-      </a>
-      <div className="page-head history-page-head">
-        <h1>更新履歴</h1>
+        {!dialog && <h1>更新履歴</h1>}
         <div className="history-head-actions">
-          <label
-            className="history-actor-filter"
-            htmlFor="history-actor-filter"
-          >
+          <label className="history-actor-filter">
             <span className="sr-only">表示するユーザー</span>
             <select
-              id="history-actor-filter"
               value={actor}
               onChange={(event) =>
                 changeActor(event.target.value as "non_admin" | "all")
@@ -166,13 +189,16 @@ export function HistoryLoader() {
           )}
         </div>
       </div>
-      {loading && !data && <p className="muted">更新履歴を読み込んでいます…</p>}
-      {error && !data && (
+      {loading && !data && !error && (
+        <p className="muted">更新履歴を読み込んでいます…</p>
+      )}
+      {error && (
         <div className="card empty">
           <p className="notice">{error}</p>
           <button
             className="button small"
             type="button"
+            disabled={loading}
             onClick={() => void load()}
           >
             再読み込み
@@ -235,9 +261,15 @@ export function HistoryLoader() {
               <p className="hint">変更理由：{history.reason}</p>
             )}
             {isKanaChange && data.canRestoreKana ? (
-              <RestoreButton id={history.id} kanaOnly onChanged={load} />
+              <RestoreButton
+                id={history.id}
+                kanaOnly
+                onChanged={refreshHistory}
+              />
             ) : (
-              data.admin && <RestoreButton id={history.id} onChanged={load} />
+              data.admin && (
+                <RestoreButton id={history.id} onChanged={refreshHistory} />
+              )
             )}
           </article>
         );
@@ -254,24 +286,48 @@ export function HistoryLoader() {
       )}
       {data && (
         <div className="actions">
-          {data.page > 1 && (
-            <Link className="button ghost small" href={paging(data.page - 1)}>
-              前の30件
-            </Link>
-          )}
-          {data.count > data.page * 30 && (
-            <Link className="button ghost small" href={paging(data.page + 1)}>
-              次の30件
-            </Link>
-          )}
+          {data.page > 1 &&
+            (dialog ? (
+              <button
+                className="button ghost small"
+                type="button"
+                onClick={() => onQueryChange(paging(data.page - 1))}
+              >
+                前の30件
+              </button>
+            ) : (
+              <Link
+                className="button ghost small"
+                href={historyPath(paging(data.page - 1))}
+              >
+                前の30件
+              </Link>
+            ))}
+          {data.count > data.page * 30 &&
+            (dialog ? (
+              <button
+                className="button ghost small"
+                type="button"
+                onClick={() => onQueryChange(paging(data.page + 1))}
+              >
+                次の30件
+              </button>
+            ) : (
+              <Link
+                className="button ghost small"
+                href={historyPath(paging(data.page + 1))}
+              >
+                次の30件
+              </Link>
+            ))}
         </div>
       )}
       {editing?.type === "shop" ? (
         <ShopEditDialog
           shopId={editing.id}
-          loginReturnPath={historyUrl}
+          loginReturnPath={loginReturnPath}
           onClose={closeEditor}
-          onSaved={() => void load()}
+          onSaved={() => void refreshHistory()}
         />
       ) : editing ? (
         <EditDetailClient
@@ -279,12 +335,12 @@ export function HistoryLoader() {
           type={editing.type}
           recordId={editing.id}
           inPlaceEdit={{
-            loginReturnPath: historyUrl,
+            loginReturnPath,
             onClose: closeEditor,
-            onSaved: () => void load(),
+            onSaved: () => void refreshHistory(),
           }}
         />
       ) : null}
-    </main>
+    </>
   );
 }
