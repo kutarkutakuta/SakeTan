@@ -63,22 +63,19 @@ export function DirectoryCard({
       <div className="brand-item-copy">
         <div className="brand-item-meta">
           {prefecture && (
-            <>
-              <button
-                type="button"
-                aria-label={`${prefecture}で絞り込む`}
-                onClick={() =>
-                  onFilterChange(
-                    shop
-                      ? { region: { prefecture }, prefectures: new Set() }
-                      : { prefectures: new Set([prefecture]) },
-                  )
-                }
-              >
-                {prefecture}
-              </button>
-              {(brand || type === "shop") && <span aria-hidden="true">·</span>}
-            </>
+            <button
+              type="button"
+              aria-label={`${prefecture}で絞り込む`}
+              onClick={() =>
+                onFilterChange(
+                  shop
+                    ? { region: { prefecture }, prefectures: new Set() }
+                    : { prefectures: new Set([prefecture]) },
+                )
+              }
+            >
+              {prefecture}
+            </button>
           )}
           {brand && breweryName !== "酒蔵未登録" ? (
             <button

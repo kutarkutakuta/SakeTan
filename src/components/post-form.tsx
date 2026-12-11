@@ -505,18 +505,15 @@ export function PostForm({
                         </button>
                       )}
                       {prefecture && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <button
-                            type="button"
-                            aria-label={`${prefecture}で絞り込む`}
-                            onClick={() =>
-                              setSelectedPrefectures(new Set([prefecture]))
-                            }
-                          >
-                            {prefecture}
-                          </button>
-                        </>
+                        <button
+                          type="button"
+                          aria-label={`${prefecture}で絞り込む`}
+                          onClick={() =>
+                            setSelectedPrefectures(new Set([prefecture]))
+                          }
+                        >
+                          {prefecture}
+                        </button>
                       )}
                     </span>
                     <span className="brand-option-name">

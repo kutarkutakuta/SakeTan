@@ -90,18 +90,15 @@ export function ShopBrandList({
               <span className="brand-item-copy">
                 <span className="brand-item-meta">
                   {prefecture && (
-                    <>
-                      <button
-                        type="button"
-                        aria-label={`${prefecture}で絞り込む`}
-                        onClick={() =>
-                          setSelectedPrefectures(new Set([prefecture]))
-                        }
-                      >
-                        {prefecture}
-                      </button>
-                      <span aria-hidden="true">·</span>
-                    </>
+                    <button
+                      type="button"
+                      aria-label={`${prefecture}で絞り込む`}
+                      onClick={() =>
+                        setSelectedPrefectures(new Set([prefecture]))
+                      }
+                    >
+                      {prefecture}
+                    </button>
                   )}
                   {brewery?.name ? (
                     <button
