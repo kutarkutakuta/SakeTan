@@ -122,12 +122,9 @@ function matchesDirectoryName(
   );
 }
 
-export function directoryMatchingBrands<
-  T extends Pick<Brand, "name" | "name_kana">,
->(brands: T[], query: string) {
-  const normalized = normalize(query);
-  return normalized
-    ? brands.filter((brand) => matchesDirectoryName(brand, normalized))
+export function directoryMatchingBrands(brands: Brand[], query: string) {
+  return query.trim()
+    ? brands.filter((brand) => matchesBrandQuery(brand, query))
     : [];
 }
 

@@ -279,7 +279,15 @@ test("shop text stays a name filter until a matching brand is selected", () => {
     directoryMatchingBrands(brands, "かぜのもり").map(({ id }) => id),
     ["1"],
   );
-  assert.deepEqual(directoryMatchingBrands(brands, "新潟酒造"), []);
+  assert.deepEqual(
+    directoryMatchingBrands(brands, "新潟酒造").map(({ id }) => id),
+    ["1", "2"],
+  );
+  assert.deepEqual(
+    directoryMatchingBrands(brands, "にいがたしゅぞう").map(({ id }) => id),
+    ["1", "2"],
+  );
+  assert.deepEqual(directoryMatchingBrands(brands, ""), []);
   const filters = directoryFilters(
     new URLSearchParams({
       q: "風の森",

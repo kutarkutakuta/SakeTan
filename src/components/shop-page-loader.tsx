@@ -9,7 +9,7 @@ import {
 } from "react";
 import Link from "next/link";
 import {
-  ArrowLeft,
+  Map,
   ExternalLink,
   MessageCircle,
   Pencil,
@@ -34,7 +34,6 @@ import { safeMapReturnPath } from "@/lib/map-view";
 import {
   clearMasterEditRequest,
   masterEditHref,
-  masterReturnPath,
 } from "@/lib/master-navigation";
 import { shopPageTitle } from "@/lib/shop-page-title";
 import type { PublicShopData } from "@/lib/public-detail";
@@ -130,16 +129,7 @@ export function ShopPageLoader({
     (query === undefined
       ? searchParams.get("return_to")
       : new URLSearchParams(query).get("return_to")) ?? undefined;
-  const origin = masterReturnPath(returnTo);
-  const originPath = origin?.split(/[?#]/u, 1)[0];
-  const backHref =
-    origin && originPath !== "/" ? origin : safeMapReturnPath(returnTo, id);
-  const backLabel =
-    originPath === "/shops"
-      ? "酒屋一覧に戻る"
-      : originPath && originPath !== "/"
-        ? "戻る"
-        : "地図に戻る";
+  const mapHref = safeMapReturnPath(returnTo, id);
   if (missing) return <HomeRedirect />;
   if (!data)
     return (
@@ -197,9 +187,9 @@ export function ShopPageLoader({
             />
           </div>
           <div className="shop-links">
-            <Link href={backHref} className="text-link">
-              <ArrowLeft size={16} aria-hidden="true" />
-              {backLabel}
+            <Link href={mapHref} className="text-link">
+              <Map size={16} aria-hidden="true" />
+              地図
             </Link>
             <a
               className="text-link"

@@ -172,7 +172,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
           type === "brand"
             ? "銘柄名・酒蔵名・かなで検索"
             : type === "shop"
-              ? "酒屋名・銘柄名で検索"
+              ? "銘柄名・酒蔵名・酒屋名で検索"
               : `${label}名・かなで検索`
         }
         searchInputProps={{
