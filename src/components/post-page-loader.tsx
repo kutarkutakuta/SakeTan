@@ -103,7 +103,7 @@ export function PostPageLoader() {
   return (
     <main id="main" className="page post-page">
       {(!data || !data.shop.is_active) && (
-        <PostPageHeader shopId={shopId} shopName={data?.shop.name} />
+        <PostPageHeader shopId={shopId} shop={data?.shop} />
       )}
       {loading && !data && <p className="muted">取扱情報を読み込んでいます…</p>}
       {error && (

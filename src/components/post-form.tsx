@@ -364,7 +364,7 @@ export function PostForm({
 
   return (
     <div className="quick-post">
-      <PostPageHeader shopId={shop.id} shopName={shop.name}>
+      <PostPageHeader shopId={shop.id} shop={shop}>
         <div className="post-page-actions">
           {!catalogBusy && (
             <button
@@ -736,8 +736,7 @@ export function PostForm({
 
       {commentOpen && (
         <ShopCommentDialog
-          shopId={shop.id}
-          shopName={shop.name}
+          shop={shop}
           loginReturnPath={`/post?shop_id=${encodeURIComponent(shop.id)}`}
           onClose={() => setCommentOpen(false)}
         />

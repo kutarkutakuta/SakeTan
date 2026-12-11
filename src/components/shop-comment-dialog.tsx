@@ -9,20 +9,21 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { MessageCircle, X } from "lucide-react";
 import { errorMessage, mutate } from "@/lib/client";
+import type { Shop } from "@/lib/types";
 import { useToast } from "./toast-provider";
 import { ShopComments } from "./shop-comments";
 import { useShopCommentThread } from "./shop-comments-loader";
 
 export function ShopCommentDialog({
-  shopId,
-  shopName,
+  shop,
   loginReturnPath,
+  allowEditing = true,
   onClose,
   onChanged,
 }: {
-  shopId: string;
-  shopName: string;
+  shop: Pick<Shop, "id" | "name" | "prefecture" | "city">;
   loginReturnPath: string;
+  allowEditing?: boolean;
   onClose: () => void;
   onChanged?: (countDelta: number) => void;
 }) {
@@ -38,8 +39,9 @@ export function ShopCommentDialog({
     loading,
     error: loadError,
     load,
-  } = useShopCommentThread(shopId);
-  const editableComments = thread?.userId
+  } = useShopCommentThread(shop.id);
+  const shopLocation = [shop.prefecture, shop.city].filter(Boolean).join(" ");
+  const editableComments = allowEditing && thread?.userId
     ? thread.comments.filter(
         (item) => thread.admin || item.user_id === thread.userId,
       )
@@ -63,7 +65,7 @@ export function ShopCommentDialog({
     setBusy(true);
     setError("");
     try {
-      await mutate({ kind: "shop_comment", shop_id: shopId, comment: text });
+      await mutate({ kind: "shop_comment", shop_id: shop.id, comment: text });
     } catch (reason) {
       setError(errorMessage(reason, "コメントできませんでした"));
       setBusy(false);
@@ -90,7 +92,12 @@ export function ShopCommentDialog({
         <header className="shop-copy-head">
           <div>
             <h2 id={titleId}>コメントする</h2>
-            <p className="muted">{shopName}</p>
+            <p className="shop-comment-heading-meta">
+              <span>{shop.name}</span>
+              {shopLocation && (
+                <span className="shop-heading-location">{shopLocation}</span>
+              )}
+            </p>
           </div>
           <button
             type="button"

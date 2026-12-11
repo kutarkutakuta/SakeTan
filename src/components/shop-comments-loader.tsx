@@ -82,7 +82,14 @@ export function ShopCommentsLoader({
           </button>
         </>
       )}
-      {thread && <ShopComments comments={thread.comments} />}
+      {thread && (
+        <ShopComments
+          comments={thread.comments}
+          userId={thread.userId}
+          admin={thread.admin}
+          onChanged={() => void load()}
+        />
+      )}
     </section>
   );
 }

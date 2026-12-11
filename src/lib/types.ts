@@ -78,7 +78,10 @@ export type ShopBrand = {
 };
 export type ShopBrandStatus = "available" | "unavailable" | "incorrect";
 
-export type PostShop = Pick<Shop, "id" | "name" | "is_active">;
+export type PostShop = Pick<
+  Shop,
+  "id" | "name" | "prefecture" | "city" | "is_active"
+>;
 export type PostShopRelation = Pick<
   ShopBrand,
   | "id"

@@ -1066,8 +1066,7 @@ export function Home({
       />
       {commentDialogShop && (
         <ShopCommentDialog
-          shopId={commentDialogShop.id}
-          shopName={commentDialogShop.name}
+          shop={commentDialogShop}
           loginReturnPath={returnPathForShop(commentDialogShop.id)}
           onChanged={refreshCommentSummaries}
           onClose={() => {

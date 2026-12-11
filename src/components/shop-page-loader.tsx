@@ -308,9 +308,9 @@ export function ShopPageLoader({
       )}
       {commentDialogOpen && (
         <ShopCommentDialog
-          shopId={id}
-          shopName={data.shop.name}
+          shop={data.shop}
           loginReturnPath={`/shops/${encodeURIComponent(id)}`}
+          allowEditing={false}
           onClose={() => setCommentDialogOpen(false)}
           onChanged={(countDelta) => {
             setCommentCount((current) =>

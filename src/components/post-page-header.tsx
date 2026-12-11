@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
-import { ArrowLeft, Store } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import type { PostShop } from "@/lib/types";
 
 export function PostPageHeader({
   shopId,
-  shopName,
+  shop,
   children,
 }: {
   shopId?: string;
-  shopName?: string;
+  shop?: PostShop;
   children?: ReactNode;
 }) {
+  const shopLocation = [shop?.prefecture, shop?.city].filter(Boolean).join(" ");
   return (
     <div className="page-head directory-page-head post-page-head">
       <div className="post-page-title">
@@ -18,14 +20,15 @@ export function PostPageHeader({
           <a
             className="post-shop"
             href={`/shops/${encodeURIComponent(shopId)}`}
-            title={shopName}
+            title={shop?.name}
           >
-            {shopName ? (
-              <Store size={16} aria-hidden="true" />
-            ) : (
-              <ArrowLeft size={16} aria-hidden="true" />
-            )}
-            <span>{shopName ?? "酒屋に戻る"}</span>
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span className="post-shop-label">
+              <span>{shop?.name ?? "酒屋に戻る"}</span>
+              {shopLocation && (
+                <span className="shop-heading-location">{shopLocation}</span>
+              )}
+            </span>
           </a>
         )}
       </div>

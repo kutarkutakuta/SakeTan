@@ -19,7 +19,7 @@ export async function GET(
   const [shopResult, relationsResult, user] = await Promise.all([
     db
       .from("shops")
-      .select("id,name,is_active")
+      .select("id,name,prefecture,city,is_active")
       .eq("id", id.data)
       .maybeSingle(),
     db
