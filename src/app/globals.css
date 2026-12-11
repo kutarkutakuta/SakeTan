@@ -4220,10 +4220,6 @@ body:has(.shop-brand-filter-dialog[open]) {
 .directory-item .status-badge {
   font-size: 14px;
 }
-.directory-item .brand-ranking-tag {
-  color: #5f5c55;
-  font-size: 14px;
-}
 .directory-related-count {
   margin-inline-start: auto;
   flex: none;
