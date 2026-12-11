@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   CircleQuestionMark,
   History,
-  House,
+  Map,
   Menu,
   Plus,
   X,
@@ -16,9 +16,9 @@ import { fetchJson } from "@/lib/client";
 import { masterRegistrationHref } from "@/lib/master-navigation";
 
 const directoryLinks = [
-  { href: "/brands", label: "銘柄一覧" },
-  { href: "/breweries", label: "酒蔵一覧" },
-  { href: "/shops", label: "酒屋一覧" },
+  { href: "/shops", label: "酒屋" },
+  { href: "/brands", label: "銘柄" },
+  { href: "/breweries", label: "酒蔵" },
 ] as const;
 
 function HistoryLink() {
@@ -26,6 +26,7 @@ function HistoryLink() {
   return (
     <Link
       href="/history"
+      aria-label="更新履歴"
       aria-current={
         pathname === "/history" || pathname.startsWith("/history/")
           ? "page"
@@ -38,34 +39,30 @@ function HistoryLink() {
   );
 }
 
-function DirectoryLinks({
-  showHomeLabel = false,
-}: {
-  showHomeLabel?: boolean;
-}) {
+function DirectoryLinks() {
   const pathname = usePathname();
   return (
     <>
       <Link
         href="/"
-        aria-label="ホーム"
-        title="ホーム"
+        aria-label="地図"
+        title="地図"
         aria-current={pathname === "/" ? "page" : undefined}
       >
-        <House size={19} aria-hidden="true" />
-        {showHomeLabel && <span>ホーム</span>}
+        <Map size={19} aria-hidden="true" />
+        <span>地図</span>
       </Link>
-      {directoryLinks.map((link) => (
+      {directoryLinks.map(({ href, label }) => (
         <Link
-          key={link.href}
-          href={link.href}
+          key={href}
+          href={href}
           aria-current={
-            pathname === link.href || pathname.startsWith(`${link.href}/`)
+            pathname === href || pathname.startsWith(`${href}/`)
               ? "page"
               : undefined
           }
         >
-          {link.label}
+          {label}
         </Link>
       ))}
     </>
@@ -109,35 +106,43 @@ export function HeaderNavigation() {
       <div className="header-desktop-links">
         <div className="header-directory-links">
           <DirectoryLinks />
-          <HistoryLink />
         </div>
-        <Link href="/help" className="nav-help" aria-label="ヘルプ">
-          <CircleQuestionMark size={19} aria-hidden="true" />
-          <span>ヘルプ</span>
-        </Link>
         <HeaderAuth viewer={viewer} />
       </div>
 
       <details
-        className="mobile-header-details"
+        className="header-menu-details"
         onClick={closeAfterNavigation}
         onBlur={closeOnFocusOut}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !event.currentTarget.open) return;
+          event.preventDefault();
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector("summary")?.focus();
+        }}
       >
-        <summary className="mobile-menu-trigger">
+        <summary className="header-menu-trigger">
           <Menu
-            className="mobile-menu-open-icon"
+            className="header-menu-open-icon"
             size={21}
             aria-hidden="true"
           />
-          <X className="mobile-menu-close-icon" size={21} aria-hidden="true" />
+          <X className="header-menu-close-icon" size={21} aria-hidden="true" />
           <span className="sr-only">メニュー</span>
         </summary>
-        <span className="mobile-menu-backdrop" aria-hidden="true" />
-        <div className="mobile-header-menu">
-          <div className="mobile-header-section">
-            <DirectoryLinks showHomeLabel />
+        <span className="header-menu-backdrop" aria-hidden="true" />
+        <div className="header-menu-panel">
+          <div className="header-menu-section header-menu-mobile-only">
+            <DirectoryLinks />
           </div>
-          <div className="mobile-header-section">
+          <div className="header-menu-section">
+            <HistoryLink />
+            <Link href="/help">
+              <CircleQuestionMark size={19} aria-hidden="true" />
+              ヘルプ
+            </Link>
+          </div>
+          <div className="header-menu-section header-menu-mobile-only">
             <a
               className="button"
               href={masterRegistrationHref("shop", pathname)}
@@ -152,13 +157,6 @@ export function HeaderNavigation() {
               <Plus size={19} aria-hidden="true" />
               新しい酒屋を登録
             </a>
-            <HistoryLink />
-          </div>
-          <div className="mobile-header-section">
-            <Link href="/help">
-              <CircleQuestionMark size={19} aria-hidden="true" />
-              ヘルプ
-            </Link>
             <div className="mobile-header-account">
               <HeaderAuth viewer={viewer} />
             </div>

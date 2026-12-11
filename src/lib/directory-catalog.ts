@@ -10,11 +10,11 @@ const catalogs = {
   },
   brewery: {
     table: "breweries",
-    fields: "id,name,name_kana,prefecture,created_at",
+    fields: "id,name,name_kana,prefecture,created_at,website_url,social_urls",
   },
   shop: {
     table: "shops",
-    fields: "id,name,name_kana,prefecture,city,is_active,created_at",
+    fields: "id,name,name_kana,prefecture,city,is_active,created_at,official_website_url,online_shop_url,social_urls",
   },
 } as const;
 

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   directoryFilters,
+  directoryMatchingBrands,
   directoryPage,
   directorySearchParams,
 } from "../src/lib/directory-index";
@@ -139,7 +140,7 @@ test("brand ranking is the default and stays in order when a text search is appl
   }
 });
 
-test("brewery and shop directories filter names and locations with the same paging rules", () => {
+test("brewery and shop directories search names while shop locations use a separate filter", () => {
   const breweries: Brewery[] = [
     {
       id: "1",
@@ -177,13 +178,129 @@ test("brewery and shop directories filter names and locations with the same pagi
     directoryPage(
       "shop",
       shops,
-      directoryFilters(new URLSearchParams("q=杉並")),
+      directoryFilters(new URLSearchParams("q=杉並"), "shop"),
     ).count,
-    1,
+    0,
+  );
+  const shopFilters = directoryFilters(
+    new URLSearchParams(
+      "q=にほんしゅ&region_prefecture=東京都&region_city=杉並区",
+    ),
+    "shop",
+  );
+  assert.equal(directoryPage("shop", shops, shopFilters).count, 1);
+  const brandId = "a2f2eec9-6c93-4d6c-8e84-514270101233";
+  const combined = {
+    ...shopFilters,
+    brandId,
+    region: { prefecture: "神奈川県", city: "横浜市" },
+  };
+  const cityShops = [
+    { ...shops[0], id: "carrying", prefecture: "神奈川県", city: "横浜市中区" },
+    {
+      ...shops[0],
+      id: "other-shop",
+      prefecture: "神奈川県",
+      city: "横浜市西区",
+    },
+    { ...shops[0], id: "other-city", prefecture: "神奈川県", city: "川崎市" },
+  ];
+  assert.deepEqual(
+    directoryFilters(directorySearchParams(combined, "shop"), "shop"),
+    combined,
+  );
+  const carrying = new Set(["carrying", "other-city"]);
+  assert.deepEqual(
+    directoryPage("shop", cityShops, combined, carrying).items.map(
+      (shop) => shop.id,
+    ),
+    ["carrying"],
+  );
+  assert.equal(
+    directoryPage("shop", cityShops, { ...combined, brandId: undefined }).count,
+    2,
+  );
+  assert.equal(
+    directoryPage(
+      "shop",
+      cityShops,
+      { ...combined, region: undefined },
+      carrying,
+    ).count,
+    2,
   );
   const empty = directoryPage("shop", [], { ...filters, page: 999 });
   assert.equal(empty.page, 1);
   assert.equal(empty.items.length, 0);
+});
+
+test("shop text stays a name filter until a matching brand is selected", () => {
+  const shops: Shop[] = [
+    {
+      id: "name-match",
+      name: "風の森酒店",
+      name_kana: "かぜのもり",
+      prefecture: "東京都",
+      city: "杉並区",
+      latitude: null,
+      longitude: null,
+      is_active: true,
+    },
+    {
+      id: "brand-match",
+      name: "山本酒店",
+      name_kana: "やまもと",
+      prefecture: "東京都",
+      city: "杉並区",
+      latitude: null,
+      longitude: null,
+      is_active: true,
+    },
+    {
+      id: "other-region",
+      name: "青木酒店",
+      name_kana: "あおき",
+      prefecture: "神奈川県",
+      city: "横浜市",
+      latitude: null,
+      longitude: null,
+      is_active: true,
+    },
+  ];
+  const brands = [
+    brand(1, { name: "風の森", name_kana: "かぜのもり" }),
+    brand(2, { name: "風鈴", name_kana: "ふうりん" }),
+  ];
+  assert.deepEqual(
+    directoryMatchingBrands(brands, "風の森").map(({ id }) => id),
+    ["1"],
+  );
+  assert.deepEqual(
+    directoryMatchingBrands(brands, "かぜのもり").map(({ id }) => id),
+    ["1"],
+  );
+  assert.deepEqual(directoryMatchingBrands(brands, "新潟酒造"), []);
+  const filters = directoryFilters(
+    new URLSearchParams({
+      q: "風の森",
+      region_prefecture: "東京都",
+      region_city: "杉並区",
+    }),
+    "shop",
+  );
+  assert.deepEqual(
+    directoryPage("shop", shops, filters).items.map(({ id }) => id),
+    ["name-match"],
+  );
+  assert.deepEqual(
+    directoryPage(
+      "shop",
+      shops,
+      { ...filters, query: "", brandId: "1" },
+      new Set(["brand-match", "other-region"]),
+    ).items.map(({ id }) => id),
+    ["brand-match"],
+  );
 });
 
 test("registration order survives filter URLs and paging for all directories", () => {

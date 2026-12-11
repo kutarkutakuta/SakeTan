@@ -24,7 +24,7 @@ export function ShopCommentDialog({
   shopName: string;
   loginReturnPath: string;
   onClose: () => void;
-  onChanged: (countDelta: number) => void;
+  onChanged?: (countDelta: number) => void;
 }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -69,7 +69,7 @@ export function ShopCommentDialog({
       setBusy(false);
       return;
     }
-    onChanged(1);
+    onChanged?.(1);
     closeDialog();
     showToast("コメントを投稿しました");
   }
@@ -163,7 +163,7 @@ export function ShopCommentDialog({
                   userId={thread.userId}
                   admin={thread.admin}
                   onChanged={(countDelta) => {
-                    onChanged(countDelta);
+                    onChanged?.(countDelta);
                     if (dialogRef.current?.open) void load();
                   }}
                 />

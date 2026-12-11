@@ -9,6 +9,54 @@ export type ExploreSearchResult = {
   shopsHasMore: boolean;
 };
 
+export function ExploreBrandSearchResult({
+  brand: b,
+  onChoose,
+}: {
+  brand: Brand;
+  onChoose: () => void;
+}) {
+  const breweryName =
+    b.breweries?.name ??
+    b.brewery_name ??
+    b.requested_brewery_name ??
+    "酒蔵未登録";
+  const prefecture = b.breweries?.prefecture ?? b.prefecture ?? "地域未登録";
+  return (
+    <button
+      type="button"
+      className="search-result"
+      aria-label={`${b.name}${b.registration_status === "pending" ? "（申請中）" : ""} ${breweryName} / ${prefecture}`}
+      onClick={onChoose}
+    >
+      <BrandCardArt />
+      <span className="search-result-copy">
+        <strong>
+          {b.name}
+          {b.registration_status === "pending" && (
+            <span
+              className="pending-search-label"
+              title="申請中"
+              aria-hidden="true"
+            >
+              <span className="pending-triangle">△</span>
+              申請中
+            </span>
+          )}
+        </strong>
+        <small>
+          {breweryName} / {prefecture}
+        </small>
+      </span>
+      <ArrowRight
+        size={18}
+        className="search-result-arrow"
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
+
 export function ExploreSearchResults({
   results: { brands, shops, shopsHasMore },
   distanceFrom,
@@ -39,34 +87,12 @@ export function ExploreSearchResults({
   return (
     <div className="search-results" aria-live="polite">
       <h3>銘柄</h3>
-      {brands.map((b) => (
-        <button
-          className="search-result"
-          key={b.id}
-          aria-label={`${b.name}${b.registration_status === "pending" ? "（申請中）" : ""} ${b.brewery_name ?? "酒蔵未登録"} / ${b.prefecture ?? "地域未登録"}`}
-          onClick={() => onChooseBrand(b)}
-        >
-          <BrandCardArt />
-          <span className="search-result-copy">
-            <strong>
-              {b.name}
-              {b.registration_status === "pending" && (
-                <span
-                  className="pending-search-label"
-                  title="申請中"
-                  aria-hidden="true"
-                >
-                  <span className="pending-triangle">△</span>
-                  申請中
-                </span>
-              )}
-            </strong>
-            <small>
-              {b.brewery_name ?? "酒蔵未登録"} / {b.prefecture ?? "地域未登録"}
-            </small>
-          </span>
-          <ArrowRight size={18} className="search-result-arrow" />
-        </button>
+      {brands.map((brand) => (
+        <ExploreBrandSearchResult
+          key={brand.id}
+          brand={brand}
+          onChoose={() => onChooseBrand(brand)}
+        />
       ))}
       <h3 className="search-results-heading">
         <span>酒屋</span>

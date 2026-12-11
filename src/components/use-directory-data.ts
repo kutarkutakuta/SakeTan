@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { loadDirectoryCatalog } from "@/lib/directory-catalog";
-import { directoryLabels, type DirectoryItem } from "@/lib/directory-index";
-import { loadBrandShopCounts } from "@/lib/brand-shops";
+import { sortBrands } from "@/lib/brand-index";
+import {
+  directoryLabels,
+  directoryMatchingBrands,
+  type DirectoryItem,
+} from "@/lib/directory-index";
+import { loadBrandShopCounts, loadBrandShops } from "@/lib/brand-shops";
 import { loadBreweryBrands, type BreweryBrand } from "@/lib/brewery-brands";
 import { errorMessage, fetchJson } from "@/lib/client";
 import { supabase } from "@/lib/supabase/browser";
-import type { EntityType } from "@/lib/types";
+import type { Brand, EntityType } from "@/lib/types";
 
 export function useDirectoryCatalog(type: EntityType) {
   const [items, setItems] = useState<DirectoryItem[]>([]);
@@ -40,6 +45,100 @@ export function useDirectoryCatalog(type: EntityType) {
     items,
     loading,
     error,
+    retry: () => setRevision((value) => value + 1),
+  };
+}
+
+export function useDirectoryBrandFilter(brandId?: string) {
+  const [state, setState] = useState<{
+    id: string;
+    name?: string;
+    shopIds?: ReadonlySet<string>;
+    error?: string;
+  }>();
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    if (!brandId) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    void (async () => {
+      const db = await supabase();
+      if (!db) throw new Error("接続先が設定されていません");
+      const { data, error } = await db
+        .from("brands")
+        .select("name")
+        .eq("id", brandId)
+        .eq("is_active", true)
+        .in("registration_status", ["approved", "pending"])
+        .abortSignal(signal)
+        .maybeSingle();
+      if (error) throw error;
+      if (signal.aborted) return;
+      const shops = data ? await loadBrandShops(db, brandId, signal) : [];
+      if (!signal.aborted) {
+        setState({
+          id: brandId,
+          name: data?.name,
+          shopIds: new Set(shops.map((shop) => shop.id)),
+        });
+      }
+    })().catch((reason) => {
+      if (!signal.aborted)
+        setState({
+          id: brandId,
+          error: errorMessage(reason, "取扱店舗を取得できませんでした"),
+        });
+    });
+    return () => controller.abort();
+  }, [brandId, revision]);
+
+  const result = state?.id === brandId ? state : undefined;
+  return {
+    ...result,
+    loading: Boolean(brandId && !result),
+    retry: () => {
+      setState(undefined);
+      setRevision((value) => value + 1);
+    },
+  };
+}
+
+export function useDirectoryBrandSuggestions(query?: string) {
+  const enabled = Boolean(query?.trim());
+  const [catalog, setCatalog] = useState<Brand[]>();
+  const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    if (!enabled || catalog) return;
+    const controller = new AbortController();
+    setError("");
+    void loadDirectoryCatalog("brand", controller.signal)
+      .then((brands) => {
+        if (!controller.signal.aborted) setCatalog(brands);
+      })
+      .catch((reason) => {
+        if (!controller.signal.aborted)
+          setError(errorMessage(reason, "銘柄候補を取得できませんでした"));
+      });
+    return () => controller.abort();
+  }, [catalog, enabled, revision]);
+
+  const brands = useMemo(
+    () =>
+      query && catalog
+        ? sortBrands(
+            directoryMatchingBrands(catalog, query),
+            "brand",
+            query,
+          ).slice(0, 8)
+        : [],
+    [catalog, query],
+  );
+  return {
+    brands,
+    error: enabled ? error : "",
     retry: () => setRevision((value) => value + 1),
   };
 }

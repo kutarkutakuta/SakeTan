@@ -189,6 +189,7 @@ export function ShopPageLoader({
               </p>
             )}
             <MasterExternalLinks
+              variant="outline"
               website={data.shop.official_website_url}
               onlineShop={data.shop.online_shop_url}
               socials={data.shop.social_urls}

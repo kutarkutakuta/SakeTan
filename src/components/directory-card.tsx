@@ -2,6 +2,7 @@
 import { BrandInfoLink } from "./brand-info-link";
 import { BrandCardArt } from "./brand-card-art";
 import { PlaceCardArt } from "./place-card-art";
+import { MasterExternalLinks } from "./master-external-links";
 import { RecordDate } from "./record-date";
 import {
   directoryPrefecture,
@@ -15,7 +16,7 @@ import {
   shopBrandRankingTag,
 } from "@/lib/shop-brand-order";
 import type { BreweryBrand } from "@/lib/brewery-brands";
-import type { Brand, EntityType, Shop } from "@/lib/types";
+import type { Brand, Brewery, EntityType, Shop } from "@/lib/types";
 
 export function DirectoryCard({
   type,
@@ -35,6 +36,8 @@ export function DirectoryCard({
   onFilterChange: (patch: Partial<DirectoryFilters>) => void;
 }) {
   const brand = type === "brand" ? (item as Brand) : null;
+  const shop = type === "shop" ? (item as Shop) : null;
+  const brewery = type === "brewery" ? (item as Brewery) : null;
   const rankingTag = brand ? shopBrandRankingTag(brand) : null;
   const prefecture = directoryPrefecture(type, item);
   const breweryName =
@@ -65,9 +68,11 @@ export function DirectoryCard({
                 type="button"
                 aria-label={`${prefecture}で絞り込む`}
                 onClick={() =>
-                  onFilterChange({
-                    prefectures: new Set([prefecture]),
-                  })
+                  onFilterChange(
+                    shop
+                      ? { region: { prefecture }, prefectures: new Set() }
+                      : { prefectures: new Set([prefecture]) },
+                  )
                 }
               >
                 {prefecture}
@@ -85,8 +90,8 @@ export function DirectoryCard({
             </button>
           ) : brand ? (
             <span>酒蔵未登録</span>
-          ) : type === "shop" ? (
-            <span>{(item as Shop).city || "所在地未登録"}</span>
+          ) : shop ? (
+            <span>{shop.city || "所在地未登録"}</span>
           ) : !prefecture ? (
             <span>所在地未登録</span>
           ) : null}
@@ -118,9 +123,17 @@ export function DirectoryCard({
               returnTo={returnTo}
             />
           ) : (
-            <a className="brand-name-link" href={href}>
-              <strong>{item.name}</strong>
-            </a>
+            <div className="directory-place-title">
+              <a className="brand-name-link" href={href}>
+                <strong>{item.name}</strong>
+              </a>
+              <MasterExternalLinks
+                website={shop?.official_website_url ?? brewery?.website_url}
+                onlineShop={shop?.online_shop_url}
+                socials={shop?.social_urls ?? brewery?.social_urls}
+                label={`${item.name}の外部リンク`}
+              />
+            </div>
           )}
           {item.name_kana && (
             <span className="brand-item-kana">{item.name_kana}</span>

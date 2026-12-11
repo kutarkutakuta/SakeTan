@@ -3,7 +3,9 @@ import { collectPaged } from "@/lib/paged-query";
 import { supabase } from "@/lib/supabase/browser";
 
 export async function GET(request: Request) {
-  const prefecture = new URL(request.url).searchParams.get("prefecture");
+  const params = new URL(request.url).searchParams;
+  const prefecture = params.get("prefecture");
+  const directory = params.get("directory") === "1";
   if (prefecture !== null && !prefectures.some((value) => value === prefecture))
     return Response.json(
       { error: "都道府県を確認してください" },
@@ -16,16 +18,20 @@ export async function GET(request: Request) {
     if (prefecture) {
       const rows = await collectPaged<{ city: string | null }>(
         async (from, to) => {
-          const { data, error } = await db
+          let query = db
             .from("shops")
             .select("city")
             .eq("prefecture", prefecture)
             .eq("is_active", true)
-            .not("city", "is", null)
-            .not("latitude", "is", null)
-            .not("longitude", "is", null)
-            .not("name_kana", "is", null)
-            .neq("name_kana", "")
+            .not("city", "is", null);
+          if (!directory) {
+            query = query
+              .not("latitude", "is", null)
+              .not("longitude", "is", null)
+              .not("name_kana", "is", null)
+              .neq("name_kana", "");
+          }
+          const { data, error } = await query
             .order("id")
             .range(from, to)
             .abortSignal(request.signal);

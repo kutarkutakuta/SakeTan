@@ -3,6 +3,7 @@ import { shopMarkerLevel } from "@/lib/shop-marker";
 import type { Brand, Shop } from "@/lib/types";
 import { ShopBrandInfoNotice } from "@/components/shop-brand-info-notice";
 import { PlaceCardArt } from "@/components/place-card-art";
+import { MasterExternalLinks } from "@/components/master-external-links";
 import { ShopBrandTags } from "./shop-brand-tags";
 import type { ShopBrandPreview } from "./use-shop-metadata";
 
@@ -87,7 +88,15 @@ export function ShopListCard({
             {count}銘柄
           </span>
         )}
-        {location && <span className="shop-card-location">{location}</span>}
+        <div className="shop-card-details">
+          {location && <span className="shop-card-location">{location}</span>}
+          <MasterExternalLinks
+            website={shop.official_website_url}
+            onlineShop={shop.online_shop_url}
+            socials={shop.social_urls}
+            label={`${shop.name}の外部リンク`}
+          />
+        </div>
         <button
           type="button"
           data-comment-trigger

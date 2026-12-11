@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPinned } from "lucide-react";
 import { DirectoryCard } from "./directory-card";
 import {
+  useDirectoryBrandFilter,
+  useDirectoryBrandSuggestions,
   useDirectoryCatalog,
   useDirectoryRelatedData,
 } from "./use-directory-data";
@@ -14,6 +16,12 @@ import {
   type FilterChipProps,
 } from "./brand-filter-controls";
 import { BrandListFilters } from "./brand-list-filters";
+import { ExploreBrandSearchResult } from "./home/explore-search-results";
+import {
+  ExplorePicker,
+  ExplorePickerButtons,
+  type ExplorePickerMode,
+} from "./home/explore-picker";
 import {
   directoryFilters,
   directoryLabels,
@@ -22,8 +30,9 @@ import {
   directorySearchParams,
   type DirectoryFilters,
 } from "@/lib/directory-index";
+import { mapReturnPath } from "@/lib/map-view";
 import type { BrandCatalogSort } from "@/lib/brand-index";
-import type { EntityType } from "@/lib/types";
+import type { Brand, EntityType } from "@/lib/types";
 
 const registrationOptions = [
   ["all", "すべて"],
@@ -38,6 +47,8 @@ export function EntityDirectory({ type }: { type: EntityType }) {
     [searchParams, type],
   );
   const [query, setQuery] = useState(filters.query);
+  const [picker, setPicker] = useState<ExplorePickerMode | null>(null);
+  const [chosenBrand, setChosenBrand] = useState<Brand>();
   const composing = useRef(false);
 
   useEffect(() => {
@@ -45,16 +56,24 @@ export function EntityDirectory({ type }: { type: EntityType }) {
   }, [filters.query]);
 
   const { items, loading, error, retry } = useDirectoryCatalog(type);
+  const brandFilter = useDirectoryBrandFilter(filters.brandId);
+  const brandSuggestions = useDirectoryBrandSuggestions(
+    type === "shop" ? filters.query : undefined,
+  );
+  const directoryLoading = loading || brandFilter.loading;
+  const directoryError = error || brandFilter.error;
   const label = directoryLabels[type];
   const pathname = directoryPaths[type];
 
   const result = useMemo(
-    () => directoryPage(type, items, filters),
-    [type, items, filters],
+    () => directoryPage(type, items, filters, brandFilter.shopIds),
+    [type, items, filters, brandFilter.shopIds],
   );
   const relatedData = useDirectoryRelatedData(
     type,
-    !loading && !error ? result.items.map((item) => item.id) : [],
+    !directoryLoading && !directoryError
+      ? result.items.map((item) => item.id)
+      : [],
   );
 
   const returnParams = directorySearchParams(
@@ -92,8 +111,21 @@ export function EntityDirectory({ type }: { type: EntityType }) {
   }
 
   const filterConflict = Boolean(
-    filters.query.trim() && !result.count && filters.prefectures.size,
+    filters.query.trim() &&
+    !result.count &&
+    (filters.prefectures.size || filters.region),
   );
+
+  const [legacyPrefecture] = filters.prefectures;
+  const mapRegion =
+    filters.region ??
+    (filters.prefectures.size === 1
+      ? { prefecture: legacyPrefecture }
+      : undefined);
+  const mapHref =
+    type === "shop" && (mapRegion || filters.brandId)
+      ? mapReturnPath({ region: mapRegion, brandId: filters.brandId })
+      : undefined;
 
   const chips: FilterChipProps[] = [];
   if (type === "brand" && filters.status !== "all") {
@@ -102,6 +134,28 @@ export function EntityDirectory({ type }: { type: EntityType }) {
       removeLabel: "登録状態の絞り込みを解除",
       onRemove: () => updateFilters({ status: "all" }),
     });
+  }
+
+  if (type === "shop") {
+    if (filters.brandId) {
+      const name =
+        chosenBrand?.id === filters.brandId
+          ? chosenBrand.name
+          : (brandFilter.name ?? "取扱銘柄");
+      chips.push({
+        label: name,
+        removeLabel: name + "の銘柄フィルタを解除",
+        onRemove: () => updateFilters({ brandId: undefined }),
+      });
+    }
+    if (filters.region) {
+      const regionLabel = filters.region.city ?? filters.region.prefecture;
+      chips.push({
+        label: regionLabel,
+        removeLabel: regionLabel + "の地域フィルタを解除",
+        onRemove: () => updateFilters({ region: undefined }),
+      });
+    }
   }
 
   function changeQuery(value: string) {
@@ -117,7 +171,9 @@ export function EntityDirectory({ type }: { type: EntityType }) {
         searchLabel={
           type === "brand"
             ? "銘柄名・酒蔵名・かなで検索"
-            : `${label}名・かなで検索`
+            : type === "shop"
+              ? "酒屋名・銘柄名で検索"
+              : `${label}名・かなで検索`
         }
         searchInputProps={{
           maxLength: 150,
@@ -150,23 +206,99 @@ export function EntityDirectory({ type }: { type: EntityType }) {
                   />
                 ),
               }
-            : undefined
+            : type === "shop"
+              ? {
+                  chips,
+                  chipActions: mapHref && (
+                    <a
+                      className="directory-map-link"
+                      href={mapHref}
+                      title="銘柄・地域の条件を地図で表示"
+                    >
+                      <MapPinned size={16} aria-hidden="true" />
+                      地図で確認
+                    </a>
+                  ),
+                  onClear: () =>
+                    updateFilters({
+                      brandId: undefined,
+                      region: undefined,
+                      prefectures: new Set(),
+                    }),
+                }
+              : undefined
+        }
+        showPrefectureOptions={type !== "shop"}
+        searchSuggestions={
+          brandSuggestions.error ? (
+            <p className="hint" role="status">
+              {brandSuggestions.error}{" "}
+              <button
+                type="button"
+                className="inline-link"
+                onClick={brandSuggestions.retry}
+              >
+                再読み込み
+              </button>
+            </p>
+          ) : brandSuggestions.brands.length ? (
+            <>
+              {brandSuggestions.brands.map((brand) => (
+                <ExploreBrandSearchResult
+                  key={brand.id}
+                  brand={brand}
+                  onChoose={() => {
+                    setChosenBrand(brand);
+                    setQuery("");
+                    updateFilters({ brandId: brand.id, query: "" });
+                  }}
+                />
+              ))}
+            </>
+          ) : type === "shop" ? null : undefined
+        }
+        searchActions={
+          type === "shop" && (
+            <ExplorePickerButtons
+              className="directory-explore-picker"
+              onOpen={setPicker}
+            />
+          )
         }
       />
-      {loading && (
+      {type === "shop" && (
+        <ExplorePicker
+          directory
+          mode={picker}
+          region={filters.region}
+          onClose={() => setPicker(null)}
+          onBrand={(brand) => {
+            setChosenBrand(brand);
+            updateFilters({ brandId: brand.id });
+          }}
+          onRegion={(region) =>
+            updateFilters({ region, prefectures: new Set() })
+          }
+        />
+      )}
+      {directoryLoading && (
         <p className="directory-feedback" role="status">
           {label}一覧を読み込んでいます…
         </p>
       )}
-      {error && (
+      {directoryError && (
         <div className="notice error" role="alert">
-          {error}
-          <button className="button small ghost" type="button" onClick={retry}>
+          {directoryError}
+          <button
+            className="button small ghost"
+            type="button"
+            onClick={error ? retry : brandFilter.retry}
+          >
             再読み込み
           </button>
         </div>
       )}
-      {!loading && !error && (
+      {!directoryLoading && !directoryError && (
         <>
           <p className="directory-count" aria-live="polite">
             {result.count
@@ -174,6 +306,8 @@ export function EntityDirectory({ type }: { type: EntityType }) {
               : "0件"}
             {(filters.query ||
               filters.prefectures.size > 0 ||
+              filters.brandId ||
+              filters.region ||
               (type === "brand" && filters.status !== "all")) && (
               <span>（全{items.length}件）</span>
             )}

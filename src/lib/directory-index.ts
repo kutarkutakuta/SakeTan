@@ -5,6 +5,8 @@ import {
   sortBrands,
   type BrandCatalogSort,
 } from "./brand-index";
+import { z } from "zod";
+import { setMapRegionParams, type MapRegion } from "./map-view";
 import { normalizeKanaSearchText } from "./search-text";
 import type { Brand, Brewery, EntityType, Shop } from "./types";
 
@@ -20,6 +22,8 @@ export type DirectoryFilters = {
   prefectures: Set<string>;
   sort: BrandCatalogSort;
   page: number;
+  brandId?: string;
+  region?: MapRegion;
 };
 export const directoryPageSize = 30;
 export const directoryLabels = {
@@ -41,7 +45,23 @@ export function directoryFilters(
   const status = params.get("status");
   const sort = params.get("sort");
   const page = Number(params.get("page") ?? 1);
+  const regionPrefecture = prefectures.find(
+    (prefecture) => prefecture === params.get("region_prefecture"),
+  );
+  const city = params.get("region_city")?.trim();
+  const brandId =
+    type === "shop"
+      ? z.uuid().safeParse(params.get("brand_id")).data
+      : undefined;
   return {
+    ...(brandId && { brandId }),
+    ...(type === "shop" &&
+      regionPrefecture && {
+        region: {
+          prefecture: regionPrefecture,
+          ...(city && city.length <= 50 && { city }),
+        },
+      }),
     query: params.get("q")?.slice(0, 150) ?? "",
     status: status === "pending" || status === "approved" ? status : "all",
     prefectures: new Set(
@@ -74,6 +94,10 @@ export function directorySearchParams(
     params.set("prefectures", [...filters.prefectures].join(","));
   if (filters.sort !== (type === "brand" ? "ranking" : "brand"))
     params.set("sort", filters.sort);
+  if (type === "shop") {
+    if (filters.brandId) params.set("brand_id", filters.brandId);
+    setMapRegionParams(params, filters.region);
+  }
   if (filters.page > 1) params.set("page", String(filters.page));
   return params;
 }
@@ -89,6 +113,24 @@ const collator = new Intl.Collator("ja", {
 const normalize = (value: string) =>
   normalizeKanaSearchText(value.normalize("NFKC").trim().toLocaleLowerCase());
 
+function matchesDirectoryName(
+  item: Pick<DirectoryItem, "name" | "name_kana">,
+  query: string,
+) {
+  return [item.name, item.name_kana].some(
+    (value) => value && normalize(value).includes(query),
+  );
+}
+
+export function directoryMatchingBrands<
+  T extends Pick<Brand, "name" | "name_kana">,
+>(brands: T[], query: string) {
+  const normalized = normalize(query);
+  return normalized
+    ? brands.filter((brand) => matchesDirectoryName(brand, normalized))
+    : [];
+}
+
 function registrationTime(type: EntityType, item: DirectoryItem) {
   const date =
     type === "brand"
@@ -102,9 +144,25 @@ export function directoryPage(
   type: EntityType,
   items: DirectoryItem[],
   filters: DirectoryFilters,
+  carryingShopIds?: ReadonlySet<string>,
 ) {
   const query = normalize(filters.query);
   const matching = items.filter((item) => {
+    if (type === "shop") {
+      if (filters.brandId && !carryingShopIds?.has(item.id)) return false;
+      const region = filters.region;
+      if (region) {
+        if (item.prefecture !== region.prefecture) return false;
+        const city = (item as Shop).city?.trim();
+        if (
+          region.city &&
+          !(region.city.endsWith("市")
+            ? city?.startsWith(region.city)
+            : city === region.city)
+        )
+          return false;
+      }
+    }
     if (filters.prefectures.size > 0) {
       const prefecture = directoryPrefecture(type, item);
       if (!prefecture || !filters.prefectures.has(prefecture)) return false;
@@ -117,11 +175,7 @@ export function directoryPage(
         matchesBrandQuery(brand, filters.query)
       );
     }
-    return [
-      item.name,
-      item.name_kana,
-      ...(type === "shop" ? [(item as Shop).city] : []),
-    ].some((value) => value && normalize(value).includes(query));
+    return matchesDirectoryName(item, query);
   });
   const sorted =
     filters.sort === "recent"

@@ -50,12 +50,14 @@ export function ExplorePicker({
   onClose,
   onBrand,
   onRegion,
+  directory = false,
 }: {
   mode: ExplorePickerMode | null;
   region?: MapRegion;
   onClose: () => void;
   onBrand: (brand: Brand) => void;
   onRegion: (region?: MapRegion) => void;
+  directory?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -82,8 +84,12 @@ export function ExplorePicker({
     if (!mode || (mode === "popular" ? brands : !prefecture || cities)) return;
     const controller = new AbortController();
     setError("");
-    const query =
-      mode === "region" ? "?" + new URLSearchParams({ prefecture }) : "";
+    const params = new URLSearchParams();
+    if (mode === "region") {
+      params.set("prefecture", prefecture);
+      if (directory) params.set("directory", "1");
+    }
+    const query = params.size ? "?" + params : "";
     void fetchJson<{ brands?: Brand[]; cities?: string[] }>(
       "/api/explore-options" + query,
       { signal: controller.signal },
@@ -103,7 +109,7 @@ export function ExplorePicker({
           setError(errorMessage(reason, "候補を読み込めませんでした"));
       });
     return () => controller.abort();
-  }, [mode, prefecture, brands, cities, retry]);
+  }, [mode, prefecture, brands, cities, retry, directory]);
 
   function close() {
     ref.current?.close();

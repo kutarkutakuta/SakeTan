@@ -33,7 +33,7 @@ export async function GET(request: Request) {
     const query = db
       .rpc("search_shops", params, { count: "exact" })
       .select(
-        "id,name,name_kana,prefecture,city,latitude,longitude,google_place_id,geocode_source,geocoded_at,is_active,seeking_brand_info",
+        "id,name,name_kana,prefecture,city,latitude,longitude,google_place_id,geocode_source,geocoded_at,is_active,seeking_brand_info,official_website_url,online_shop_url,social_urls",
       );
     if (prefecture) query.eq("prefecture", prefecture);
     if (city?.endsWith("市")) query.like("city", `${city}%`);

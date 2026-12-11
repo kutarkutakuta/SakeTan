@@ -6,7 +6,7 @@ import {
 } from "@/components/use-modal-dialog";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Copy, FilePenLine, Plus, X } from "lucide-react";
+import { Copy, FilePenLine, MessageCircle, Plus, X } from "lucide-react";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
 import { loadBrandCatalog } from "@/lib/brand-catalog";
 import { prioritizeBrewerySearchResults } from "@/lib/brewery-search";
@@ -28,6 +28,7 @@ import { BrandListFilters } from "./brand-list-filters";
 import { BrandInfoLink } from "./brand-info-link";
 import { BrandCardArt } from "./brand-card-art";
 import { PostPageHeader } from "./post-page-header";
+import { ShopCommentDialog } from "./shop-comment-dialog";
 import {
   ShopBrandCopyDialog,
   type ShopBrandCopyDirection,
@@ -82,6 +83,7 @@ export function PostForm({
   const [working, setWorking] = useState<Set<string>>(new Set());
   const pendingAdds = useRef(new Set<string>());
   const [requestOpen, setRequestOpen] = useState(false);
+  const [commentOpen, setCommentOpen] = useState(false);
   const requestTitleId = useId();
   const requestDialogRef = useRef<HTMLDialogElement>(null);
   const requestNameRef = useRef<HTMLInputElement>(null);
@@ -363,8 +365,8 @@ export function PostForm({
   return (
     <div className="quick-post">
       <PostPageHeader shopId={shop.id} shopName={shop.name}>
-        {!catalogBusy && (
-          <div className="post-brand-request">
+        <div className="post-page-actions">
+          {!catalogBusy && (
             <button
               type="button"
               className="button"
@@ -374,8 +376,17 @@ export function PostForm({
               <FilePenLine size={17} aria-hidden="true" />
               新規銘柄の申請
             </button>
-          </div>
-        )}
+          )}
+          <button
+            type="button"
+            className="button"
+            aria-haspopup="dialog"
+            onClick={() => setCommentOpen(true)}
+          >
+            <MessageCircle size={17} aria-hidden="true" />
+            コメントする
+          </button>
+        </div>
         {copyAllowed && (
           <details
             ref={copyMenuRef}
@@ -723,6 +734,14 @@ export function PostForm({
         </dialog>
       )}
 
+      {commentOpen && (
+        <ShopCommentDialog
+          shopId={shop.id}
+          shopName={shop.name}
+          loginReturnPath={`/post?shop_id=${encodeURIComponent(shop.id)}`}
+          onClose={() => setCommentOpen(false)}
+        />
+      )}
       {copyDirection && (
         <ShopBrandCopyDialog
           shop={shop}

@@ -457,6 +457,7 @@ export function EditDetailClient({
                 </p>
               )}
               <MasterExternalLinks
+                variant="outline"
                 website={publicRecord?.website_url}
                 socials={publicRecord?.social_urls}
                 label="酒蔵の外部リンク"
