@@ -71,7 +71,20 @@ npm run db:migrate
 
 既存の `auth.users` を使用し、既存認証ユーザーのプロフィールもバックフィルします。
 
-### 4. さけのわ確認レポート
+### 4. さけのわ新規銘柄の確認と登録
+
+```bash
+npm run review:sakenowa
+npm run review:sakenowa -- --review=data/sakenowa/candidate-review/latest.json --apply=125739,125741
+```
+
+通常実行は最新APIとDBを読み取り専用で照合し、番号付きの `latest.md` と反映用の `latest.json` を `data/sakenowa/candidate-review/` に出力します。候補は全ソースの既存銘柄と名称・旧字体・別表記・登録済みの読みを照合し、所属先が未登録の酒蔵を表示します。さけのわの銘柄一覧APIには読みが含まれないため、必要に応じて資料で確認した別表記・読みを `docs/sakenowa-review-rules.json` の `brandAliases` と `breweryAliases` に、各さけのわIDをキーとして記録します。
+
+反映コマンドの数値は例です。「登録する」と判断を受けた銘柄の**さけのわID**を指定し、判断に使ったJSONを渡します。反映直前に最新APIとDBを再照合し、必要な酒蔵と指定された銘柄だけを1トランザクションで追加します。既存マスターは上書きしません。候補データと異なるレコードが見つかった場合は反映を止めます。反映には `DATABASE_URL` が必要です。
+
+「今回は見送り」は次回も候補に残します。「ずっと対象外」は `docs/sakenowa-review-rules.json` の `exclusions` に `{"sourceId": 銘柄ID, "name": "銘柄名", "brewery": {"sourceId": 酒蔵ID, "name": "酒蔵名", "prefecture": "都道府県"}}` の形で記録します。登録済み・対象外の判定は次回の候補抽出にも適用されます。
+
+#### 既存マスターの差分確認
 
 ```bash
 npm run report:sakenowa

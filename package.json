@@ -14,6 +14,7 @@
     "generate:sitemap": "tsx --env-file-if-exists=.env.local scripts/generate-sitemap.ts",
     "verify:static-seo": "node scripts/verify-static-seo.mjs",
     "test": "tsx --test tests/*.test.ts",
+    "review:sakenowa": "tsx --env-file=.env.local scripts/review-sakenowa-candidates.ts",
     "report:sakenowa": "tsx --env-file=.env.local scripts/import-sakenowa.ts",
     "sync:sakenowa-rankings": "tsx --env-file=.env.local scripts/sync-sakenowa-rankings.ts",
     "import:sakenowa": "tsx --env-file=.env.local scripts/import-sakenowa.ts",
