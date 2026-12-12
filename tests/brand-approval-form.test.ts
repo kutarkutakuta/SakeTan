@@ -43,7 +43,6 @@ function markup(
             onReviewed: () => undefined,
             onSavingChange: () => undefined,
             showMerge: reviewMode === "merge",
-            showReject: reviewMode === "review",
           }),
           createElement(MasterForm, {
             type: "brand",
@@ -59,40 +58,37 @@ function markup(
   );
 }
 
-test("pending brand details expose one save-and-approve button and one brewery selection", () => {
+test("pending brand editing saves separately from the review actions", () => {
   const $ = markup("pending");
-  const approval = $("button").filter(
-    (_, button) => $(button).text() === "保存して承認",
+  const approval = $(".brand-review-actions button").filter(
+    (_, button) => $(button).text() === "承認する",
   );
   assert.equal(approval.length, 1);
   assert.equal(approval.attr("disabled"), undefined);
-  assert.equal(
-    $("button").filter((_, button) =>
-      /変更を保存|登録を承認/.test($(button).text()),
-    ).length,
-    0,
-  );
+  assert.equal($("form button[type=submit]").text(), "変更を保存");
+  assert.doesNotMatch($("form").text(), /承認/);
   assert.equal($("input[name=is_active]").length, 0);
   assert.equal($(".fixed-shop").length, 1);
   assert.match($.text(), /却下/);
   assert.equal($('input[aria-label="統合先の銘柄・酒蔵を検索"]').length, 0);
   const merge = markup("pending", brewery, true, "merge");
   assert.equal(merge('input[aria-label="統合先の銘柄・酒蔵を検索"]').length, 1);
-  assert.doesNotMatch(merge.text(), /却下/);
+  assert.doesNotMatch(merge.text(), /却下|承認する/);
 });
 test("approval requires a brewery while registered and ordinary-editor saves retain their behavior", () => {
   const pending = markup("pending", null);
   assert.equal(
     pending("button")
-      .filter((_, button) => pending(button).text() === "保存して承認")
+      .filter((_, button) => pending(button).text() === "承認する")
       .is(":disabled"),
     true,
   );
+  assert.equal(pending("form button[type=submit]").is(":disabled"), false);
   assert.match(pending.text(), /酒蔵を新規登録/);
   const registered = markup("approved");
   assert.equal(registered("button[type=submit]").text(), "変更を保存");
   assert.equal(registered("input[name=is_active]").length, 1);
   const ordinary = markup("pending", brewery, false);
   assert.equal(ordinary("button[type=submit]").text(), "かなを保存");
-  assert.doesNotMatch(ordinary.text(), /保存して承認/);
+  assert.doesNotMatch(ordinary("form").text(), /承認/);
 });

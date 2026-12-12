@@ -11,13 +11,11 @@ export function BrandReviewActions({
   onReviewed,
   onSavingChange,
   showMerge,
-  showReject,
 }: {
   brand: BrandReviewItem;
   onReviewed: () => void | Promise<void>;
   onSavingChange: (saving: boolean) => void;
   showMerge: boolean;
-  showReject: boolean;
 }) {
   const { showToast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -65,10 +63,10 @@ export function BrandReviewActions({
   }, [brand.id, showMerge, mergeQuery]);
 
   async function review(
-    action: "merge" | "reject",
+    action: "approve" | "merge" | "reject",
     targetBrandId: string | null = null,
   ) {
-    if (busy) return;
+    if (busy || (action === "approve" && !brand.brewery_id)) return;
     setBusy(true);
     onSavingChange(true);
     setReviewError("");
@@ -85,7 +83,11 @@ export function BrandReviewActions({
         brewery_website_url: null,
       });
       showToast(
-        action === "merge" ? "既存銘柄へ統合しました" : "申請を却下しました",
+        action === "approve"
+          ? "申請を承認しました"
+          : action === "merge"
+            ? "既存銘柄へ統合しました"
+            : "申請を却下しました",
       );
       await onReviewed();
     } catch (reason) {
@@ -98,20 +100,35 @@ export function BrandReviewActions({
 
   return (
     <div className="brand-review-actions">
-      {showReject && brand.registration_status === "pending" && (
-        <div className="actions">
-          <button
-            className="button small ghost danger"
-            disabled={busy}
-            type="button"
-            onClick={() => {
-              if (window.confirm("この銘柄の申請を却下しますか？"))
-                void review("reject");
-            }}
-          >
-            却下
-          </button>
-        </div>
+      {!showMerge && brand.registration_status === "pending" && (
+        <>
+          {!brand.brewery_id && (
+            <p className="hint">
+              承認するには、銘柄編集で酒蔵を選んで保存してください。
+            </p>
+          )}
+          <div className="actions">
+            <button
+              className="button small"
+              disabled={busy || !brand.brewery_id}
+              type="button"
+              onClick={() => void review("approve")}
+            >
+              承認する
+            </button>
+            <button
+              className="button small ghost danger"
+              disabled={busy}
+              type="button"
+              onClick={() => {
+                if (window.confirm("この銘柄の申請を却下しますか？"))
+                  void review("reject");
+              }}
+            >
+              却下
+            </button>
+          </div>
+        </>
       )}
       {reviewError && (
         <p className="notice error" role="alert">

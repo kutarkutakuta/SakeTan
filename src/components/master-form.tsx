@@ -46,19 +46,16 @@ export function MasterForm({
   const compactClass = compact ? " master-form-compact" : "";
   const websiteField =
     type === "brewery" ? "website_url" : "official_website_url";
-  const approving =
+  const pendingBrand =
     type === "brand" &&
-    Boolean(id) &&
-    admin &&
     initial.registration_status === "pending" &&
     initial.is_active !== false;
-  const submitLabel = approving
-    ? "保存して承認"
-    : id
-      ? "変更を保存"
-      : type === "shop"
-        ? "酒屋を登録して取扱銘柄の登録へ"
-        : `${entityLabels[type]}を登録`;
+  const canChangeActive = !pendingBrand && (type !== "shop" || canDeactivate);
+  const submitLabel = id
+    ? "変更を保存"
+    : type === "shop"
+      ? "酒屋を登録して取扱銘柄の登録へ"
+      : `${entityLabels[type]}を登録`;
   const [searchError, setSearchError] = useState("");
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -189,18 +186,14 @@ export function MasterForm({
         throw new Error("地域情報の確認が終わるまでお待ちください");
       if (type === "shop" && areaState.error)
         throw new Error("地図位置を選び直して地域情報を確認してください");
-      let selectedBrewery = brewery?.id ?? null;
-      if (approving && !selectedBrewery)
-        throw new Error("承認する銘柄の酒蔵を選択してください");
       const reasonError = id && !admin && changeReasonError(text("reason"));
       if (reasonError) throw new Error(reasonError);
       const data: Record<string, unknown> = {
         name: text("name"),
         name_kana: type === "shop" ? text("name_kana") : nullable("name_kana"),
       };
-      if (id && (type !== "shop" || canDeactivate))
-        data.is_active = approving || f.get("is_active") === "on";
-      if (type === "brand") data.brewery_id = selectedBrewery;
+      if (id && canChangeActive) data.is_active = f.get("is_active") === "on";
+      if (type === "brand") data.brewery_id = brewery?.id ?? null;
       else {
         data.prefecture =
           type === "brewery"
@@ -233,28 +226,17 @@ export function MasterForm({
           data.geocode_precision = geocodePrecision;
         }
       }
-      const result = await mutate(
-        approving
-          ? {
-              kind: "brand_application_approve",
-              brand_id: id,
-              data,
-              reason: nullable("reason"),
-            }
-          : {
-              kind: "master",
-              type,
-              id,
-              data,
-              reason: nullable("reason"),
-            },
-      );
+      const result = await mutate({
+        kind: "master",
+        type,
+        id,
+        data,
+        reason: nullable("reason"),
+      });
       showToast(
-        approving
-          ? "銘柄の編集内容を保存し、申請を承認しました"
-          : id
-            ? `${entityLabels[type]}の変更を保存しました`
-            : `${entityLabels[type]}を登録しました`,
+        id
+          ? `${entityLabels[type]}の変更を保存しました`
+          : `${entityLabels[type]}を登録しました`,
       );
       finishSave(result.id);
     } catch (e) {
@@ -400,10 +382,7 @@ export function MasterForm({
       </label>
       {type === "brand" ? (
         <div className={compact ? "master-brand-brewery" : undefined}>
-          <span>
-            酒蔵
-            {compact && approving && <span className="required">必須</span>}
-          </span>
+          <span>酒蔵</span>
           {brewery && (
             <div className="fixed-shop">
               <span>
@@ -489,9 +468,7 @@ export function MasterForm({
               )}
               {!compact && (
                 <p className="hint">
-                  {approving
-                    ? "承認には酒蔵の選択が必要です。見つからない場合は新規登録してください。"
-                    : "酒蔵が分からない場合は、未選択で登録できます。"}
+                  酒蔵が分からない場合は、未選択で保存できます。
                 </p>
               )}
             </>
@@ -504,11 +481,7 @@ export function MasterForm({
                 setCreatedBreweryId(created.id);
                 setCreatingBrewery(false);
                 setQuery("");
-                showToast(
-                  approving
-                    ? "酒蔵を登録しました。申請内容を確認して承認してください"
-                    : "酒蔵を登録しました。銘柄の変更を保存してください",
-                );
+                showToast("酒蔵を登録しました。銘柄の変更を保存してください");
               }}
               onCancel={() => setCreatingBrewery(false)}
             />
@@ -598,30 +571,29 @@ export function MasterForm({
       )}
       {id && (
         <>
-          {!approving &&
-            (type !== "shop" || canDeactivate ? (
-              <>
-                <label className="check-label">
-                  <input
-                    type="checkbox"
-                    name="is_active"
-                    defaultChecked={initial.is_active !== false}
-                  />
-                  {compact && type === "brand"
-                    ? "検索・取扱情報に表示する"
-                    : `${entityLabels[type]}を有効にする`}
-                </label>
-                {!compact && (
-                  <p className="hint">
-                    チェックを外すと検索・取扱情報に表示されなくなります。履歴は残ります。
-                  </p>
-                )}
-              </>
-            ) : (
-              <p className="hint">
-                店舗の無効化は登録者本人または管理者だけ実行できます。
-              </p>
-            ))}
+          {canChangeActive ? (
+            <>
+              <label className="check-label">
+                <input
+                  type="checkbox"
+                  name="is_active"
+                  defaultChecked={initial.is_active !== false}
+                />
+                {compact && type === "brand"
+                  ? "検索・取扱情報に表示する"
+                  : `${entityLabels[type]}を有効にする`}
+              </label>
+              {!compact && (
+                <p className="hint">
+                  チェックを外すと検索・取扱情報に表示されなくなります。履歴は残ります。
+                </p>
+              )}
+            </>
+          ) : type === "shop" ? (
+            <p className="hint">
+              店舗の無効化は登録者本人または管理者だけ実行できます。
+            </p>
+          ) : null}
           <label>
             変更理由{" "}
             <span className={admin ? "muted" : "required"}>
@@ -659,7 +631,6 @@ export function MasterForm({
         disabled={
           busy ||
           creatingBrewery ||
-          (approving && !brewery) ||
           (type === "shop" && (areaState.pending || areaState.error)) ||
           (type === "shop" &&
             !id &&
@@ -669,9 +640,7 @@ export function MasterForm({
         className="button full"
       >
         {busy
-          ? approving
-            ? "承認しています…"
-            : "保存しています…"
+          ? "保存しています…"
           : type === "shop" && areaState.pending
             ? "地域情報を確認中…"
             : type === "shop" && areaState.error

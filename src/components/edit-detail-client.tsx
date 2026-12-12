@@ -341,9 +341,7 @@ export function EditDetailClient({
                 ? "既存銘柄に統合"
                 : detailDialog === "review"
                   ? "申請情報"
-                  : pending && state?.admin && publicRecord?.is_active !== false
-                    ? "申請内容を確認して承認"
-                    : editLabel}
+                  : editLabel}
             </h2>
             <button
               className="shop-copy-close"
@@ -378,7 +376,6 @@ export function EditDetailClient({
           ) : canReviewBrand && id ? (
             <BrandReviewPanel
               brandId={id}
-              pending={pending}
               onReviewed={refreshDetail}
               onSavingChange={setSaving}
               showMerge={detailDialog === "merge"}

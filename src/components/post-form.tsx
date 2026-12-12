@@ -8,7 +8,11 @@ import {
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Copy, FilePenLine, MessageCircle, Plus, X } from "lucide-react";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
-import { loadBrandCatalog } from "@/lib/brand-catalog";
+import {
+  loadBrandCatalog,
+  loadSameNameBrandShopCounts,
+  prioritizeSameNameBrands,
+} from "@/lib/brand-catalog";
 import { prioritizeBrewerySearchResults } from "@/lib/brewery-search";
 import {
   brandPrefecture,
@@ -75,6 +79,9 @@ export function PostForm({
   const { showToast } = useToast();
   const [query, setQuery] = useState("");
   const [catalog, setCatalog] = useState<Brand[]>([]);
+  const [sameNameShopCounts, setSameNameShopCounts] = useState<
+    Record<string, number>
+  >({});
   const [selectedPrefectures, setSelectedPrefectures] = useState<Set<string>>(
     new Set(),
   );
@@ -121,6 +128,19 @@ export function PostForm({
     })();
     return () => abort.abort();
   }, [showToast]);
+
+  useEffect(() => {
+    if (!catalog.length) return;
+    const abort = new AbortController();
+    void loadSameNameBrandShopCounts(catalog, abort.signal)
+      .then((counts) => {
+        if (!abort.signal.aborted) setSameNameShopCounts(counts);
+      })
+      .catch(() => {
+        // The catalog remains usable in its regular order if counts are unavailable.
+      });
+    return () => abort.abort();
+  }, [catalog]);
 
   useModalDialog(requestDialogRef, {
     open: requestOpen,
@@ -190,12 +210,16 @@ export function PostForm({
         return aOrder - bOrder;
       });
     }
-    return sortBrands(filtered, sort, query);
+    const ordered = sortBrands(filtered, sort, query);
+    return isBrowsingCatalog
+      ? prioritizeSameNameBrands(ordered, sameNameShopCounts)
+      : ordered;
   }, [
     catalog,
     isBrowsingCatalog,
     query,
     relationStatuses,
+    sameNameShopCounts,
     selectedPrefectures,
     shopRelations,
     sort,

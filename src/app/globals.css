@@ -480,6 +480,9 @@ nav {
 .mobile-map-footer {
   display: none;
 }
+.map-search-controls {
+  display: contents;
+}
 .search-area {
   position: absolute;
   z-index: 1000;
@@ -492,6 +495,7 @@ nav {
 .search-area
   :is(
     .searchbox,
+    .map-search-close,
     .explore-picker-buttons button,
     .active-search-filter button,
     .search-results
@@ -1577,9 +1581,6 @@ nav {
 .map-top > * {
   pointer-events: auto;
 }
-.map-top .active-search-filter {
-  display: none;
-}
 .icon-button {
   background: white;
   border: 1px solid var(--line);
@@ -1590,40 +1591,48 @@ nav {
   place-items: center;
   box-shadow: 0 2px 10px #25252212;
 }
-.map-top .map-search-toggle {
+.map-top .map-search-toggle,
+.search-row .map-search-close {
   display: none;
   color: var(--primary);
 }
 @media (max-width: 800px) {
+  .map-search-controls {
+    position: absolute;
+    z-index: 500;
+    inset: 10px 10px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+  }
   .map-top {
-    left: 10px;
+    position: static;
+    order: -1;
     gap: 4px;
     flex-wrap: wrap;
   }
-  .map-top .active-search-filter {
-    display: flex;
+  .search-area .active-search-filter {
     flex-wrap: nowrap;
     justify-content: flex-end;
-    flex: 0 0 100%;
-    pointer-events: none;
     padding-top: 2px;
   }
-  .map-top .active-search-filter button {
+  .search-area .active-search-filter button {
     min-width: 0;
-    pointer-events: auto;
   }
-  .map-top .filter-chip-label {
+  .search-area .filter-chip-label {
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-  .search-area .active-search-filter {
-    display: none;
   }
   .map-top .icon-button {
     flex: 0 0 44px;
   }
-  .map-top .map-search-toggle {
+  .map-top .map-search-toggle[aria-expanded="false"],
+  .search-row .map-search-close {
     display: grid;
+  }
+  .search-row .map-search-close {
+    flex: none;
   }
 }
 .area-search-feedback {
@@ -4901,13 +4910,13 @@ body:has(.shop-brand-filter-dialog[open]) {
     display: contents;
   }
   .search-area {
-    display: none;
-    top: 60px;
-    right: 10px;
+    position: relative;
+    inset: auto;
     width: auto;
   }
-  .search-area.mobile-search-open {
-    display: block;
+  .search-area:not(.mobile-search-open, :has(.active-search-filter)),
+  .search-area:not(.mobile-search-open) :is(.search-row, .search-results) {
+    display: none;
   }
   .shop-sheet {
     --shop-sheet-drag-offset: 0px;
@@ -5081,12 +5090,13 @@ body:has(.shop-brand-filter-dialog[open]) {
     border: 0;
   }
   .area-search-feedback {
-    top: 60px;
-    bottom: auto;
+    position: static;
+    align-self: center;
+    transform: none;
     transition: opacity 160ms ease;
   }
-  .map-panel:has(.mobile-search-open) .area-search-feedback {
-    top: 122px;
+  .area-search-feedback button {
+    pointer-events: auto;
   }
   .mobile-sheet-full .area-search-feedback {
     opacity: 0;

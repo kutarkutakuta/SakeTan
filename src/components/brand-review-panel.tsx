@@ -7,13 +7,11 @@ import type { BrandReviewItem } from "@/lib/types";
 
 export function BrandReviewPanel({
   brandId,
-  pending,
   onReviewed,
   onSavingChange,
   showMerge,
 }: {
   brandId: string;
-  pending: boolean;
   onReviewed: () => void;
   onSavingChange: (saving: boolean) => void;
   showMerge: boolean;
@@ -49,6 +47,19 @@ export function BrandReviewPanel({
         <p role="status">申請情報を読み込んでいます…</p>
       ) : (
         <>
+          {!showMerge && brand.registration_status === "pending" && (
+            <p>
+              <strong>{brand.name}</strong>
+              <br />
+              {brand.breweries?.name ? (
+                <>酒蔵：{brand.breweries.name}</>
+              ) : (
+                <>
+                  申請時の酒蔵名：{brand.requested_brewery_name || "記載なし"}
+                </>
+              )}
+            </p>
+          )}
           {brand.registration_status === "pending" && (
             <p>
               <strong>申請理由：</strong>
@@ -60,7 +71,6 @@ export function BrandReviewPanel({
             onReviewed={onReviewed}
             onSavingChange={onSavingChange}
             showMerge={showMerge}
-            showReject={pending && !showMerge}
           />
         </>
       )}

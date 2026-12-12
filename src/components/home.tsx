@@ -193,6 +193,7 @@ export function Home({
   const selectedRef = useRef(selected);
   const shopListRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchToggleRef = useRef<HTMLButtonElement>(null);
   const shopSheetRef = useRef<HTMLElement>(null);
   const sheetDragStart = useRef<number | null>(null);
   const sheetDragMoved = useRef(false);
@@ -926,135 +927,145 @@ export function Home({
             preserveZoom={preserveMapZoom}
             mobileSelectionOffsetY={56}
           />
-          <div
-            id="mobile-search-area"
-            className={`search-area${mobileSearchOpen ? " mobile-search-open" : ""}`}
-            onBlur={closeMobileSearchOnFocusOut}
-          >
-            <div className="search-row">
-              <label className="searchbox">
-                <Search size={21} />
-                <input
-                  ref={searchInputRef}
-                  value={query}
-                  onChange={(e) => {
-                    setHideSearchResults(false);
-                    setQuery(e.target.value);
-                  }}
-                  placeholder="銘柄名・酒蔵名・酒屋名で検索"
-                  aria-label="銘柄名・酒蔵名・酒屋名で検索"
-                />
-                {query && (
-                  <button
-                    onClick={() => {
+          <div className="map-search-controls">
+            <div
+              id="mobile-search-area"
+              className={`search-area${mobileSearchOpen ? " mobile-search-open" : ""}`}
+              onBlur={closeMobileSearchOnFocusOut}
+            >
+              <div className="search-row">
+                <label className="searchbox">
+                  <Search size={21} />
+                  <input
+                    ref={searchInputRef}
+                    value={query}
+                    onChange={(e) => {
                       setHideSearchResults(false);
-                      setQuery("");
+                      setQuery(e.target.value);
                     }}
-                    aria-label="検索をクリア"
-                  >
-                    <X size={18} />
-                  </button>
-                )}
-              </label>
-              <ExplorePickerButtons
-                className="explore-picker-desktop"
-                onOpen={setPicker}
-              />
+                    placeholder="銘柄名・酒蔵名・酒屋名で検索"
+                    aria-label="銘柄名・酒蔵名・酒屋名で検索"
+                  />
+                  {query && (
+                    <button
+                      onClick={() => {
+                        setHideSearchResults(false);
+                        setQuery("");
+                      }}
+                      aria-label="検索をクリア"
+                    >
+                      <X size={18} />
+                    </button>
+                  )}
+                </label>
+                <button
+                  type="button"
+                  className="icon-button map-search-close"
+                  aria-label="検索を閉じる"
+                  onClick={() => {
+                    setMobileSearchOpen(false);
+                    window.requestAnimationFrame(() =>
+                      searchToggleRef.current?.focus(),
+                    );
+                  }}
+                >
+                  <ChevronUp size={21} aria-hidden="true" />
+                </button>
+                <ExplorePickerButtons
+                  className="explore-picker-desktop"
+                  onOpen={setPicker}
+                />
+              </div>
+              {activeFilters}
+              {query.trim() && !hideSearchResults && (
+                <ExploreSearchResults
+                  results={results}
+                  distanceFrom={
+                    searchOrigin
+                      ? userLocation
+                        ? "現在地"
+                        : "地図の中心"
+                      : undefined
+                  }
+                  loadingMore={loadingMoreSearchShops}
+                  brandTotals={shopBrandTotals}
+                  commentSummaries={listCommentSummaries}
+                  openCommentId={openComment}
+                  onChooseBrand={chooseBrand}
+                  onChooseShop={chooseShop}
+                  onToggleComment={toggleShopComment}
+                  shopHref={shopPagePath}
+                  onShopNavigate={prepareShopNavigation}
+                  onLoadMore={loadMoreSearchShops}
+                />
+              )}
             </div>
-            {activeFilters}
-            {query.trim() && !hideSearchResults && (
-              <ExploreSearchResults
-                results={results}
-                distanceFrom={
-                  searchOrigin
-                    ? userLocation
-                      ? "現在地"
-                      : "地図の中心"
-                    : undefined
-                }
-                loadingMore={loadingMoreSearchShops}
-                brandTotals={shopBrandTotals}
-                commentSummaries={listCommentSummaries}
-                openCommentId={openComment}
-                onChooseBrand={chooseBrand}
-                onChooseShop={chooseShop}
-                onToggleComment={toggleShopComment}
-                shopHref={shopPagePath}
-                onShopNavigate={prepareShopNavigation}
-                onLoadMore={loadMoreSearchShops}
-              />
-            )}
-          </div>
-          <div className="map-top">
-            <button
-              type="button"
-              className="icon-button map-search-toggle"
-              aria-controls="mobile-search-area"
-              aria-expanded={mobileSearchOpen}
-              aria-label={mobileSearchOpen ? "検索を閉じる" : "検索を開く"}
-              onClick={() => {
-                setMobileSearchOpen(!mobileSearchOpen);
-                if (!mobileSearchOpen)
+            <div className="map-top">
+              <button
+                ref={searchToggleRef}
+                type="button"
+                className="icon-button map-search-toggle"
+                aria-controls="mobile-search-area"
+                aria-expanded={mobileSearchOpen}
+                aria-label="検索を開く"
+                onClick={() => {
+                  setMobileSearchOpen(true);
                   window.requestAnimationFrame(() =>
                     searchInputRef.current?.focus(),
                   );
-              }}
-            >
-              {mobileSearchOpen ? (
-                <X size={21} aria-hidden="true" />
-              ) : (
+                }}
+              >
                 <Search size={21} aria-hidden="true" />
-              )}
-            </button>
-            <ExplorePickerButtons
-              className="explore-picker-mobile"
-              onOpen={setPicker}
-            />
-            <button
-              className="icon-button"
-              aria-label="現在地に移動"
-              onClick={() =>
-                navigator.geolocation?.getCurrentPosition(
-                  (p) => {
-                    const location: [number, number] = [
-                      p.coords.latitude,
-                      p.coords.longitude,
-                    ];
-                    setPreserveMapZoom(false);
-                    setTargetZoom(undefined);
-                    setUserLocation(location);
-                    setCenter(location);
-                  },
-                  () =>
-                    setError(
-                      "現在地を取得できませんでした。地図からエリアを選んでください。",
-                    ),
-                )
-              }
-            >
-              <LocateFixed size={22} />
-            </button>
-            {activeFilters}
-          </div>
-          {(resolvingInitialArea || busy || areaSearchFailed) && (
-            <div className="area-search-feedback">
-              {resolvingInitialArea || busy ? (
-                <span className="area-search-status" role="status">
-                  {resolvingInitialArea
-                    ? "現在地を確認しています…"
-                    : "検索しています…"}
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  className="button ghost"
-                  onClick={() => void loadShops(brand, bounds, true)}
-                >
-                  検索を再試行
-                </button>
-              )}
+              </button>
+              <ExplorePickerButtons
+                className="explore-picker-mobile"
+                onOpen={setPicker}
+              />
+              <button
+                className="icon-button"
+                aria-label="現在地に移動"
+                onClick={() =>
+                  navigator.geolocation?.getCurrentPosition(
+                    (p) => {
+                      const location: [number, number] = [
+                        p.coords.latitude,
+                        p.coords.longitude,
+                      ];
+                      setPreserveMapZoom(false);
+                      setTargetZoom(undefined);
+                      setUserLocation(location);
+                      setCenter(location);
+                    },
+                    () =>
+                      setError(
+                        "現在地を取得できませんでした。地図からエリアを選んでください。",
+                      ),
+                  )
+                }
+              >
+                <LocateFixed size={22} />
+              </button>
             </div>
-          )}
+            {(resolvingInitialArea || busy || areaSearchFailed) && (
+              <div className="area-search-feedback">
+                {resolvingInitialArea || busy ? (
+                  <span className="area-search-status" role="status">
+                    {resolvingInitialArea
+                      ? "現在地を確認しています…"
+                      : "検索しています…"}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="button ghost"
+                    onClick={() => void loadShops(brand, bounds, true)}
+                  >
+                    検索を再試行
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </section>
       </div>
       <ExplorePicker
