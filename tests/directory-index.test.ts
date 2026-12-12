@@ -135,7 +135,7 @@ test("brand ranking is the default and stays in order when a text search is appl
   );
   for (const type of ["brewery", "shop"] as const) {
     const otherFilters = directoryFilters(new URLSearchParams(), type);
-    assert.equal(otherFilters.sort, "brand");
+    assert.equal(otherFilters.sort, type === "shop" ? "brand-count" : "brand");
     assert.equal(directorySearchParams(otherFilters, type).has("sort"), false);
   }
 });
@@ -409,5 +409,70 @@ test("registration date ties are stable and missing dates appear last", () => {
       (item) => item.id,
     ),
     ids,
+  );
+});
+
+test("shop brand totals sort the full filtered result before pagination", () => {
+  const shops: Shop[] = Array.from({ length: 35 }, (_, index) => ({
+    id: String(index),
+    name: `酒屋${index}`,
+    name_kana: `さけや${String(index).padStart(2, "0")}`,
+    prefecture: index === 34 ? "大阪府" : "東京都",
+    city: "新宿区",
+    latitude: null,
+    longitude: null,
+    is_active: true,
+  }));
+  const filters = directoryFilters(
+    new URLSearchParams("region_prefecture=東京都"),
+    "shop",
+  );
+  const counts = { "0": 2, "1": 2, "33": 27, "34": 50 };
+  const first = directoryPage("shop", shops, filters, undefined, counts);
+  assert.equal(first.count, 34);
+  assert.equal(first.items.length, 30);
+  assert.deepEqual(
+    first.items.slice(0, 3).map(({ id }) => id),
+    ["33", "0", "1"],
+  );
+  assert.equal(filters.sort, "brand-count");
+  assert.equal(directorySearchParams(filters, "shop").has("sort"), false);
+  const byName = directoryFilters(new URLSearchParams("sort=brand"), "shop");
+  assert.equal(directorySearchParams(byName, "shop").get("sort"), "brand");
+  assert.equal(
+    directoryFilters(new URLSearchParams("sort=brand-count"), "brewery").sort,
+    "brand",
+  );
+});
+
+test("shop region sorting follows geographic prefectures and groups municipalities", () => {
+  const shops: Shop[] = [
+    ["kyoto", "京都府", "京都市"],
+    ["tokyo-b", "東京都", "B市"],
+    ["unknown", null, null],
+    ["hokkaido", "北海道", "札幌市"],
+    ["tokyo-a", "東京都", "A市"],
+    ["tokyo-undetermined", "東京都", null],
+  ].map(([id, prefecture, city]) => ({
+    id: id!,
+    name: "試験酒屋",
+    name_kana: "しけんさかや",
+    prefecture,
+    city,
+    latitude: null,
+    longitude: null,
+    is_active: true,
+  }));
+  const filters = directoryFilters(new URLSearchParams("sort=region"), "shop");
+  assert.deepEqual(
+    directoryPage("shop", shops, filters).items.map(({ id }) => id),
+    [
+      "hokkaido",
+      "tokyo-a",
+      "tokyo-b",
+      "tokyo-undetermined",
+      "kyoto",
+      "unknown",
+    ],
   );
 });

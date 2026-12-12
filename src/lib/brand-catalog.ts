@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/browser";
 import { loadBrandShopCounts } from "./brand-shops";
 import { loadDirectoryCatalog } from "./directory-catalog";
+import { normalizeKanaSearchText } from "./search-text";
 import type { Brand } from "./types";
 
 export async function loadBrandCatalog(signal: AbortSignal) {
@@ -12,24 +13,46 @@ export async function loadBrandCatalog(signal: AbortSignal) {
   );
 }
 
-function sameNameGroups(brands: Brand[]) {
+function brandName(brand: Brand) {
+  return brand.name.normalize("NFKC").trim();
+}
+
+function kana(value: string) {
+  const normalized = value.normalize("NFKC").replace(/\s/gu, "");
+  if (!/^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u.test(normalized))
+    return "";
+  return normalizeKanaSearchText(
+    normalized.replace(/[ァ-ヶ]/gu, (letter) =>
+      String.fromCharCode(letter.charCodeAt(0) - 0x60),
+    ),
+  );
+}
+
+function brandKana(brand: Brand) {
+  return kana(brand.name_kana || brand.name);
+}
+
+function duplicateGroups(brands: Brand[], key: (brand: Brand) => string) {
   const groups = new Map<string, number[]>();
   for (const [index, brand] of brands.entries()) {
-    const name = brand.name.normalize("NFKC").trim();
-    const group = groups.get(name) ?? [];
+    const value = key(brand);
+    if (!value) continue;
+    const group = groups.get(value) ?? [];
     group.push(index);
-    groups.set(name, group);
+    groups.set(value, group);
   }
   return [...groups.values()].filter((group) => group.length > 1);
 }
 
-export async function loadSameNameBrandShopCounts(
+export async function loadDuplicateBrandShopCounts(
   brands: Brand[],
   signal: AbortSignal,
 ) {
-  const ids = sameNameGroups(brands).flatMap((group) =>
-    group.map((index) => brands[index].id),
-  );
+  const indices = new Set([
+    ...duplicateGroups(brands, brandName).flat(),
+    ...duplicateGroups(brands, brandKana).flat(),
+  ]);
+  const ids = [...indices].map((index) => brands[index].id);
   if (!ids.length) return {};
   const db = await supabase();
   if (!db) return {};
@@ -42,21 +65,33 @@ export async function loadSameNameBrandShopCounts(
   return counts;
 }
 
-export function prioritizeSameNameBrands(
+export function prioritizeDuplicateBrands(
   brands: Brand[],
   counts: Readonly<Record<string, number>>,
+  query: string,
 ) {
   if (!Object.keys(counts).length) return brands;
   const ordered = [...brands];
-  for (const group of sameNameGroups(brands)) {
-    if (!group.every((index) => Object.hasOwn(counts, brands[index].id)))
-      continue;
-    const ranked = group
-      .map((index) => brands[index])
-      .sort((a, b) => counts[b.id] - counts[a.id]);
-    // Keep the positions of all other names in the existing search order.
-    group.forEach((index, rank) => {
-      ordered[index] = ranked[rank];
+
+  function prioritize(key: (brand: Brand) => string) {
+    for (const group of duplicateGroups(ordered, key)) {
+      const candidates = group.map((index) => ordered[index]);
+      if (!candidates.every((brand) => Object.hasOwn(counts, brand.id)))
+        continue;
+      candidates.sort((a, b) => counts[b.id] - counts[a.id]);
+      // Keep the original search positions of unrelated results.
+      group.forEach((index, rank) => {
+        ordered[index] = candidates[rank];
+      });
+    }
+  }
+
+  prioritize(brandName);
+  const kanaQuery = kana(query);
+  if (kanaQuery) {
+    prioritize((brand) => {
+      const reading = brandKana(brand);
+      return reading.includes(kanaQuery) ? reading : "";
     });
   }
   return ordered;

@@ -23,15 +23,16 @@ import {
   type ExplorePickerMode,
 } from "./home/explore-picker";
 import {
+  directoryDefaultSort,
   directoryFilters,
   directoryLabels,
   directoryPage,
   directoryPaths,
   directorySearchParams,
   type DirectoryFilters,
+  type DirectorySort,
 } from "@/lib/directory-index";
 import { mapReturnPath } from "@/lib/map-view";
-import type { BrandCatalogSort } from "@/lib/brand-index";
 import type { Brand, EntityType } from "@/lib/types";
 
 const registrationOptions = [
@@ -60,36 +61,52 @@ export function EntityDirectory({ type }: { type: EntityType }) {
   const brandSuggestions = useDirectoryBrandSuggestions(
     type === "shop" ? filters.query : undefined,
   );
-  const directoryLoading = loading || brandFilter.loading;
-  const directoryError = error || brandFilter.error;
+  const sortByBrandCount = filters.sort === "brand-count";
+  const shopTotals = useDirectoryRelatedData(
+    "shop",
+    sortByBrandCount && !loading && !error ? items.map((item) => item.id) : [],
+  );
+  const directoryLoading = loading || brandFilter.loading || shopTotals.loading;
+  const directoryError = error || brandFilter.error || shopTotals.error;
   const label = directoryLabels[type];
   const pathname = directoryPaths[type];
 
   const result = useMemo(
-    () => directoryPage(type, items, filters, brandFilter.shopIds),
-    [type, items, filters, brandFilter.shopIds],
+    () =>
+      directoryPage(
+        type,
+        items,
+        filters,
+        brandFilter.shopIds,
+        shopTotals.counts,
+      ),
+    [type, items, filters, brandFilter.shopIds, shopTotals.counts],
   );
-  const relatedData = useDirectoryRelatedData(
+  const pageRelatedData = useDirectoryRelatedData(
     type,
-    !directoryLoading && !directoryError
+    !sortByBrandCount && !directoryLoading && !directoryError
       ? result.items.map((item) => item.id)
       : [],
   );
+  const relatedData = sortByBrandCount ? shopTotals : pageRelatedData;
 
   const returnParams = directorySearchParams(
     { ...filters, page: result.page },
     type,
   );
   const returnTo = pathname + (returnParams.size ? `?${returnParams}` : "");
-  const sortOptions: Array<[BrandCatalogSort, string]> = [
+  const sortOptions: Array<[DirectorySort, string]> = [
     ...(type === "brand"
-      ? [["ranking", "ランキング順"] as [BrandCatalogSort, string]]
+      ? [["ranking", "ランキング順"] as [DirectorySort, string]]
+      : []),
+    ...(type === "shop"
+      ? [["brand-count", "取扱銘柄数順"] as [DirectorySort, string]]
       : []),
     ["brand", `${label}順`],
     ...(type === "brand"
-      ? [["brewery", "蔵元順"] as [BrandCatalogSort, string]]
+      ? [["brewery", "蔵元順"] as [DirectorySort, string]]
       : []),
-    ["region", "県順"],
+    ["region", type === "shop" ? "地域順" : "県順"],
     ["recent", "登録順"],
   ];
 
@@ -188,7 +205,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
         selectedPrefectures={filters.prefectures}
         onPrefecturesChange={(prefectures) => updateFilters({ prefectures })}
         sort={filters.sort}
-        defaultSort={type === "brand" ? "ranking" : "brand"}
+        defaultSort={directoryDefaultSort[type]}
         onSortChange={(sort) => updateFilters({ sort })}
         sortOptions={sortOptions}
         additionalFilters={
@@ -292,7 +309,13 @@ export function EntityDirectory({ type }: { type: EntityType }) {
           <button
             className="button small ghost"
             type="button"
-            onClick={error ? retry : brandFilter.retry}
+            onClick={
+              error
+                ? retry
+                : brandFilter.error
+                  ? brandFilter.retry
+                  : shopTotals.retry
+            }
           >
             再読み込み
           </button>

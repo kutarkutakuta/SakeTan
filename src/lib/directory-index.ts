@@ -16,11 +16,19 @@ export type DirectoryItemByType = {
   shop: Shop;
 };
 export type DirectoryItem = DirectoryItemByType[EntityType];
+export type DirectorySort = BrandCatalogSort | "brand-count";
+
+export const directoryDefaultSort = {
+  brand: "ranking",
+  brewery: "brand",
+  shop: "brand-count",
+} as const;
+
 export type DirectoryFilters = {
   query: string;
   status: "all" | "pending" | "approved";
   prefectures: Set<string>;
-  sort: BrandCatalogSort;
+  sort: DirectorySort;
   page: number;
   brandId?: string;
   region?: MapRegion;
@@ -74,11 +82,10 @@ export function directoryFilters(
       sort === "brewery" ||
       sort === "region" ||
       sort === "recent" ||
+      (sort === "brand-count" && type === "shop") ||
       (sort === "ranking" && type === "brand")
         ? sort
-        : type === "brand"
-          ? "ranking"
-          : "brand",
+        : directoryDefaultSort[type],
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
   };
 }
@@ -92,7 +99,7 @@ export function directorySearchParams(
   if (filters.status !== "all") params.set("status", filters.status);
   if (filters.prefectures.size)
     params.set("prefectures", [...filters.prefectures].join(","));
-  if (filters.sort !== (type === "brand" ? "ranking" : "brand"))
+  if (filters.sort !== directoryDefaultSort[type])
     params.set("sort", filters.sort);
   if (type === "shop") {
     if (filters.brandId) params.set("brand_id", filters.brandId);
@@ -110,6 +117,9 @@ const collator = new Intl.Collator("ja", {
   sensitivity: "base",
   numeric: true,
 });
+const prefectureOrder = new Map<string, number>(
+  prefectures.map((prefecture, index) => [prefecture, index]),
+);
 const normalize = (value: string) =>
   normalizeKanaSearchText(value.normalize("NFKC").trim().toLocaleLowerCase());
 
@@ -142,6 +152,7 @@ export function directoryPage(
   items: DirectoryItem[],
   filters: DirectoryFilters,
   carryingShopIds?: ReadonlySet<string>,
+  shopBrandCounts?: Readonly<Record<string, number>>,
 ) {
   const query = normalize(filters.query);
   const matching = items.filter((item) => {
@@ -174,8 +185,9 @@ export function directoryPage(
     }
     return matchesDirectoryName(item, query);
   });
+  const sort = filters.sort;
   const sorted =
-    filters.sort === "recent"
+    sort === "recent"
       ? [...matching].sort(
           (a, b) =>
             registrationTime(type, b) - registrationTime(type, a) ||
@@ -185,15 +197,32 @@ export function directoryPage(
             ) ||
             a.id.localeCompare(b.id),
         )
-      : type === "brand"
-        ? sortBrands(matching as Brand[], filters.sort, filters.query)
+      : type === "brand" && sort !== "brand-count"
+        ? sortBrands(matching as Brand[], sort, filters.query)
         : [...matching].sort((a, b) => {
-            if (filters.sort === "region") {
-              const region = collator.compare(
-                directoryPrefecture(type, a) ?? "",
-                directoryPrefecture(type, b) ?? "",
-              );
-              if (region) return region;
+            if (sort === "brand-count") {
+              const count =
+                (shopBrandCounts?.[b.id] ?? 0) - (shopBrandCounts?.[a.id] ?? 0);
+              if (count) return count;
+            }
+            if (sort === "region") {
+              const aPrefecture = directoryPrefecture(type, a) ?? "";
+              const bPrefecture = directoryPrefecture(type, b) ?? "";
+              if (type === "shop") {
+                const prefecture =
+                  (prefectureOrder.get(aPrefecture) ?? prefectures.length) -
+                  (prefectureOrder.get(bPrefecture) ?? prefectures.length);
+                if (prefecture) return prefecture;
+                const aCity = (a as Shop).city?.trim() ?? "";
+                const bCity = (b as Shop).city?.trim() ?? "";
+                const city =
+                  Number(!aCity) - Number(!bCity) ||
+                  collator.compare(aCity, bCity);
+                if (city) return city;
+              } else {
+                const region = collator.compare(aPrefecture, bPrefecture);
+                if (region) return region;
+              }
             }
             return (
               collator.compare(

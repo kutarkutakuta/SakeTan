@@ -5,11 +5,12 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import { CircleCheck, TriangleAlert, X } from "lucide-react";
+import { Check, TriangleAlert, X } from "lucide-react";
 
 type ToastTone = "success" | "error";
 
@@ -44,18 +45,20 @@ function ToastItem({
       role={toast.tone === "error" ? "alert" : "status"}
       aria-atomic="true"
     >
-      {toast.tone === "error" ? (
-        <TriangleAlert size={22} aria-hidden="true" />
-      ) : (
-        <CircleCheck size={22} aria-hidden="true" />
-      )}
+      <span className="toast-icon" aria-hidden="true">
+        {toast.tone === "error" ? (
+          <TriangleAlert size={17} />
+        ) : (
+          <Check size={17} />
+        )}
+      </span>
       <p>{toast.message}</p>
       <button
         type="button"
         aria-label="通知を閉じる"
         onClick={() => dismiss(toast.id)}
       >
-        <X size={19} />
+        <X size={16} aria-hidden="true" />
       </button>
     </div>
   );
@@ -64,6 +67,57 @@ function ToastItem({
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(0);
+  const regionRef = useRef<HTMLDivElement>(null);
+  const hasToasts = toasts.length > 0;
+
+  useLayoutEffect(() => {
+    const region = regionRef.current;
+    if (!region || !hasToasts) return;
+
+    const viewport = window.visualViewport;
+    let frame = 0;
+
+    function updatePosition() {
+      if (!region) return;
+      const visibleTop = viewport?.offsetTop ?? 0;
+      const visibleBottom = Math.min(
+        window.innerHeight,
+        visibleTop + (viewport?.height ?? window.innerHeight),
+      );
+      let bottom = visibleBottom;
+      for (const actions of document.querySelectorAll(
+        ".post-page-actions, .sticky-post",
+      )) {
+        const rect = actions.getBoundingClientRect();
+        if (rect.height > 0 && rect.top < bottom && rect.bottom > visibleTop)
+          bottom = rect.top;
+      }
+      region.style.setProperty(
+        "--toast-bottom-offset",
+        `${Math.max(0, Math.ceil(window.innerHeight - bottom))}px`,
+      );
+    }
+
+    function scheduleUpdate() {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(updatePosition);
+    }
+
+    updatePosition();
+    window.addEventListener("resize", scheduleUpdate);
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    viewport?.addEventListener("resize", scheduleUpdate);
+    viewport?.addEventListener("scroll", scheduleUpdate);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", scheduleUpdate);
+      window.removeEventListener("scroll", scheduleUpdate);
+      viewport?.removeEventListener("resize", scheduleUpdate);
+      viewport?.removeEventListener("scroll", scheduleUpdate);
+      region.style.removeProperty("--toast-bottom-offset");
+    };
+  }, [hasToasts]);
 
   const dismiss = useCallback((id: number) => {
     setToasts((current) => current.filter((toast) => toast.id !== id));
@@ -86,7 +140,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="toast-region">
+      <div className="toast-region" ref={regionRef}>
         {toasts.map((toast) => (
           <ToastItem key={toast.id} toast={toast} dismiss={dismiss} />
         ))}

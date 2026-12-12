@@ -170,11 +170,19 @@ export function useDirectoryRelatedData(type: EntityType, ids: string[]) {
       let counts: Record<string, number> = {};
       let brands: Record<string, BreweryBrand[]> = {};
       if (type === "shop") {
-        counts = await fetchJson<Record<string, number>>(
-          `/api/shops/brand-totals?ids=${encodeURIComponent(relatedIds)}`,
-          { signal: controller.signal },
-          relatedErrors[type],
-        );
+        const shopIds = relatedIds.split(",");
+        const batchSize = 500;
+        for (let offset = 0; offset < shopIds.length; offset += batchSize) {
+          const batch = shopIds.slice(offset, offset + batchSize).join(",");
+          Object.assign(
+            counts,
+            await fetchJson<Record<string, number>>(
+              `/api/shops/brand-totals?ids=${encodeURIComponent(batch)}`,
+              { signal: controller.signal },
+              relatedErrors[type],
+            ),
+          );
+        }
       } else {
         const db = await supabase();
         if (!db) throw new Error("接続先が設定されていません");
@@ -205,6 +213,10 @@ export function useDirectoryRelatedData(type: EntityType, ids: string[]) {
   }, [relatedIds, key, type, revision]);
   return {
     ...(data.key === key ? data : emptyRelatedData),
-    retry: () => setRevision((value) => value + 1),
+    loading: Boolean(key && data.key !== key),
+    retry: () => {
+      setData({ ...emptyRelatedData, key: "" });
+      setRevision((value) => value + 1);
+    },
   };
 }

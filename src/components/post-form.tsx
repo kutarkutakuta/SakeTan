@@ -10,8 +10,8 @@ import { Copy, FilePenLine, MessageCircle, Plus, X } from "lucide-react";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
 import {
   loadBrandCatalog,
-  loadSameNameBrandShopCounts,
-  prioritizeSameNameBrands,
+  loadDuplicateBrandShopCounts,
+  prioritizeDuplicateBrands,
 } from "@/lib/brand-catalog";
 import { prioritizeBrewerySearchResults } from "@/lib/brewery-search";
 import {
@@ -78,8 +78,9 @@ export function PostForm({
 }) {
   const { showToast } = useToast();
   const [query, setQuery] = useState("");
+  const queryRevision = useRef(0);
   const [catalog, setCatalog] = useState<Brand[]>([]);
-  const [sameNameShopCounts, setSameNameShopCounts] = useState<
+  const [duplicateShopCounts, setDuplicateShopCounts] = useState<
     Record<string, number>
   >({});
   const [selectedPrefectures, setSelectedPrefectures] = useState<Set<string>>(
@@ -132,9 +133,9 @@ export function PostForm({
   useEffect(() => {
     if (!catalog.length) return;
     const abort = new AbortController();
-    void loadSameNameBrandShopCounts(catalog, abort.signal)
+    void loadDuplicateBrandShopCounts(catalog, abort.signal)
       .then((counts) => {
-        if (!abort.signal.aborted) setSameNameShopCounts(counts);
+        if (!abort.signal.aborted) setDuplicateShopCounts(counts);
       })
       .catch(() => {
         // The catalog remains usable in its regular order if counts are unavailable.
@@ -212,14 +213,14 @@ export function PostForm({
     }
     const ordered = sortBrands(filtered, sort, query);
     return isBrowsingCatalog
-      ? prioritizeSameNameBrands(ordered, sameNameShopCounts)
+      ? prioritizeDuplicateBrands(ordered, duplicateShopCounts, query)
       : ordered;
   }, [
     catalog,
     isBrowsingCatalog,
     query,
     relationStatuses,
-    sameNameShopCounts,
+    duplicateShopCounts,
     selectedPrefectures,
     shopRelations,
     sort,
@@ -264,7 +265,12 @@ export function PostForm({
     setCopyDirection(direction);
   }
 
-  async function addBrand(brand: Brand) {
+  function changeQuery(value: string) {
+    queryRevision.current += 1;
+    setQuery(value);
+  }
+
+  async function addBrand(brand: Brand, onAdded?: () => void) {
     if (pendingAdds.current.has(brand.id)) return;
     pendingAdds.current.add(brand.id);
     setWorking((current) => new Set(current).add(brand.id));
@@ -278,6 +284,7 @@ export function PostForm({
       });
       onRelationStatusChange(brand.id, "available");
       showToast(`${brand.name}を「取扱あり」にしました`);
+      onAdded?.();
     } catch (reason) {
       showToast(
         reason instanceof Error ? reason.message : "追加できませんでした",
@@ -324,7 +331,7 @@ export function PostForm({
   }
 
   function openBrandRequest() {
-    setRequestBrandName(query.trim().slice(0, 150));
+    setRequestBrandName("");
     setRequestBrandKana("");
     setRequestBreweryId(null);
     setRequestBreweryName("");
@@ -457,21 +464,37 @@ export function PostForm({
       </PostPageHeader>
       <BrandListFilters
         query={query}
-        onQueryChange={setQuery}
+        onQueryChange={changeQuery}
+        searchInputProps={{
+          onCompositionStart: () => {
+            queryRevision.current += 1;
+          },
+        }}
         onSearchKeyDown={(event) => {
           if (
-            event.key !== "Enter" ||
             event.repeat ||
             event.nativeEvent.isComposing ||
-            event.nativeEvent.keyCode === 229 ||
-            !firstAddableBrand
+            event.nativeEvent.keyCode === 229
           )
             return;
+          if (event.key === "Escape" && query) {
+            event.preventDefault();
+            changeQuery("");
+            return;
+          }
+          if (event.key !== "Enter" || !firstAddableBrand) return;
           event.preventDefault();
-          void addBrand(firstAddableBrand);
+          const submittedRevision = queryRevision.current;
+          void addBrand(firstAddableBrand, () => {
+            if (queryRevision.current === submittedRevision) changeQuery("");
+          });
         }}
         searchLabel="銘柄名・酒蔵名・かなで検索"
-        searchKeyShortcuts={firstAddableBrand ? "Enter" : undefined}
+        searchKeyShortcuts={
+          [query && "Escape", firstAddableBrand && "Enter"]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
         selectedPrefectures={selectedPrefectures}
         onPrefecturesChange={setSelectedPrefectures}
         sort={sort}
@@ -523,7 +546,7 @@ export function PostForm({
                         <button
                           type="button"
                           aria-label={`${resolvedBreweryName}の銘柄に絞り込む`}
-                          onClick={() => setQuery(resolvedBreweryName)}
+                          onClick={() => changeQuery(resolvedBreweryName)}
                         >
                           {resolvedBreweryName}
                         </button>

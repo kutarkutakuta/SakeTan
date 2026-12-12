@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
-import type { BrandCatalogSort } from "@/lib/brand-index";
 import {
   BrandPrefectureOptions,
   FilterChip,
@@ -18,7 +17,7 @@ import {
   type FilterChipProps,
 } from "./brand-filter-controls";
 
-export function BrandListFilters({
+export function BrandListFilters<Sort extends string>({
   query,
   onQueryChange,
   searchLabel,
@@ -47,10 +46,10 @@ export function BrandListFilters({
   >;
   selectedPrefectures: ReadonlySet<string>;
   onPrefecturesChange: (value: Set<string>) => void;
-  sort: BrandCatalogSort;
-  defaultSort: BrandCatalogSort;
-  onSortChange: (value: BrandCatalogSort) => void;
-  sortOptions: readonly (readonly [BrandCatalogSort, string])[];
+  sort: Sort;
+  defaultSort: Sort;
+  onSortChange: (value: Sort) => void;
+  sortOptions: readonly (readonly [Sort, string])[];
   additionalFilters?: {
     options?: ReactNode;
     chips: readonly FilterChipProps[];

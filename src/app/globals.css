@@ -2941,44 +2941,48 @@ body:has(.shop-brand-filter-dialog[open]) {
 .toast-region {
   position: fixed;
   z-index: 1400;
-  top: 82px;
   right: 20px;
+  bottom: 20px;
   display: grid;
-  width: min(440px, calc(100vw - 40px));
-  gap: 12px;
+  justify-items: end;
+  width: min(380px, calc(100vw - 40px));
+  gap: 8px;
   pointer-events: none;
 }
 .toast-notification {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 26px minmax(0, 1fr) 44px;
   align-items: center;
-  width: 100%;
-  min-height: 64px;
-  gap: 12px;
-  padding: 10px 10px 10px 16px;
+  width: fit-content;
+  max-width: 100%;
+  gap: 8px;
+  padding: 3px 3px 3px 12px;
   border: 1px solid var(--line);
-  border-left-width: 4px;
   border-radius: 12px;
-  background: white;
-  box-shadow: 0 12px 36px #2525222e;
+  background: #fffdfa;
+  box-shadow: 0 6px 20px #2525221c;
   pointer-events: auto;
   animation: toast-in 180ms ease-out;
 }
-.toast-notification.success {
-  border-left-color: #4f7f57;
-  color: #315b38;
+.toast-icon {
+  display: grid;
+  align-self: start;
+  place-items: center;
+  height: 26px;
+  margin-top: 9px;
+  border-radius: 50%;
+  background: #e7f1e9;
+  color: #356346;
 }
-.toast-notification.error {
-  border-left-color: #b84a3a;
-  color: #8c3328;
-}
-.toast-notification > svg {
-  flex: none;
+.toast-notification.error .toast-icon {
+  background: #fae9e5;
+  color: #a23e2f;
 }
 .toast-notification p {
   color: var(--text);
+  padding-block: 6px;
   font-size: 16px;
-  line-height: 1.6;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .toast-notification button {
@@ -2996,7 +3000,7 @@ body:has(.shop-brand-filter-dialog[open]) {
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(8px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3558,6 +3562,9 @@ body:has(.shop-brand-filter-dialog[open]) {
 }
 .form-stack .social-link-fields label > input {
   margin-top: 0;
+}
+.social-link-fields input:focus-visible {
+  outline-offset: -3px;
 }
 .prefecture-radio-field {
   min-width: 0;
@@ -4591,10 +4598,14 @@ body:has(.shop-brand-filter-dialog[open]) {
     gap: 2px;
   }
   .toast-region {
-    top: 76px;
-    right: 12px;
-    left: 12px;
-    width: auto;
+    right: 0;
+    bottom: calc(
+      12px + max(var(--toast-bottom-offset, 0px), env(safe-area-inset-bottom))
+    );
+    left: 0;
+    justify-items: center;
+    width: min(380px, calc(100vw - 24px));
+    margin-inline: auto;
   }
   .shop-copy-overlay[open] {
     place-items: end center;
