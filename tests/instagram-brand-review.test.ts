@@ -3,9 +3,10 @@ import test from "node:test";
 import {
   instagramUsername,
   matchInstagramBrands,
+  matchInstagramIntakes,
 } from "../src/lib/instagram-brand-review";
 import { loadRecentInstagramPosts } from "../src/lib/instagram-recent-posts";
-import type { Brand } from "../src/lib/types";
+import type { Brand, Brewery } from "../src/lib/types";
 
 const brand = (id: string, name: string, name_kana = ""): Brand => ({
   id,
@@ -24,6 +25,19 @@ test("uses the shop Instagram profile and rejects content and unrelated links", 
     instagramUsername("https://instagram.com.example.com/shop"),
     null,
   );
+});
+
+test("keeps the original caption spelling and highlights only the matched alias", () => {
+  const evidence = matchInstagramBrands(
+    [{ id: "1", caption: "㍿ 🥂 ＃ｼﾞｺﾝ 入荷です", timestamp: "2026-12-13" }],
+    [brand("jikon", "而今", "じこん")],
+    () => false,
+  );
+  assert.deepEqual(evidence[0]?.excerpt, {
+    before: "㍿ 🥂 ＃",
+    match: "ｼﾞｺﾝ",
+    after: " 入荷です",
+  });
 });
 
 test("matches name, kana and alternate spelling without suggesting available brands or shorter overlaps", () => {
@@ -58,10 +72,12 @@ test("matches name, kana and alternate spelling without suggesting available bra
 
 test("paginates recent posts, deduplicates and keeps only Instagram permalinks", async () => {
   const calls: string[] = [];
-  const posts = await loadRecentInstagramPosts(
+  const account = { accountId: "123", accessToken: "test-token" };
+  const signal = new AbortController().signal;
+  const firstPage = await loadRecentInstagramPosts(
     "sake",
-    { accountId: "123", accessToken: "test-token" },
-    new AbortController().signal,
+    account,
+    { signal },
     async (input, init) => {
       const url = new URL(input.toString());
       assert.equal(url.origin, "https://graph.facebook.com");
@@ -88,13 +104,11 @@ test("paginates recent posts, deduplicates and keeps only Instagram permalinks",
         business_discovery: {
           media: {
             data,
-            paging:
-              calls.length === 1
-                ? {
-                    next: "https://example.com/unused",
-                    cursors: { after: "cursor1" },
-                  }
-                : undefined,
+            paging: {
+              next:
+                calls.length === 1 ? "https://example.com/unused" : undefined,
+              cursors: { after: calls.length === 1 ? "cursor1" : "c2+/=" },
+            },
           },
         },
       });
@@ -104,8 +118,82 @@ test("paginates recent posts, deduplicates and keeps only Instagram permalinks",
     "business_discovery.username(sake){media.limit(100){id,caption,permalink,timestamp}}",
     "business_discovery.username(sake){media.limit(40).after(cursor1){id,caption,permalink,timestamp}}",
   ]);
-  assert.equal(posts.length, 100);
-  assert.equal(posts[0].id, "100");
-  assert.equal(posts[0].permalink, "https://www.instagram.com/p/Test/");
-  assert.equal(posts[99].permalink, undefined);
+  assert.equal(firstPage.posts.length, 100);
+  assert.equal(firstPage.posts[0].id, "100");
+  assert.equal(
+    firstPage.posts[0].permalink,
+    "https://www.instagram.com/p/Test/",
+  );
+  assert.equal(firstPage.posts[99].permalink, undefined);
+  assert.equal(firstPage.nextCursor, "c2+/=");
+
+  const lastPage = await loadRecentInstagramPosts(
+    "sake",
+    account,
+    { signal, after: firstPage.nextCursor ?? undefined },
+    async (input) => {
+      assert.equal(
+        new URL(input.toString()).searchParams.get("fields"),
+        "business_discovery.username(sake){media.limit(100).after(c2+/=){id,caption,permalink,timestamp}}",
+      );
+      return Response.json({
+        business_discovery: {
+          media: { data: [{ id: "0", timestamp: "2026-12-01T00:00:00Z" }] },
+        },
+      });
+    },
+  );
+  assert.deepEqual(
+    lastPage.posts.map(({ id }) => id),
+    ["0"],
+  );
+  assert.equal(lastPage.nextCursor, null);
+});
+
+test("finds explicit intake and first-arrival evidence near registered brewery or brand names", () => {
+  const breweries: Brewery[] = [
+    { id: "mori", name: "森酒造場", prefecture: "長崎県", name_kana: null },
+    { id: "blue", name: "青空酒造", prefecture: "山形県", name_kana: null },
+  ];
+  const brands = [
+    { ...brand("hirando", "飛鸞"), brewery_id: "mori" },
+    { ...brand("other", "森の光"), brewery_id: "mori" },
+  ];
+  const post = (caption: string, id: string) => ({
+    id,
+    caption,
+    timestamp: "2026-12-13",
+  });
+  const results = matchInstagramIntakes(
+    [
+      post("森酒造場からのお知らせ。\n飛鸞の取り扱いを始めました。", "one"),
+      post("青空酒造から届きました！\nお取り扱いがスタートします！", "two"),
+      post("森酒造場の森の光が当店に初入荷！", "three"),
+      post("森酒造場の新規会員登録と試飲会がスタート。", "four"),
+      post("森酒造場のお酒、燗酒のご提供を始めました。", "five"),
+      post("青空酒造の新酒が再入荷。", "six"),
+    ],
+    brands,
+    breweries,
+    () => false,
+  );
+  const evidence = results.byBrand.get("hirando");
+  assert.equal(evidence?.kind, "start");
+  assert.deepEqual(
+    evidence?.excerpt.filter(({ marked }) => marked).map(({ text }) => text),
+    ["森酒造場", "飛鸞", "取り扱いを始めました"],
+  );
+  assert.equal(results.byBrand.get("other")?.kind, "first");
+  assert.deepEqual(
+    results.byBrewery.map(({ post, brewery }) => [post.id, brewery.id]),
+    [["two", "blue"]],
+  );
+  const available = matchInstagramIntakes(
+    [post("森酒造場の飛鸞を新規で取り扱います。", "seven")],
+    brands,
+    breweries,
+    (id) => id === "hirando",
+  );
+  assert.equal(available.byBrand.size, 0);
+  assert.equal(available.byBrewery.length, 0);
 });

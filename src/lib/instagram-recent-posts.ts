@@ -1,6 +1,11 @@
 import { z } from "zod";
 import type { InstagramPost } from "./instagram-brand-review";
 
+export const instagramCursor = z
+  .string()
+  .max(2048)
+  .regex(/^[\w+=/-]+$/);
+
 const feed = z.object({
   business_discovery: z.object({
     media: z.object({
@@ -45,19 +50,17 @@ export class InstagramFeedError extends Error {
 export async function loadRecentInstagramPosts(
   username: string,
   { accountId, accessToken }: { accountId: string; accessToken: string },
-  signal: AbortSignal,
+  { signal, after }: { signal: AbortSignal; after?: string },
   request = fetch,
 ) {
   const posts = new Map<string, InstagramPost>();
   const cursors = new Set<string>();
-  let after: string | undefined;
+  if (after) cursors.add(after);
   for (let page = 0; page < 10 && posts.size < 100; page += 1) {
     const url = new URL("https://graph.facebook.com/v27.0/" + accountId);
+    const limit = 100 - posts.size;
     const media =
-      "media.limit(" +
-      (100 - posts.size) +
-      ")" +
-      (after ? ".after(" + after + ")" : "");
+      "media.limit(" + limit + ")" + (after ? ".after(" + after + ")" : "");
     url.searchParams.set(
       "fields",
       "business_discovery.username(" +
@@ -113,13 +116,25 @@ export async function loadRecentInstagramPosts(
           permalink: instagramPermalink(post.permalink),
         });
     }
-    if (posts.size >= 100 || !paging?.next) {
-      return [...posts.values()]
-        .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
-        .slice(0, 100);
+    // Business Discovery's nested media edge can omit paging.next even when it has more posts.
+    const nextCursor =
+      paging?.next || data.length >= limit
+        ? instagramCursor.safeParse(paging?.cursors?.after).data
+        : undefined;
+    if (
+      (paging?.next && !nextCursor) ||
+      (nextCursor && cursors.has(nextCursor))
+    )
+      break;
+    if (posts.size >= 100 || !nextCursor) {
+      return {
+        posts: [...posts.values()]
+          .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
+          .slice(0, 100),
+        nextCursor: nextCursor ?? null,
+      };
     }
-    after = paging.cursors?.after;
-    if (!after || !/^[\w+=/-]+$/.test(after) || cursors.has(after)) break;
+    after = nextCursor;
     cursors.add(after);
   }
   throw new InstagramFeedError(

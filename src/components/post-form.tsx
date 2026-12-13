@@ -495,12 +495,14 @@ export function PostForm({
           shop={shop}
           catalog={catalog}
           statuses={relationStatuses}
+          open={!requestOpen}
           onAdd={(brand) =>
             relationStatuses.get(brand.id) === "available"
               ? Promise.resolve(false)
               : addBrand(brand, undefined, true)
           }
           onClose={() => setInstagramOpen(false)}
+          onRequestBrand={openBrandRequest}
         />
       )}
       <BrandListFilters

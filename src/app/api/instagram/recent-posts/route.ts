@@ -2,6 +2,7 @@ import { z } from "zod";
 import { instagramUsername } from "@/lib/instagram-brand-review";
 import {
   InstagramFeedError,
+  instagramCursor,
   loadRecentInstagramPosts,
 } from "@/lib/instagram-recent-posts";
 import { supabase } from "@/lib/supabase/server";
@@ -14,10 +15,13 @@ function failure(error: string, status: number) {
 }
 
 export async function GET(request: Request) {
-  const shopId = z
-    .uuid()
-    .safeParse(new URL(request.url).searchParams.get("shop_id"));
+  const params = new URL(request.url).searchParams;
+  const shopId = z.uuid().safeParse(params.get("shop_id"));
   if (!shopId.success) return failure("酒屋IDが不正です", 400);
+  const cursor = instagramCursor
+    .optional()
+    .safeParse(params.get("after") ?? undefined);
+  if (!cursor.success) return failure("投稿の続きの指定が不正です", 400);
   const db = await supabase();
   if (!db) return failure("接続設定が必要です", 503);
   const {
@@ -47,12 +51,15 @@ export async function GET(request: Request) {
     return failure("店舗にInstagramのプロフィールURLを登録してください", 422);
 
   try {
-    const posts = await loadRecentInstagramPosts(
+    const page = await loadRecentInstagramPosts(
       username,
       { accountId, accessToken },
-      AbortSignal.any([request.signal, AbortSignal.timeout(20000)]),
+      {
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(20000)]),
+        after: cursor.data,
+      },
     );
-    return Response.json({ posts }, { headers });
+    return Response.json(page, { headers });
   } catch (error) {
     if (error instanceof InstagramFeedError)
       return failure(error.message, error.status);

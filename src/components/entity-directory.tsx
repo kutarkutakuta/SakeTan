@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, MapPinned } from "lucide-react";
@@ -120,6 +120,21 @@ export function EntityDirectory({ type }: { type: EntityType }) {
     const params = directorySearchParams({ ...filters, page }, type);
     return pathname + (params.size ? `?${params}` : "");
   }
+
+  const firstNearbyPage = Math.max(
+    1,
+    Math.min(result.page - 1, result.pageCount - 2),
+  );
+  const pageNumbers = [
+    ...new Set([
+      1,
+      ...Array.from(
+        { length: Math.min(3, result.pageCount) },
+        (_, index) => firstNearbyPage + index,
+      ),
+      result.pageCount,
+    ]),
+  ];
 
   const filterConflict = Boolean(
     filters.query.trim() &&
@@ -369,25 +384,53 @@ export function EntityDirectory({ type }: { type: EntityType }) {
             >
               {result.page > 1 ? (
                 <Link
-                  className="button small ghost"
+                  className="button small ghost directory-page-step"
                   href={pageHref(result.page - 1)}
+                  aria-label="前のページ"
                 >
-                  <ChevronLeft size={17} />
-                  前へ
+                  <ChevronLeft size={17} aria-hidden="true" />
+                  <span>前へ</span>
                 </Link>
               ) : (
                 <span />
               )}
-              <span aria-current="page">
-                {result.page} / {result.pageCount}ページ
-              </span>
+              <div className="directory-page-numbers">
+                {pageNumbers.map((page, index) => (
+                  <Fragment key={page}>
+                    {index > 0 && page - pageNumbers[index - 1] > 1 && (
+                      <span className="directory-page-gap" aria-hidden="true">
+                        …
+                      </span>
+                    )}
+                    {page === result.page ? (
+                      <span
+                        className="directory-page-number"
+                        aria-current="page"
+                        aria-label={`${page}ページ、全${result.pageCount}ページ`}
+                      >
+                        {page}
+                      </span>
+                    ) : (
+                      <Link
+                        className="directory-page-number"
+                        href={pageHref(page)}
+                        aria-label={`${page}ページ`}
+                        prefetch={false}
+                      >
+                        {page}
+                      </Link>
+                    )}
+                  </Fragment>
+                ))}
+              </div>
               {result.page < result.pageCount ? (
                 <Link
-                  className="button small ghost"
+                  className="button small ghost directory-page-step"
                   href={pageHref(result.page + 1)}
+                  aria-label="次のページ"
                 >
-                  次へ
-                  <ChevronRight size={17} />
+                  <span>次へ</span>
+                  <ChevronRight size={17} aria-hidden="true" />
                 </Link>
               ) : (
                 <span />

@@ -10,7 +10,7 @@ export function RecordDate({
   label = "更新日",
 }: {
   value?: string;
-  label?: "更新日" | "登録日";
+  label?: "更新日" | "登録日" | "投稿日";
 }) {
   if (!value) return null;
   const date = formatter.format(new Date(value));
