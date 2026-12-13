@@ -13,11 +13,13 @@
 - Noto Sans JP（ローカル配信）、生成り・白・墨色・朱のモバイルUI
 - Node.js 22以上推奨（検証: Node.js 24）、npm
 
-`/`、`/account`、`/brands`、`/edit`、`/help`、`/history`、`/login`、`/post`、`/privacy` は静的アセットとして配信します。店舗・銘柄・酒蔵の公開詳細も、ビルド時に個別のHTMLとして生成します。各HTMLは自己URLのcanonical、名前入りのtitle・description・OGP、名称・所在地・取扱情報の初期本文を持ち、Cloudflareのアセット優先配信でWorkerを呼ばずに表示します。画面の閲覧・検索・投稿はブラウザーからSupabaseへ直接接続し、DB側のRLSとRPCの権限チェックを適用します。新規登録直後でまだ静的HTMLがない詳細と個別編集は、軽量ルーターがcanonicalなしの `/detail-shell` を返し、ブラウザーでURLを解釈します。Next.jsのサーバー処理を実行するのはOAuth等の `/auth/*` のみです。
+`/`、`/account`、`/brands`、`/edit`、`/help`、`/history`、`/login`、`/post`、`/privacy` は静的アセットとして配信します。店舗・銘柄・酒蔵の公開詳細も、ビルド時に個別のHTMLとして生成します。各HTMLは自己URLのcanonical、名前入りのtitle・description・OGP、名称・所在地・取扱情報の初期本文を持ち、Cloudflareのアセット優先配信でWorkerを呼ばずに表示します。画面の閲覧・検索・投稿はブラウザーからSupabaseへ直接接続し、DB側のRLSとRPCの権限チェックを適用します。新規登録直後でまだ静的HTMLがない詳細と個別編集は、軽量ルーターがcanonicalなしの `/detail-shell` を返し、ブラウザーでURLを解釈します。Next.jsのサーバー処理はOAuth等の `/auth/*` とInstagramの投稿取得に使います。
 
 銘柄詳細の楽天市場商品を有効にするには、楽天ウェブサービスでサイトを登録し、`RAKUTEN_APPLICATION_ID`、`RAKUTEN_ACCESS_KEY`、`RAKUTEN_AFFILIATE_ID` を `.env.local` と本番の Cloudflare Worker の環境変数（アクセスキーは Secret）に設定します。掲載サイトは楽天アフィリエイトのサイト情報にも登録してください。3項目が揃った環境で、楽天市場から対象銘柄の商品を取得できた場合に表示されます。
 
-Cloudflare用のビルドは `npm run build:cloudflare` です。静的ページのHTMLとRSCを `.open-next/assets` へコピーし、`wrangler.jsonc` のアセット優先設定を使います。IDを含むURLへのリンクは通常のHTMLナビゲーションにし、Next.jsのRSC要求がWorkerを呼ばないようにします。軽量ルーターは `src/cloudflare-router.ts` にあり、`/auth/*` のときだけOpenNextを読み込みます。新しいDB操作を追加するときは、ブラウザーにサーバー用Secret keyを含めず、RLSとRPCで権限・入力・回数制限を確認してください。
+取扱銘柄の編集で「Instagramから銘柄を探す」を使うには、MetaのBusiness Discoveryを利用できるプロアカウントを用意し、そのInstagramユーザーIDを `INSTAGRAM_BUSINESS_ACCOUNT_ID` に、対応するFacebook Loginのユーザーアクセストークンを `INSTAGRAM_BUSINESS_ACCESS_TOKEN` に設定します。開発では `.env.local`、本番ではCloudflare Workerの環境変数を使い、トークンはSecretにします。店舗のSNS欄に公開プロアカウントのプロフィールURLを登録すると、ログインしたユーザーが直近100件までを照合できます。
+
+Cloudflare用のビルドは `npm run build:cloudflare` です。静的ページのHTMLとRSCを `.open-next/assets` へコピーし、`wrangler.jsonc` のアセット優先設定を使います。IDを含むURLへのリンクは通常のHTMLナビゲーションにし、Next.jsのRSC要求がWorkerを呼ばないようにします。軽量ルーターは `src/cloudflare-router.ts` にあり、`/auth/*` と `/api/instagram/recent-posts` でOpenNextを読み込みます。新しいDB操作を追加するときは、ブラウザーにサーバー用Secret keyを含めず、RLSとRPCで権限・入力・回数制限を確認してください。
 
 ビルド前のサイトマップ生成は `NEXT_PUBLIC_SUPABASE_URL` と `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` で公開情報を取得します。`SUPABASE_SECRET_KEY` は不要です。Supabaseが `JWT issued at future` を返した場合は、同じ取得ページを1秒・2秒・4秒後に再試行します。解消しなければビルドを停止し、不完全なサイトマップで上書きしません。取込・更新用の管理スクリプトには引き続き `SUPABASE_SECRET_KEY` が必要です。
 

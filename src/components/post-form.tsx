@@ -6,7 +6,15 @@ import {
 } from "@/components/use-modal-dialog";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Copy, FilePenLine, MessageSquareText, Plus, X } from "lucide-react";
+import {
+  Copy,
+  FilePenLine,
+  Instagram,
+  MessageSquareText,
+  Plus,
+  X,
+} from "lucide-react";
+import { instagramUsername } from "@/lib/instagram-brand-review";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
 import {
   loadBrandCatalog,
@@ -33,6 +41,7 @@ import { BrandInfoLink } from "./brand-info-link";
 import { BrandCardArt } from "./brand-card-art";
 import { PostPageHeader } from "./post-page-header";
 import { ShopCommentDialog } from "./shop-comment-dialog";
+import { InstagramBrandDialog } from "./instagram-brand-dialog";
 import {
   ShopBrandCopyDialog,
   type ShopBrandCopyDirection,
@@ -92,6 +101,7 @@ export function PostForm({
   const pendingAdds = useRef(new Set<string>());
   const [requestOpen, setRequestOpen] = useState(false);
   const [commentOpen, setCommentOpen] = useState(false);
+  const [instagramOpen, setInstagramOpen] = useState(false);
   const requestTitleId = useId();
   const requestDialogRef = useRef<HTMLDialogElement>(null);
   const requestNameRef = useRef<HTMLInputElement>(null);
@@ -270,8 +280,8 @@ export function PostForm({
     setQuery(value);
   }
 
-  async function addBrand(brand: Brand, onAdded?: () => void) {
-    if (pendingAdds.current.has(brand.id)) return;
+  async function addBrand(brand: Brand, onAdded?: () => void, quiet = false) {
+    if (pendingAdds.current.has(brand.id)) return false;
     pendingAdds.current.add(brand.id);
     setWorking((current) => new Set(current).add(brand.id));
     try {
@@ -283,13 +293,16 @@ export function PostForm({
         reason: null,
       });
       onRelationStatusChange(brand.id, "available");
-      showToast(`${brand.name}を「取扱あり」にしました`);
+      if (!quiet) showToast(`${brand.name}を「取扱あり」にしました`);
       onAdded?.();
+      return true;
     } catch (reason) {
-      showToast(
-        reason instanceof Error ? reason.message : "追加できませんでした",
-        "error",
-      );
+      if (!quiet)
+        showToast(
+          reason instanceof Error ? reason.message : "追加できませんでした",
+          "error",
+        );
+      return false;
     } finally {
       pendingAdds.current.delete(brand.id);
       setWorking((current) => {
@@ -462,6 +475,34 @@ export function PostForm({
           </details>
         )}
       </PostPageHeader>
+      {copyAllowed && shop.social_urls?.some(instagramUsername) && (
+        <div className="instagram-brand-entry">
+          <button
+            type="button"
+            className="button small ghost"
+            aria-haspopup="dialog"
+            disabled={catalogBusy || !catalog.length || working.size > 0}
+            onClick={() => setInstagramOpen(true)}
+          >
+            <Instagram size={16} aria-hidden="true" />
+            Instagramから銘柄を探す
+          </button>
+        </div>
+      )}
+      {instagramOpen && (
+        <InstagramBrandDialog
+          key={shop.id}
+          shop={shop}
+          catalog={catalog}
+          statuses={relationStatuses}
+          onAdd={(brand) =>
+            relationStatuses.get(brand.id) === "available"
+              ? Promise.resolve(false)
+              : addBrand(brand, undefined, true)
+          }
+          onClose={() => setInstagramOpen(false)}
+        />
+      )}
       <BrandListFilters
         query={query}
         onQueryChange={changeQuery}

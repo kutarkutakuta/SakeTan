@@ -14,6 +14,7 @@ export async function browserApi(
 
   const request = new Request(url, init);
   const path = url.pathname;
+  if (path === "/api/instagram/recent-posts") return null;
   if (request.method === "POST" && path === "/api/action")
     return (await import("./routes/action/route")).POST(request);
   if (request.method !== "GET")
