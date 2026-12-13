@@ -31,9 +31,9 @@ test("directory searches filter the full catalog before pagination, including la
   const first = directoryPage("brand", items, filters);
   const second = directoryPage("brand", items, { ...filters, page: 2 });
   assert.equal(first.count, 72);
-  assert.equal(first.items.length, 50);
-  assert.equal(second.items.length, 22);
-  assert.equal(second.start, 50);
+  assert.equal(first.items.length, 60);
+  assert.equal(second.items.length, 12);
+  assert.equal(second.start, 60);
   assert.equal(
     second.items.some((item) => first.items.includes(item)),
     false,
@@ -46,7 +46,7 @@ test("directory searches filter the full catalog before pagination, including la
   assert.equal(found.count, 1);
   assert.equal(
     directoryPage("brand", items, { ...filters, page: 999 }).items.length,
-    22,
+    12,
   );
 });
 

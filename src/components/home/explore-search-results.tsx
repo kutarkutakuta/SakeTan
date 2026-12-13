@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronRight, MessageCircle } from "lucide-react";
+import { ArrowRight, ChevronRight, MessageSquareText } from "lucide-react";
 import { BrandCardArt } from "@/components/brand-card-art";
 import { PlaceCardArt } from "@/components/place-card-art";
 import type { Brand, Shop } from "@/lib/types";
@@ -144,7 +144,7 @@ export function ExploreSearchResults({
                 aria-controls={commentOpen ? "latest-shop-comment" : undefined}
                 onClick={(event) => onToggleComment(s.id, event.currentTarget)}
               >
-                <MessageCircle size={18} strokeWidth={1.8} aria-hidden="true" />
+                <MessageSquareText size={18} strokeWidth={1.8} aria-hidden="true" />
                 {commentCount > 0 && (
                   <span className="shop-comment-count" aria-hidden="true">
                     {commentCount}

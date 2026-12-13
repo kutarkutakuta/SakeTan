@@ -235,7 +235,7 @@ export function directoryPage(
               ) || a.id.localeCompare(b.id)
             );
           });
-  const pageSize = type === "brand" ? 50 : 30;
+  const pageSize = type === "brand" ? 60 : 30;
   const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
   const page = Math.min(filters.page, pageCount);
   const start = (page - 1) * pageSize;

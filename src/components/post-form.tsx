@@ -6,7 +6,7 @@ import {
 } from "@/components/use-modal-dialog";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Copy, FilePenLine, MessageCircle, Plus, X } from "lucide-react";
+import { Copy, FilePenLine, MessageSquareText, Plus, X } from "lucide-react";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
 import {
   loadBrandCatalog,
@@ -414,7 +414,7 @@ export function PostForm({
             aria-haspopup="dialog"
             onClick={() => setCommentOpen(true)}
           >
-            <MessageCircle size={17} aria-hidden="true" />
+            <MessageSquareText size={17} aria-hidden="true" />
             コメントする
           </button>
         </div>

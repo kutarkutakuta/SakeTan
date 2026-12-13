@@ -11,7 +11,7 @@ import Link from "next/link";
 import {
   Map,
   ExternalLink,
-  MessageCircle,
+  MessageSquareText,
   Pencil,
 } from "lucide-react";
 import { ShopBrandList } from "@/components/shop-brand-list";
@@ -244,7 +244,7 @@ export function ShopPageLoader({
                 aria-haspopup="dialog"
                 onClick={() => setCommentDialogOpen(true)}
               >
-                <MessageCircle size={17} aria-hidden="true" />
+                <MessageSquareText size={17} aria-hidden="true" />
                 コメントする
               </button>
             </div>
@@ -301,7 +301,7 @@ export function ShopPageLoader({
             aria-haspopup="dialog"
             onClick={() => setCommentDialogOpen(true)}
           >
-            <MessageCircle size={20} aria-hidden="true" />
+            <MessageSquareText size={20} aria-hidden="true" />
             コメントする
           </button>
         </div>

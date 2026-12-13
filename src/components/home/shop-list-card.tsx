@@ -1,4 +1,4 @@
-import { ChevronRight, MessageCircle } from "lucide-react";
+import { ChevronRight, MessageSquareText } from "lucide-react";
 import { shopMarkerLevel } from "@/lib/shop-marker";
 import type { Brand, Shop } from "@/lib/types";
 import { ShopBrandInfoNotice } from "@/components/shop-brand-info-notice";
@@ -106,7 +106,7 @@ export function ShopListCard({
           aria-controls={commentOpen ? "latest-shop-comment" : undefined}
           onClick={(event) => onCommentToggle(event.currentTarget)}
         >
-          <MessageCircle size={18} strokeWidth={1.8} aria-hidden="true" />
+          <MessageSquareText size={18} strokeWidth={1.8} aria-hidden="true" />
           {commentCount > 0 && (
             <span className="shop-comment-count" aria-hidden="true">
               {commentCount}

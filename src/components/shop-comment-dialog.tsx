@@ -7,7 +7,7 @@ import {
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { MessageCircle, X } from "lucide-react";
+import { MessageSquareText, X } from "lucide-react";
 import { errorMessage, mutate } from "@/lib/client";
 import type { Shop } from "@/lib/types";
 import { useToast } from "./toast-provider";
@@ -158,7 +158,7 @@ export function ShopCommentDialog({
                 type="submit"
                 disabled={busy || !comment.trim()}
               >
-                <MessageCircle size={18} aria-hidden="true" />
+                <MessageSquareText size={18} aria-hidden="true" />
                 {busy ? "投稿しています…" : "投稿する"}
               </button>
             </form>
