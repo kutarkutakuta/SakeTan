@@ -84,11 +84,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
       : [],
   );
 
-  const returnParams = directorySearchParams(
-    { ...filters, page: result.page },
-    type,
-  );
-  const returnTo = pathname + (returnParams.size ? `?${returnParams}` : "");
+  const returnTo = pageHref(result.page);
   const sortOptions: Array<[DirectorySort, string]> = [
     ...(type === "brand"
       ? [["ranking", "ランキング順"] as [DirectorySort, string]]

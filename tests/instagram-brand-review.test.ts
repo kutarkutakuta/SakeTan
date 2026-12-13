@@ -70,6 +70,39 @@ test("matches name, kana and alternate spelling without suggesting available bra
   );
 });
 
+test("orders candidates by the displayed post date after loading older posts", () => {
+  const brands = [
+    brand("jikon", "而今"),
+    brand("aramasa", "新政"),
+    brand("denshu", "田酒"),
+  ];
+  const posts = [
+    { id: "1", caption: "而今と新政", timestamp: "2026-12-11T12:00:00Z" },
+    { id: "2", caption: "田酒", timestamp: "2026-11-29T12:00:00Z" },
+    { id: "3", caption: "田酒", timestamp: "2026-11-17T12:00:00Z" },
+    {
+      id: "4",
+      caption: "新政の取り扱いを始めました。",
+      timestamp: "2026-11-16T12:00:00Z",
+    },
+  ];
+  const intakes = matchInstagramIntakes(posts, brands, [], () => false);
+  const candidates = matchInstagramBrands(
+    posts,
+    brands,
+    () => false,
+    intakes.byBrand,
+  );
+  assert.deepEqual(
+    candidates.map(({ brand, source, count }) => [brand.id, source.id, count]),
+    [
+      ["jikon", "1", 1],
+      ["denshu", "2", 2],
+      ["aramasa", "4", 2],
+    ],
+  );
+});
+
 test("paginates recent posts, deduplicates and keeps only Instagram permalinks", async () => {
   const calls: string[] = [];
   const account = { accountId: "123", accessToken: "test-token" };

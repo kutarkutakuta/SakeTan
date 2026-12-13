@@ -18,16 +18,45 @@ import type { Brand, Brewery, PostShop, ShopBrandStatus } from "@/lib/types";
 
 function IntakeExcerpt({ evidence }: { evidence: InstagramIntakeEvidence }) {
   return (
-    <span className="instagram-brand-excerpt muted">
-      {evidence.excerpt.map(({ text, marked }, index) =>
-        marked ? <mark key={index}>{text}</mark> : text,
-      )}
-    </span>
+    <>
+      <span className="instagram-intake-label">
+        {evidence.kind === "first" ? "初入荷 · 要確認" : "取扱開始"}
+      </span>
+      <span className="instagram-brand-excerpt muted">
+        {evidence.excerpt.map(({ text, marked }, index) =>
+          marked ? <mark key={index}>{text}</mark> : text,
+        )}
+      </span>
+    </>
   );
 }
 
-function intakeLabel(evidence: InstagramIntakeEvidence) {
-  return evidence.kind === "first" ? "初入荷 · 要確認" : "取扱開始";
+function PostReference({
+  post,
+  label,
+  count = 1,
+}: {
+  post: InstagramPost;
+  label?: string;
+  count?: number;
+}) {
+  return (
+    <div className="instagram-brand-post-meta">
+      {Number.isFinite(Date.parse(post.timestamp)) && (
+        <RecordDate value={post.timestamp} label="投稿日" />
+      )}
+      {post.permalink && (
+        <a
+          href={post.permalink}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={label}
+        >
+          投稿{count > 1 ? `（${count}件）` : ""}
+        </a>
+      )}
+    </div>
+  );
 }
 
 export function InstagramBrandDialog({
@@ -116,16 +145,6 @@ export function InstagramBrandDialog({
     setLoadRequest({ after });
   }
 
-  const candidates = useMemo(
-    () =>
-      matchInstagramBrands(
-        posts ?? [],
-        catalog,
-        (id) => statuses.get(id) === "available",
-      ),
-    [posts, catalog, statuses],
-  );
-  const chosen = candidates.filter(({ brand }) => selected.has(brand.id));
   const intakes = useMemo(
     () =>
       matchInstagramIntakes(
@@ -136,6 +155,17 @@ export function InstagramBrandDialog({
       ),
     [posts, catalog, breweries, statuses],
   );
+  const candidates = useMemo(
+    () =>
+      matchInstagramBrands(
+        posts ?? [],
+        catalog,
+        (id) => statuses.get(id) === "available",
+        intakes.byBrand,
+      ),
+    [posts, catalog, statuses, intakes.byBrand],
+  );
+  const chosen = candidates.filter(({ brand }) => selected.has(brand.id));
 
   async function addSelected() {
     if (saving.current || !chosen.length) return;
@@ -232,9 +262,6 @@ export function InstagramBrandDialog({
                         <small className="muted">
                           {evidence.brewery.prefecture}
                         </small>{" "}
-                        <span className="instagram-intake-label">
-                          {intakeLabel(evidence)}
-                        </span>
                         <IntakeExcerpt evidence={evidence} />
                         <button
                           type="button"
@@ -246,25 +273,7 @@ export function InstagramBrandDialog({
                           新規銘柄の申請
                         </button>
                       </div>
-                      <div className="instagram-brand-post-meta">
-                        {Number.isFinite(
-                          Date.parse(evidence.post.timestamp),
-                        ) && (
-                          <RecordDate
-                            value={evidence.post.timestamp}
-                            label="投稿日"
-                          />
-                        )}
-                        {evidence.post.permalink && (
-                          <a
-                            href={evidence.post.permalink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            投稿
-                          </a>
-                        )}
-                      </div>
+                      <PostReference post={evidence.post} />
                     </li>
                   ))}
                 </ul>
@@ -272,71 +281,54 @@ export function InstagramBrandDialog({
             )}
             {candidates.length > 0 && (
               <ul className="instagram-brand-candidates">
-                {candidates.map(({ brand, post, excerpt, count }) => {
-                  const intake = intakes.byBrand.get(brand.id);
-                  const source = intake?.post ?? post;
-                  return (
-                    <li key={brand.id}>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={selected.has(brand.id)}
-                          disabled={busy}
-                          onChange={(event) => {
-                            const checked = event.currentTarget.checked;
-                            setSelected((current) => {
-                              const next = new Set(current);
-                              if (checked) next.add(brand.id);
-                              else next.delete(brand.id);
-                              return next;
-                            });
-                          }}
-                        />
-                        <span>
-                          <strong>{brand.name}</strong>{" "}
-                          <small className="muted">
-                            {[
-                              brand.breweries?.name ?? brand.brewery_name,
-                              brandPrefecture(brand),
-                            ]
-                              .filter(Boolean)
-                              .join(" ")}
-                          </small>
-                          {intake ? (
-                            <>
-                              {" "}
-                              <span className="instagram-intake-label">
-                                {intakeLabel(intake)}
-                              </span>
-                              <IntakeExcerpt evidence={intake} />
-                            </>
-                          ) : (
-                            <span className="instagram-brand-excerpt muted">
-                              {excerpt.before}
-                              <mark>{excerpt.match}</mark>
-                              {excerpt.after}
-                            </span>
-                          )}
-                        </span>
-                      </label>
-                      <div className="instagram-brand-post-meta">
-                        {Number.isFinite(Date.parse(source.timestamp)) && (
-                          <RecordDate value={source.timestamp} label="投稿日" />
+                {candidates.map(({ brand, source, excerpt, count, intake }) => (
+                  <li key={brand.id}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={selected.has(brand.id)}
+                        disabled={busy}
+                        onChange={(event) => {
+                          const checked = event.currentTarget.checked;
+                          setSelected((current) => {
+                            const next = new Set(current);
+                            if (checked) next.add(brand.id);
+                            else next.delete(brand.id);
+                            return next;
+                          });
+                        }}
+                      />
+                      <span>
+                        <strong>{brand.name}</strong>{" "}
+                        <small className="muted">
+                          {[
+                            brand.breweries?.name ?? brand.brewery_name,
+                            brandPrefecture(brand),
+                          ]
+                            .filter(Boolean)
+                            .join(" ")}
+                        </small>
+                        {intake ? (
+                          <>
+                            {" "}
+                            <IntakeExcerpt evidence={intake} />
+                          </>
+                        ) : (
+                          <span className="instagram-brand-excerpt muted">
+                            {excerpt.before}
+                            <mark>{excerpt.match}</mark>
+                            {excerpt.after}
+                          </span>
                         )}
-                        {source.permalink && (
-                          <a
-                            href={source.permalink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={brand.name + "の投稿を開く"}
-                          >
-                            投稿{count > 1 ? "（" + count + "件）" : ""}
-                          </a>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
+                      </span>
+                    </label>
+                    <PostReference
+                      post={source}
+                      label={brand.name + "の投稿を開く"}
+                      count={count}
+                    />
+                  </li>
+                ))}
               </ul>
             )}
             {loadError && (

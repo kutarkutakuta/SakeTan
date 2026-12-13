@@ -13,6 +13,11 @@ export type InstagramIntakeEvidence = {
   excerpt: { text: string; marked: boolean }[];
 };
 
+function postTime(post: InstagramPost) {
+  const timestamp = Date.parse(post.timestamp);
+  return Number.isFinite(timestamp) ? timestamp : -Infinity;
+}
+
 export function instagramUsername(value: string) {
   try {
     const url = new URL(value);
@@ -95,29 +100,34 @@ function delimited(text: string, start: number, end: number) {
 
 type Span = { start: number; end: number };
 
-function mentions<T>(
+function mentionRule(name: string, kana: RegExp) {
+  return {
+    name,
+    exactWord: name.length === 1 || kana.test(name) || /^[a-z\d]+$/i.test(name),
+  };
+}
+
+function findMentions<T>(
   text: string,
   offset: number,
-  entries: readonly { value: T; names: string[] }[],
+  entries: readonly (ReturnType<typeof mentionRule> & { value: T })[],
 ) {
   const found: (Span & { value: T })[] = [];
-  for (const { value, names } of entries) {
-    for (const name of names) {
-      const exactWord =
-        name.length === 1 ||
-        /^[\p{Script=Hiragana}ー]+$/u.test(name) ||
-        /^[a-z\d]+$/i.test(name);
-      for (
-        let start = text.indexOf(name);
-        start >= 0;
-        start = text.indexOf(name, start + name.length)
-      ) {
-        const end = start + name.length;
-        if (!exactWord || delimited(text, start, end))
-          found.push({ start: start + offset, end: end + offset, value });
-      }
+  for (const { value, name, exactWord } of entries) {
+    for (
+      let start = text.indexOf(name);
+      start >= 0;
+      start = text.indexOf(name, start + name.length)
+    ) {
+      const end = start + name.length;
+      if (!exactWord || delimited(text, start, end))
+        found.push({ start: start + offset, end: end + offset, value });
     }
   }
+  return found;
+}
+
+function longestMentions<T>(found: (Span & { value: T })[]) {
   return found.filter(
     (hit) =>
       !found.some(
@@ -154,6 +164,18 @@ const intakePhrases =
   /(?:新規(?:で|の)?[ \t]*お?取(?:り)?扱(?:います|う|い)?(?![い店先])|お?取(?:り)?扱(?:い)?[ \t]*(?:を|が|も)?[ \t]*(?:開始|すたーと|始めました|はじめました|始めます|はじめます)|初[ \t]*入荷)/gu;
 const unrelatedIntake =
   /取(?:り)?扱(?:い)?店(?:様|さま)?[^。\r\n]{0,12}募集|始めました.{0,6}(?:が|ものの).{0,14}(?:中止|終了)|(?:取(?:り)?扱(?:い)?|販売)を(?:中止|終了)|初[^。\r\n]{0,8}再入荷/u;
+const hiragana = /^[\p{Script=Hiragana}ー]+$/u;
+const japaneseKana = /^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u;
+
+function keepIntakeEvidence<T extends InstagramIntakeEvidence>(
+  results: Map<string, T>,
+  id: string,
+  evidence: T,
+) {
+  const previous = results.get(id);
+  if (!previous || (previous.kind === "first" && evidence.kind === "start"))
+    results.set(id, evidence);
+}
 
 export function matchInstagramIntakes(
   posts: readonly InstagramPost[],
@@ -168,11 +190,15 @@ export function matchInstagramIntakes(
         brand.registration_status !== "rejected" &&
         brand.registration_status !== "merged",
     )
-    .map((value) => ({ value, names: aliases(value) }));
-  const knownBreweries = breweries.map((value) => ({
-    value,
-    names: [normalize(value.name).trim()].filter((name) => name.length >= 2),
-  }));
+    .flatMap((value) =>
+      aliases(value).map((name) => ({ ...mentionRule(name, hiragana), value })),
+    );
+  const knownBreweries = breweries
+    .map((value) => ({
+      ...mentionRule(normalize(value.name).trim(), hiragana),
+      value,
+    }))
+    .filter(({ name }) => name.length >= 2);
   const byBrand = new Map<string, InstagramIntakeEvidence>();
   const byBrewery = new Map<
     string,
@@ -218,7 +244,9 @@ export function matchInstagramIntakes(
         ),
       };
       const context = caption.slice(bounds.start, bounds.end);
-      const breweryHits = mentions(context, bounds.start, knownBreweries);
+      const breweryHits = longestMentions(
+        findMentions(context, bounds.start, knownBreweries),
+      );
       const sameSentence = (hit: Span) =>
         hit.start >= sentence.index &&
         hit.end <= sentence.index + sentence[0].length;
@@ -229,7 +257,9 @@ export function matchInstagramIntakes(
       if (new Set(relevantBreweries.map(({ value }) => value.id)).size > 1)
         continue;
       const breweryHit = relevantBreweries[0];
-      const allBrandHits = mentions(context, bounds.start, knownBrands);
+      const allBrandHits = longestMentions(
+        findMentions(context, bounds.start, knownBrands),
+      );
       const brandHits = allBrandHits.filter(
         ({ value }) =>
           !breweryHit ||
@@ -260,26 +290,28 @@ export function matchInstagramIntakes(
         excerpt: intakeExcerpt(post.caption, bounds, marks),
       } as const;
       if (brandHit) {
-        const previous = byBrand.get(brandHit.value.id);
-        if (!previous || (previous.kind === "first" && kind === "start"))
-          byBrand.set(brandHit.value.id, evidence);
+        keepIntakeEvidence(byBrand, brandHit.value.id, evidence);
       } else if (breweryHit) {
-        const previous = byBrewery.get(breweryHit.value.id);
-        if (!previous || (previous.kind === "first" && kind === "start"))
-          byBrewery.set(breweryHit.value.id, {
-            ...evidence,
-            brewery: breweryHit.value,
-          });
+        keepIntakeEvidence(byBrewery, breweryHit.value.id, {
+          ...evidence,
+          brewery: breweryHit.value,
+        });
       }
     }
   }
-  return { byBrand, byBrewery: [...byBrewery.values()] };
+  return {
+    byBrand,
+    byBrewery: [...byBrewery.values()].sort(
+      (a, b) => postTime(b.post) - postTime(a.post),
+    ),
+  };
 }
 
 export function matchInstagramBrands(
   posts: readonly InstagramPost[],
   brands: readonly Brand[],
   isAvailable: (id: string) => boolean,
+  intakeByBrand?: ReadonlyMap<string, InstagramIntakeEvidence>,
 ) {
   const dictionary = new Map<string, Brand[]>();
   for (const brand of brands) {
@@ -294,6 +326,10 @@ export function matchInstagramBrands(
       dictionary.set(alias, group);
     }
   }
+  const rules = [...dictionary].map(([name, value]) => ({
+    ...mentionRule(name, japaneseKana),
+    value,
+  }));
 
   const candidates = new Map<
     string,
@@ -308,37 +344,18 @@ export function matchInstagramBrands(
     if (!post.caption) continue;
     const caption = normalize(post.caption);
     let offsets: ReturnType<typeof captionOffsets> | undefined;
-    const matches: { start: number; end: number; brands: Brand[] }[] = [];
-    for (const [alias, group] of dictionary) {
-      const exactWord =
-        alias.length === 1 ||
-        /^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u.test(alias) ||
-        /^[a-z\d]+$/i.test(alias);
-      for (
-        let start = caption.indexOf(alias);
-        start !== -1;
-        start = caption.indexOf(alias, start + alias.length)
-      ) {
-        const end = start + alias.length;
-        if (exactWord && !delimited(caption, start, end)) continue;
-        matches.push({ start, end, brands: group });
-      }
-    }
+    const matches = findMentions(caption, 0, rules);
 
     // A shorter name inside a longer match is not separate evidence.
     matches.sort(
       (a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start,
     );
-    const used = new Set<number>();
+    const used = new Uint8Array(caption.length);
     const found = new Set<string>();
     for (const match of matches) {
-      const positions = Array.from(
-        { length: match.end - match.start },
-        (_, i) => match.start + i,
-      );
-      if (positions.some((position) => used.has(position))) continue;
-      positions.forEach((position) => used.add(position));
-      for (const brand of match.brands) {
+      if (used.subarray(match.start, match.end).includes(1)) continue;
+      used.fill(1, match.start, match.end);
+      for (const brand of match.value) {
         if (found.has(brand.id) || isAvailable(brand.id)) continue;
         found.add(brand.id);
         const previous = candidates.get(brand.id);
@@ -369,10 +386,15 @@ export function matchInstagramBrands(
       }
     }
   }
-  return [...candidates.values()].sort(
-    (a, b) =>
-      b.count - a.count ||
-      b.post.timestamp.localeCompare(a.post.timestamp) ||
-      a.brand.name.localeCompare(b.brand.name, "ja"),
-  );
+  return [...candidates.values()]
+    .map((candidate) => {
+      const intake = intakeByBrand?.get(candidate.brand.id);
+      return { ...candidate, intake, source: intake?.post ?? candidate.post };
+    })
+    .sort(
+      (a, b) =>
+        postTime(b.source) - postTime(a.source) ||
+        b.count - a.count ||
+        a.brand.name.localeCompare(b.brand.name, "ja"),
+    );
 }
