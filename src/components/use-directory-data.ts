@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { loadDirectoryCatalog } from "@/lib/directory-catalog";
+import {
+  loadDirectoryCatalog,
+  loadShopDirectory,
+} from "@/lib/directory-catalog";
 import { sortBrands } from "@/lib/brand-index";
 import {
   directoryLabels,
@@ -10,12 +13,15 @@ import {
 } from "@/lib/directory-index";
 import { loadBrandShopCounts, loadBrandShops } from "@/lib/brand-shops";
 import { loadBreweryBrands, type BreweryBrand } from "@/lib/brewery-brands";
-import { errorMessage, fetchJson } from "@/lib/client";
+import { errorMessage } from "@/lib/client";
 import { supabase } from "@/lib/supabase/browser";
 import type { Brand, EntityType } from "@/lib/types";
 
 export function useDirectoryCatalog(type: EntityType) {
-  const [items, setItems] = useState<DirectoryItem[]>([]);
+  const [catalog, setCatalog] = useState<{
+    items: DirectoryItem[];
+    counts: Record<string, number>;
+  }>({ items: [], counts: {} });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -23,9 +29,16 @@ export function useDirectoryCatalog(type: EntityType) {
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    void loadDirectoryCatalog(type, controller.signal)
+    const request =
+      type === "shop"
+        ? loadShopDirectory(controller.signal, revision > 0)
+        : loadDirectoryCatalog(type, controller.signal).then((items) => ({
+            items,
+            counts: {},
+          }));
+    void request
       .then((result) => {
-        if (!controller.signal.aborted) setItems(result);
+        if (!controller.signal.aborted) setCatalog(result);
       })
       .catch((reason) => {
         if (!controller.signal.aborted)
@@ -42,7 +55,7 @@ export function useDirectoryCatalog(type: EntityType) {
     return () => controller.abort();
   }, [type, revision]);
   return {
-    items,
+    ...catalog,
     loading,
     error,
     retry: () => setRevision((value) => value + 1),
@@ -50,55 +63,67 @@ export function useDirectoryCatalog(type: EntityType) {
 }
 
 export function useDirectoryBrandFilter(brandId?: string) {
-  const [state, setState] = useState<{
-    id: string;
-    name?: string;
-    shopIds?: ReadonlySet<string>;
-    error?: string;
-  }>();
+  const [results, setResults] = useState<
+    Record<
+      string,
+      {
+        name?: string;
+        shopIds?: ReadonlySet<string>;
+        error?: string;
+      }
+    >
+  >({});
+  const result = brandId ? results[brandId] : undefined;
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
-    if (!brandId) return;
+    if (!brandId || result) return;
     const controller = new AbortController();
     const { signal } = controller;
     void (async () => {
       const db = await supabase();
       if (!db) throw new Error("接続先が設定されていません");
-      const { data, error } = await db
-        .from("brands")
-        .select("name")
-        .eq("id", brandId)
-        .eq("is_active", true)
-        .in("registration_status", ["approved", "pending"])
-        .abortSignal(signal)
-        .maybeSingle();
+      const [{ data, error }, shops] = await Promise.all([
+        db
+          .from("brands")
+          .select("name")
+          .eq("id", brandId)
+          .eq("is_active", true)
+          .in("registration_status", ["approved", "pending"])
+          .abortSignal(signal)
+          .maybeSingle(),
+        loadBrandShops(db, brandId, signal),
+      ]);
       if (error) throw error;
-      if (signal.aborted) return;
-      const shops = data ? await loadBrandShops(db, brandId, signal) : [];
-      if (!signal.aborted) {
-        setState({
-          id: brandId,
-          name: data?.name,
-          shopIds: new Set(shops.map((shop) => shop.id)),
-        });
-      }
+      if (!signal.aborted)
+        setResults((current) => ({
+          ...current,
+          [brandId]: {
+            name: data?.name,
+            shopIds: new Set(data ? shops.map((shop) => shop.id) : []),
+          },
+        }));
     })().catch((reason) => {
       if (!signal.aborted)
-        setState({
-          id: brandId,
-          error: errorMessage(reason, "取扱店舗を取得できませんでした"),
-        });
+        setResults((current) => ({
+          ...current,
+          [brandId]: {
+            error: errorMessage(reason, "取扱店舗を取得できませんでした"),
+          },
+        }));
     });
     return () => controller.abort();
-  }, [brandId, revision]);
-
-  const result = state?.id === brandId ? state : undefined;
+  }, [brandId, result, revision]);
   return {
     ...result,
     loading: Boolean(brandId && !result),
     retry: () => {
-      setState(undefined);
+      if (!brandId) return;
+      setResults((current) => {
+        const next = { ...current };
+        delete next[brandId];
+        return next;
+      });
       setRevision((value) => value + 1);
     },
   };
@@ -152,7 +177,6 @@ const emptyRelatedData: RelatedData = { counts: {}, brands: {}, error: "" };
 const relatedErrors = {
   brand: "取扱店舗数を取得できませんでした",
   brewery: "酒蔵の銘柄を取得できませんでした",
-  shop: "取扱銘柄数を取得できませんでした",
 } as const;
 
 export function useDirectoryRelatedData(type: EntityType, ids: string[]) {
@@ -164,41 +188,17 @@ export function useDirectoryRelatedData(type: EntityType, ids: string[]) {
   });
   const [revision, setRevision] = useState(0);
   useEffect(() => {
-    if (!relatedIds) return;
+    if (!relatedIds || type === "shop") return;
     const controller = new AbortController();
     void (async () => {
       let counts: Record<string, number> = {};
       let brands: Record<string, BreweryBrand[]> = {};
-      if (type === "shop") {
-        const shopIds = relatedIds.split(",");
-        const batchSize = 500;
-        for (let offset = 0; offset < shopIds.length; offset += batchSize) {
-          const batch = shopIds.slice(offset, offset + batchSize).join(",");
-          Object.assign(
-            counts,
-            await fetchJson<Record<string, number>>(
-              `/api/shops/brand-totals?ids=${encodeURIComponent(batch)}`,
-              { signal: controller.signal },
-              relatedErrors[type],
-            ),
-          );
-        }
-      } else {
-        const db = await supabase();
-        if (!db) throw new Error("接続先が設定されていません");
-        if (type === "brewery")
-          brands = await loadBreweryBrands(
-            db,
-            relatedIds.split(","),
-            controller.signal,
-          );
-        else
-          counts = await loadBrandShopCounts(
-            db,
-            relatedIds.split(","),
-            controller.signal,
-          );
-      }
+      const db = await supabase();
+      if (!db) throw new Error("接続先が設定されていません");
+      const ids = relatedIds.split(",");
+      if (type === "brewery")
+        brands = await loadBreweryBrands(db, ids, controller.signal);
+      else counts = await loadBrandShopCounts(db, ids, controller.signal);
       if (!controller.signal.aborted)
         setData({ key, counts, brands, error: "" });
     })().catch((reason) => {
@@ -213,7 +213,6 @@ export function useDirectoryRelatedData(type: EntityType, ids: string[]) {
   }, [relatedIds, key, type, revision]);
   return {
     ...(data.key === key ? data : emptyRelatedData),
-    loading: Boolean(key && data.key !== key),
     retry: () => {
       setData({ ...emptyRelatedData, key: "" });
       setRevision((value) => value + 1);

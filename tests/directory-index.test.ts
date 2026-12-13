@@ -419,6 +419,10 @@ test("shop brand totals sort the full filtered result before pagination", () => 
     name_kana: `さけや${String(index).padStart(2, "0")}`,
     prefecture: index === 34 ? "大阪府" : "東京都",
     city: "新宿区",
+    created_at:
+      index < 2
+        ? new Date(Date.UTC(2026, 11, 2 - index)).toISOString()
+        : undefined,
     latitude: null,
     longitude: null,
     is_active: true,
@@ -427,13 +431,13 @@ test("shop brand totals sort the full filtered result before pagination", () => 
     new URLSearchParams("region_prefecture=東京都"),
     "shop",
   );
-  const counts = { "0": 2, "1": 2, "33": 27, "34": 50 };
+  const counts = { "0": 2, "1": 2, "2": 2, "33": 27, "34": 50 };
   const first = directoryPage("shop", shops, filters, undefined, counts);
   assert.equal(first.count, 34);
   assert.equal(first.items.length, 30);
   assert.deepEqual(
-    first.items.slice(0, 3).map(({ id }) => id),
-    ["33", "0", "1"],
+    first.items.slice(0, 4).map(({ id }) => id),
+    ["33", "1", "0", "2"],
   );
   assert.equal(filters.sort, "brand-count");
   assert.equal(directorySearchParams(filters, "shop").has("sort"), false);

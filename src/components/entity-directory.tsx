@@ -56,39 +56,33 @@ export function EntityDirectory({ type }: { type: EntityType }) {
     if (!composing.current) setQuery(filters.query);
   }, [filters.query]);
 
-  const { items, loading, error, retry } = useDirectoryCatalog(type);
+  const {
+    items,
+    counts: shopBrandCounts,
+    loading,
+    error,
+    retry,
+  } = useDirectoryCatalog(type);
   const brandFilter = useDirectoryBrandFilter(filters.brandId);
   const brandSuggestions = useDirectoryBrandSuggestions(
     type === "shop" ? filters.query : undefined,
   );
-  const sortByBrandCount = filters.sort === "brand-count";
-  const shopTotals = useDirectoryRelatedData(
-    "shop",
-    sortByBrandCount && !loading && !error ? items.map((item) => item.id) : [],
-  );
-  const directoryLoading = loading || brandFilter.loading || shopTotals.loading;
-  const directoryError = error || brandFilter.error || shopTotals.error;
+  const directoryLoading = loading || brandFilter.loading;
+  const directoryError = error || brandFilter.error;
   const label = directoryLabels[type];
   const pathname = directoryPaths[type];
 
   const result = useMemo(
     () =>
-      directoryPage(
-        type,
-        items,
-        filters,
-        brandFilter.shopIds,
-        shopTotals.counts,
-      ),
-    [type, items, filters, brandFilter.shopIds, shopTotals.counts],
+      directoryPage(type, items, filters, brandFilter.shopIds, shopBrandCounts),
+    [type, items, filters, brandFilter.shopIds, shopBrandCounts],
   );
-  const pageRelatedData = useDirectoryRelatedData(
+  const relatedData = useDirectoryRelatedData(
     type,
-    !sortByBrandCount && !directoryLoading && !directoryError
+    type !== "shop" && !directoryLoading && !directoryError
       ? result.items.map((item) => item.id)
       : [],
   );
-  const relatedData = sortByBrandCount ? shopTotals : pageRelatedData;
 
   const returnParams = directorySearchParams(
     { ...filters, page: result.page },
@@ -309,13 +303,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
           <button
             className="button small ghost"
             type="button"
-            onClick={
-              error
-                ? retry
-                : brandFilter.error
-                  ? brandFilter.retry
-                  : shopTotals.retry
-            }
+            onClick={error ? retry : brandFilter.retry}
           >
             再読み込み
           </button>
@@ -343,7 +331,11 @@ export function EntityDirectory({ type }: { type: EntityType }) {
                   type={type}
                   item={item}
                   returnTo={returnTo}
-                  relatedCount={relatedData.counts[item.id]}
+                  relatedCount={
+                    (type === "shop" ? shopBrandCounts : relatedData.counts)[
+                      item.id
+                    ]
+                  }
                   breweryBrands={relatedData.brands[item.id]}
                   error={Boolean(relatedData.error)}
                   onFilterChange={updateFilters}

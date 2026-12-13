@@ -204,6 +204,11 @@ export function directoryPage(
               const count =
                 (shopBrandCounts?.[b.id] ?? 0) - (shopBrandCounts?.[a.id] ?? 0);
               if (count) return count;
+              const aDate = registrationTime(type, a);
+              const bDate = registrationTime(type, b);
+              const registration =
+                Number(!aDate) - Number(!bDate) || aDate - bDate;
+              if (registration) return registration;
             }
             if (sort === "region") {
               const aPrefecture = directoryPrefecture(type, a) ?? "";

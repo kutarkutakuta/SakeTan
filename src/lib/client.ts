@@ -66,8 +66,14 @@ export function isAbortError(reason: unknown) {
   return reason instanceof DOMException && reason.name === "AbortError";
 }
 
+let mutationRevision = 0;
+
+export function getMutationRevision() {
+  return mutationRevision;
+}
+
 export async function mutate<T = string>(body: unknown) {
-  return fetchJson<{ id: T }>(
+  const result = await fetchJson<{ id: T }>(
     "/api/action",
     {
       method: "POST",
@@ -76,4 +82,6 @@ export async function mutate<T = string>(body: unknown) {
     },
     "保存できませんでした",
   );
+  mutationRevision += 1;
+  return result;
 }

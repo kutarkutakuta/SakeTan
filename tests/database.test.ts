@@ -2061,3 +2061,33 @@ test("approved shop product imports are atomic, repeatable, and keep private pro
   await asUser(alice);
   await assert.rejects(db.query("select * from public.shop_product_imports"));
 });
+
+test("shop directory returns active cards with their displayed brand counts", async () => {
+  await asUser(null);
+  const { rows: cards } = await db.query<{ id: string; brand_count: number }>(
+    "select id,brand_count from public.shop_directory()",
+  );
+  assert.ok(cards.some((card) => card.id === shop));
+  const { rows: totals } = await db.query<{ shop_id: string; total: number }>(
+    "select * from public.shop_brand_totals($1::uuid[])",
+    [cards.map((card) => card.id)],
+  );
+  const countByShop = new Map(totals.map((row) => [row.shop_id, row.total]));
+  for (const card of cards)
+    assert.equal(card.brand_count, countByShop.get(card.id));
+  const remaining = cards.slice(1).map((card) => card.id);
+  const { rows: afterFirst } = await db.query<{ id: string }>(
+    "select id from public.shop_directory($1)",
+    [cards[0].id],
+  );
+  assert.deepEqual(
+    afterFirst.map((card) => card.id),
+    remaining,
+  );
+  assert.equal(
+    await scalar<number>(
+      "select count(*)::int from public.shop_directory(null,1)",
+    ),
+    1,
+  );
+});

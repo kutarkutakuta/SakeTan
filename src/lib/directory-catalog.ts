@@ -1,6 +1,76 @@
+import { fetchJson, getMutationRevision } from "@/lib/client";
 import { supabase } from "@/lib/supabase/browser";
 import { directoryLabels, type DirectoryItemByType } from "./directory-index";
-import type { EntityType } from "./types";
+import type { EntityType, Shop } from "./types";
+
+type ShopDirectory = { items: Shop[]; counts: Record<string, number> };
+type ShopDirectoryRow = Shop & { brand_count: number };
+let recentShopDirectory:
+  { result: ShopDirectory; expires: number; revision: number } | undefined;
+
+export async function loadShopDirectory(signal: AbortSignal, refresh = false) {
+  const revision = getMutationRevision();
+  if (
+    !refresh &&
+    recentShopDirectory?.revision === revision &&
+    Date.now() < recentShopDirectory.expires
+  ) {
+    signal.throwIfAborted();
+    return recentShopDirectory.result;
+  }
+
+  const result = await fetchShopDirectory(signal);
+  signal.throwIfAborted();
+  if (revision === getMutationRevision())
+    recentShopDirectory = { result, expires: Date.now() + 60_000, revision };
+  return result;
+}
+
+async function fetchShopDirectory(signal: AbortSignal): Promise<ShopDirectory> {
+  const db = await supabase();
+  if (!db) throw new Error("酒屋一覧の接続先が設定されていません");
+
+  const items: Shop[] = [];
+  const counts: Record<string, number> = {};
+  const limit = 1000;
+  let after: string | null = null;
+  for (;;) {
+    const { data, error } = await db
+      .rpc("shop_directory", { p_after: after, p_limit: limit })
+      .abortSignal(signal);
+    signal.throwIfAborted();
+    if (error?.code === "PGRST202" && !after)
+      return fetchLegacyShopDirectory(signal);
+    if (error)
+      throw new Error("酒屋一覧を取得できませんでした", { cause: error });
+
+    const page = (data ?? []) as ShopDirectoryRow[];
+    for (const { brand_count, ...shop } of page) {
+      items.push(shop);
+      counts[shop.id] = Number(brand_count);
+    }
+    if (page.length < limit) return { items, counts };
+    after = page[page.length - 1].id;
+  }
+}
+
+async function fetchLegacyShopDirectory(
+  signal: AbortSignal,
+): Promise<ShopDirectory> {
+  const items = await loadDirectoryCatalog("shop", signal);
+  const batches = [];
+  for (let offset = 0; offset < items.length; offset += 500) {
+    const ids = items.slice(offset, offset + 500).map(({ id }) => id);
+    batches.push(
+      fetchJson<Record<string, number>>(
+        `/api/shops/brand-totals?ids=${encodeURIComponent(ids.join(","))}`,
+        { signal },
+        "取扱銘柄数を取得できませんでした",
+      ),
+    );
+  }
+  return { items, counts: Object.assign({}, ...(await Promise.all(batches))) };
+}
 
 const catalogs = {
   brand: {
@@ -14,7 +84,8 @@ const catalogs = {
   },
   shop: {
     table: "shops",
-    fields: "id,name,name_kana,prefecture,city,is_active,created_at,official_website_url,online_shop_url,social_urls",
+    fields:
+      "id,name,name_kana,prefecture,city,is_active,created_at,official_website_url,online_shop_url,social_urls",
   },
 } as const;
 
