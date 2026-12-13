@@ -33,7 +33,6 @@ export type DirectoryFilters = {
   brandId?: string;
   region?: MapRegion;
 };
-export const directoryPageSize = 30;
 export const directoryLabels = {
   brand: "銘柄",
   brewery: "酒蔵",
@@ -236,11 +235,12 @@ export function directoryPage(
               ) || a.id.localeCompare(b.id)
             );
           });
-  const pageCount = Math.max(1, Math.ceil(sorted.length / directoryPageSize));
+  const pageSize = type === "brand" ? 50 : 30;
+  const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
   const page = Math.min(filters.page, pageCount);
-  const start = (page - 1) * directoryPageSize;
+  const start = (page - 1) * pageSize;
   return {
-    items: sorted.slice(start, start + directoryPageSize),
+    items: sorted.slice(start, start + pageSize),
     count: sorted.length,
     page,
     pageCount,
