@@ -19,7 +19,6 @@ export type InstagramPostsKV = {
 
 const freshFor = 30 * 60;
 const unavailableFor = 10 * 60;
-const inFlight = new Map<string, Promise<Page>>();
 
 function signature(scope: string, cursor: string, secret: string) {
   return createHmac("sha256", secret)
@@ -61,43 +60,35 @@ export async function cachedInstagramPosts(
     .update(JSON.stringify([scope, after]))
     .digest("hex");
   const key = "instagram-posts:v1:" + digest;
-  const pending = inFlight.get(key);
-  if (pending) return pending;
+  let entry: Entry | null;
+  try {
+    entry = await kv.get(key, "json");
+  } catch {
+    throw new InstagramFeedError(
+      "投稿キャッシュを取得できませんでした。時間をおいて再試行してください。",
+      503,
+    );
+  }
+  if (entry && "page" in entry) return entry.page;
+  if (entry && "unavailable" in entry)
+    throw new InstagramFeedError(entry.unavailable, 422);
 
-  const read = async () => {
-    let entry: Entry | null;
-    try {
-      entry = await kv.get(key, "json");
-    } catch {
-      throw new InstagramFeedError(
-        "投稿キャッシュを取得できませんでした。時間をおいて再試行してください。",
-        503,
-      );
-    }
-    if (entry && "page" in entry) return entry.page;
-    if (entry && "unavailable" in entry)
-      throw new InstagramFeedError(entry.unavailable, 422);
-
-    try {
-      const page = await load();
+  let page: Page;
+  try {
+    page = await load();
+  } catch (error) {
+    if (error instanceof InstagramFeedError && error.status === 422)
       await kv
-        .put(key, JSON.stringify({ page }), { expirationTtl: freshFor })
+        .put(key, JSON.stringify({ unavailable: error.message }), {
+          expirationTtl: unavailableFor,
+        })
         .catch(logWriteFailure);
-      return page;
-    } catch (error) {
-      if (error instanceof InstagramFeedError && error.status === 422)
-        await kv
-          .put(key, JSON.stringify({ unavailable: error.message }), {
-            expirationTtl: unavailableFor,
-          })
-          .catch(logWriteFailure);
-      throw error;
-    }
-  };
-
-  const result = read().finally(() => inFlight.delete(key));
-  inFlight.set(key, result);
-  return result;
+    throw error;
+  }
+  await kv
+    .put(key, JSON.stringify({ page }), { expirationTtl: freshFor })
+    .catch(logWriteFailure);
+  return page;
 }
 
 function logWriteFailure() {
