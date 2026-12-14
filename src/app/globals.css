@@ -4,6 +4,7 @@
   --text: #252522;
   --muted: #74736d;
   --primary: #b84a3a;
+  --detail-band: #74382e;
   --line: #e6e3db;
   --tint: #f7ece8;
   --radius: 18px;
@@ -1746,6 +1747,7 @@ nav {
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: 10px;
+  color: var(--text);
   background: var(--surface);
   box-shadow: 0 4px 14px #25252226;
 }
@@ -2523,6 +2525,7 @@ nav {
   margin-left: 7px;
 }
 .quick-post {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
@@ -2860,7 +2863,7 @@ body:has(.shop-brand-filter-dialog[open]) {
   color: white;
 }
 .brand-status-select {
-  flex: 0 1 210px;
+  flex: 0 1 clamp(170px, 18vw, 210px);
   min-width: 170px;
 }
 .brand-status-select select {
@@ -3009,17 +3012,53 @@ body:has(.shop-brand-filter-dialog[open]) {
   }
 }
 .page.post-page {
-  --directory-title-top: 10px;
-  padding-top: var(--directory-title-top);
+  padding-top: 0;
   padding-bottom: 16px;
 }
-.post-page .quick-post > .post-page-head {
-  margin-bottom: 0;
+.post-page-start {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
 }
 .post-page-head {
-  z-index: 1;
+  --page-title-band-color: var(--detail-band);
+  --post-page-head-padding: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(min(21rem, 60%), 1fr) minmax(0, max-content);
+  gap: 6px 14px;
+  padding-block: var(--post-page-head-padding);
+  color: #fff;
+}
+/* Preserve the expanded grid's footprint so collapsing it cannot move the page. */
+.post-page-head[data-compact="true"] {
+  pointer-events: none;
+}
+.post-page-head[data-compact="true"]::before {
+  content: none;
+}
+.post-page-head[data-compact="true"] .post-page-title {
+  pointer-events: auto;
+  transform: translateY(calc(-1 * var(--post-page-head-padding)));
+}
+.post-page-head[data-compact="true"] .post-page-tools,
+.post-page-head[data-compact="true"] .post-page-heading .master-external-links {
+  visibility: hidden;
+}
+.post-page > .post-page-head {
+  margin-bottom: 8px;
 }
 .post-page-title {
+  position: relative;
+  isolation: isolate;
+  align-self: start;
+  padding-block: 4px;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -3027,28 +3066,66 @@ body:has(.shop-brand-filter-dialog[open]) {
   min-width: 0;
   gap: 2px;
 }
-.post-page-head .post-page-title h1 {
-  font-size: 20px;
-}
-.post-page-actions {
+.post-page-heading {
   display: flex;
-  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+.post-page-heading h1 {
+  white-space: nowrap;
+  font-size: 20px;
+  line-height: 1.3;
+}
+.post-page-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: center;
+  justify-content: flex-end;
   gap: 6px;
 }
-.post-page-actions .button {
-  min-height: 44px;
-  padding: 9px 14px;
+.post-page-fixed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.post-page-tools .button {
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 14px;
   white-space: nowrap;
+}
+.post-page-tools :is(.button.ghost, .shop-page-menu-trigger) {
+  border-color: #ffffff60;
+  background: #ffffff12;
+  color: #fff;
+}
+.post-page-tools .shop-page-menu-trigger {
+  width: 40px;
+  height: 40px;
+}
+.post-page-tools .shop-page-menu[open] .shop-page-menu-trigger,
+.post-page-tools .shop-page-menu-trigger:hover {
+  background: #ffffff24;
+}
+.post-page-tools :is(.button, .shop-page-menu-trigger):focus-visible,
+.post-page-heading .master-external-links a:focus-visible {
+  outline-color: #fff;
 }
 .post-shop {
   display: inline-flex;
   align-items: flex-start;
   min-width: 0;
   gap: 5px;
-  color: #a34737;
+  color: inherit;
   font-size: 16px;
   font-weight: 500;
   line-height: 1.4;
+}
+.post-shop:focus-visible {
+  outline-color: #fff;
 }
 .post-shop:hover {
   text-decoration: underline;
@@ -3067,8 +3144,10 @@ body:has(.shop-brand-filter-dialog[open]) {
   overflow-wrap: anywhere;
 }
 .shop-heading-location {
-  color: var(--muted);
   font-size: 14px;
+}
+.post-shop .shop-heading-location {
+  color: #f1dbd4;
 }
 .shop-comment-heading-meta {
   display: flex;
@@ -3109,11 +3188,6 @@ body:has(.shop-brand-filter-dialog[open]) {
 }
 .shop-copy-handle {
   display: none;
-}
-.instagram-brand-entry {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 8px;
 }
 .instagram-brand-dialog {
   overflow-anchor: none;
@@ -3711,7 +3785,7 @@ body:has(.shop-brand-filter-dialog[open]) {
   padding-top: 0;
 }
 .master-detail-head.master-detail-banner {
-  --page-title-band-color: #74382e;
+  --page-title-band-color: var(--detail-band);
   --master-banner-text: #fff;
   position: relative;
   isolation: isolate;
@@ -3723,7 +3797,9 @@ body:has(.shop-brand-filter-dialog[open]) {
   color: var(--master-banner-text);
 }
 .master-detail-banner::before,
-.directory-page-head::before {
+.directory-page-head::before,
+.post-page-head::before,
+.post-page-head[data-compact="true"] .post-page-title::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -3811,9 +3887,6 @@ body:has(.shop-brand-filter-dialog[open]) {
 }
 .master-detail-actions .shop-page-menu-trigger:focus-visible {
   outline-color: var(--master-banner-text);
-}
-.master-detail-actions .shop-page-menu-panel {
-  color: var(--text);
 }
 .master-detail-dialog {
   color: var(--text);
@@ -5346,23 +5419,46 @@ a.directory-page-number:hover {
   .page.post-page {
     padding-bottom: 12px;
   }
-  .post-page:has(.post-page-actions) {
+  .post-page:has(.post-page-fixed-actions) {
     padding-bottom: calc(74px + env(safe-area-inset-bottom));
   }
-  .post-page-actions {
+  .post-page-fixed-actions {
     position: fixed;
     z-index: 700;
     right: max(12px, env(safe-area-inset-right));
     bottom: calc(12px + env(safe-area-inset-bottom));
     left: max(12px, env(safe-area-inset-left));
+    visibility: visible;
+    pointer-events: auto;
   }
-  .post-page-actions .button {
+  .post-page-tools .post-page-fixed-actions .button {
     flex: 1 1 0;
     min-width: 0;
     min-height: 50px;
     gap: 5px;
     padding-inline: 6px;
     font-size: 14px;
+  }
+  .post-page-tools .post-page-fixed-actions .button:focus-visible {
+    outline-color: var(--primary);
+  }
+  .post-page-head {
+    grid-template-columns: minmax(min(11rem, 62%), 1fr) minmax(0, max-content);
+  }
+  .post-page-heading .master-external-links {
+    gap: 2px;
+  }
+  .post-page-heading .master-external-links a {
+    width: 32px;
+  }
+  .post-page-tools .post-instagram-action {
+    width: 40px;
+  }
+  .post-instagram-action > span {
+    display: none;
+  }
+  .post-page-heading h1 {
+    font-size: 18px;
   }
   .brand-status-select {
     flex: 0 0 152px;

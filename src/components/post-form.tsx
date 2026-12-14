@@ -422,7 +422,21 @@ export function PostForm({
   return (
     <div className="quick-post">
       <PostPageHeader shopId={shop.id} shop={shop}>
-        <div className="post-page-actions">
+        {shop.is_active && shop.social_urls?.some(instagramUsername) && (
+          <button
+            type="button"
+            className="button small ghost post-instagram-action"
+            aria-label="Instagramから銘柄を探す"
+            title="Instagramから銘柄を探す"
+            aria-haspopup="dialog"
+            disabled={catalogBusy || !catalog.length || working.size > 0}
+            onClick={() => setInstagramOpen(true)}
+          >
+            <Instagram size={16} aria-hidden="true" />
+            <span>Instagramから銘柄を探す</span>
+          </button>
+        )}
+        <div className="post-page-fixed-actions">
           {!catalogBusy && (
             <button
               type="button"
@@ -488,20 +502,6 @@ export function PostForm({
           </details>
         )}
       </PostPageHeader>
-      {shop.is_active && shop.social_urls?.some(instagramUsername) && (
-        <div className="instagram-brand-entry">
-          <button
-            type="button"
-            className="button small ghost"
-            aria-haspopup="dialog"
-            disabled={catalogBusy || !catalog.length || working.size > 0}
-            onClick={() => setInstagramOpen(true)}
-          >
-            <Instagram size={16} aria-hidden="true" />
-            Instagramから銘柄を探す
-          </button>
-        </div>
-      )}
       {instagramOpen && (
         <InstagramBrandDialog
           key={shop.id}

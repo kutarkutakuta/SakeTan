@@ -86,8 +86,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       );
       let bottom = visibleBottom;
       for (const actions of document.querySelectorAll(
-        ".post-page-actions, .sticky-post",
+        ".sticky-post, .post-page-fixed-actions",
       )) {
+        if (
+          actions.classList.contains("post-page-fixed-actions") &&
+          getComputedStyle(actions).position !== "fixed"
+        )
+          continue;
         const rect = actions.getBoundingClientRect();
         if (rect.height > 0 && rect.top < bottom && rect.bottom > visibleTop)
           bottom = rect.top;
