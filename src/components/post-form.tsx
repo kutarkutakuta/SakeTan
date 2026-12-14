@@ -99,7 +99,10 @@ export function PostForm({
   const [catalogBusy, setCatalogBusy] = useState(true);
   const [working, setWorking] = useState<Set<string>>(new Set());
   const pendingAdds = useRef(new Set<string>());
-  const [requestOpen, setRequestOpen] = useState(false);
+  const [requestSource, setRequestSource] = useState<
+    "manual" | "instagram" | null
+  >(null);
+  const requestOpen = requestSource !== null;
   const [commentOpen, setCommentOpen] = useState(false);
   const [instagramOpen, setInstagramOpen] = useState(false);
   const requestTitleId = useId();
@@ -280,24 +283,31 @@ export function PostForm({
     setQuery(value);
   }
 
-  async function addBrand(brand: Brand, onAdded?: () => void, quiet = false) {
+  async function addBrand(
+    brand: Brand,
+    onAdded?: () => void,
+    source?: "instagram",
+  ) {
     if (pendingAdds.current.has(brand.id)) return false;
     pendingAdds.current.add(brand.id);
     setWorking((current) => new Set(current).add(brand.id));
     try {
-      await mutate({
-        kind: "shop_brand_status",
-        shop_id: shop.id,
-        brand_id: brand.id,
-        status: "available",
-        reason: null,
-      });
+      await mutate(
+        {
+          kind: "shop_brand_status",
+          shop_id: shop.id,
+          brand_id: brand.id,
+          status: "available",
+          reason: null,
+        },
+        source,
+      );
       onRelationStatusChange(brand.id, "available");
-      if (!quiet) showToast(`${brand.name}を「取扱あり」にしました`);
+      if (!source) showToast(`${brand.name}を「取扱あり」にしました`);
       onAdded?.();
       return true;
     } catch (reason) {
-      if (!quiet)
+      if (!source)
         showToast(
           reason instanceof Error ? reason.message : "追加できませんでした",
           "error",
@@ -343,7 +353,7 @@ export function PostForm({
     }
   }
 
-  function openBrandRequest() {
+  function openBrandRequest(source: "manual" | "instagram") {
     setRequestBrandName("");
     setRequestBrandKana("");
     setRequestBreweryId(null);
@@ -351,12 +361,12 @@ export function PostForm({
     setRequestBreweryResults([]);
     setRequestNote("");
     setRequestError("");
-    setRequestOpen(true);
+    setRequestSource(source);
   }
 
   function closeBrandRequest() {
     requestDialogRef.current?.close();
-    setRequestOpen(false);
+    setRequestSource(null);
   }
 
   async function submitMissingBrand() {
@@ -371,15 +381,18 @@ export function PostForm({
     setRequestBusy(true);
     setRequestError("");
     try {
-      const result = await mutate<string>({
-        kind: "brand_application",
-        name: brandName,
-        name_kana: brandKana || null,
-        brewery_id: requestBreweryId,
-        brewery_name: requestedBreweryName,
-        reason: requestNote.trim() || null,
-        shop_id: shop.id,
-      });
+      const result = await mutate<string>(
+        {
+          kind: "brand_application",
+          name: brandName,
+          name_kana: brandKana || null,
+          brewery_id: requestBreweryId,
+          brewery_name: requestedBreweryName,
+          reason: requestNote.trim() || null,
+          shop_id: shop.id,
+        },
+        requestSource === "instagram" ? requestSource : undefined,
+      );
       const pendingBrand: Brand = {
         id: result.id,
         name: brandName,
@@ -415,7 +428,7 @@ export function PostForm({
               type="button"
               className="button"
               aria-haspopup="dialog"
-              onClick={openBrandRequest}
+              onClick={() => openBrandRequest("manual")}
             >
               <FilePenLine size={17} aria-hidden="true" />
               新規銘柄の申請
@@ -475,7 +488,7 @@ export function PostForm({
           </details>
         )}
       </PostPageHeader>
-      {copyAllowed && shop.social_urls?.some(instagramUsername) && (
+      {shop.is_active && shop.social_urls?.some(instagramUsername) && (
         <div className="instagram-brand-entry">
           <button
             type="button"
@@ -499,10 +512,10 @@ export function PostForm({
           onAdd={(brand) =>
             relationStatuses.get(brand.id) === "available"
               ? Promise.resolve(false)
-              : addBrand(brand, undefined, true)
+              : addBrand(brand, undefined, "instagram")
           }
           onClose={() => setInstagramOpen(false)}
-          onRequestBrand={openBrandRequest}
+          onRequestBrand={() => openBrandRequest("instagram")}
         />
       )}
       <BrandListFilters
@@ -549,9 +562,7 @@ export function PostForm({
       <div className="brand-options" aria-live="polite">
         <div className="brand-options-title">
           <span className="brand-options-title-text">
-            {isBrowsingCatalog
-              ? "絞り込み結果"
-              : "この酒屋の取扱情報"}
+            {isBrowsingCatalog ? "絞り込み結果" : "この酒屋の取扱情報"}
           </span>
           <BrandFilterCount
             visibleCount={visibleBrands.length}
@@ -800,11 +811,7 @@ export function PostForm({
                 </p>
               )}
               <div className="shop-copy-actions">
-                <button
-                  type="submit"
-                  className="button"
-                  disabled={requestBusy}
-                >
+                <button type="submit" className="button" disabled={requestBusy}>
                   {requestBusy ? "申請しています…" : "申請して取扱に追加"}
                 </button>
                 <button

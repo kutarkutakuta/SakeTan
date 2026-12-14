@@ -80,6 +80,7 @@ export function InstagramBrandDialog({
   const dialog = useRef<HTMLDialogElement>(null);
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [canManage, setCanManage] = useState(false);
   const [posts, setPosts] = useState<InstagramPost[] | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadRequest, setLoadRequest] = useState<{ after?: string }>({});
@@ -109,7 +110,11 @@ export function InstagramBrandDialog({
     const controller = new AbortController();
     const params = new URLSearchParams({ shop_id: shop.id });
     if (loadRequest.after) params.set("after", loadRequest.after);
-    void fetchJson<{ posts: InstagramPost[]; nextCursor: string | null }>(
+    void fetchJson<{
+      posts: InstagramPost[];
+      nextCursor: string | null;
+      canManage: boolean;
+    }>(
       "/api/instagram/recent-posts?" + params,
       { signal: controller.signal, cache: "no-store" },
       "Instagramの投稿を取得できませんでした",
@@ -126,6 +131,7 @@ export function InstagramBrandDialog({
           );
         });
         setNextCursor(result.nextCursor);
+        setCanManage(result.canManage === true);
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted)
@@ -168,7 +174,7 @@ export function InstagramBrandDialog({
   const chosen = candidates.filter(({ brand }) => selected.has(brand.id));
 
   async function addSelected() {
-    if (saving.current || !chosen.length) return;
+    if (!canManage || saving.current || !chosen.length) return;
     saving.current = true;
     setBusy(true);
     setError("");
@@ -263,15 +269,17 @@ export function InstagramBrandDialog({
                           {evidence.brewery.prefecture}
                         </small>{" "}
                         <IntakeExcerpt evidence={evidence} />
-                        <button
-                          type="button"
-                          className="button ghost small"
-                          aria-haspopup="dialog"
-                          disabled={busy}
-                          onClick={onRequestBrand}
-                        >
-                          新規銘柄の申請
-                        </button>
+                        {canManage && (
+                          <button
+                            type="button"
+                            className="button ghost small"
+                            aria-haspopup="dialog"
+                            disabled={busy}
+                            onClick={onRequestBrand}
+                          >
+                            新規銘柄の申請
+                          </button>
+                        )}
                       </div>
                       <PostReference post={evidence.post} />
                     </li>
@@ -281,54 +289,59 @@ export function InstagramBrandDialog({
             )}
             {candidates.length > 0 && (
               <ul className="instagram-brand-candidates">
-                {candidates.map(({ brand, source, excerpt, count, intake }) => (
-                  <li key={brand.id}>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={selected.has(brand.id)}
-                        disabled={busy}
-                        onChange={(event) => {
-                          const checked = event.currentTarget.checked;
-                          setSelected((current) => {
-                            const next = new Set(current);
-                            if (checked) next.add(brand.id);
-                            else next.delete(brand.id);
-                            return next;
-                          });
-                        }}
-                      />
-                      <span>
-                        <strong>{brand.name}</strong>{" "}
-                        <small className="muted">
-                          {[
-                            brand.breweries?.name ?? brand.brewery_name,
-                            brandPrefecture(brand),
-                          ]
-                            .filter(Boolean)
-                            .join(" ")}
-                        </small>
-                        {intake ? (
-                          <>
-                            {" "}
-                            <IntakeExcerpt evidence={intake} />
-                          </>
-                        ) : (
-                          <span className="instagram-brand-excerpt muted">
-                            {excerpt.before}
-                            <mark>{excerpt.match}</mark>
-                            {excerpt.after}
-                          </span>
+                {candidates.map(({ brand, source, excerpt, count, intake }) => {
+                  const Candidate = canManage ? "label" : "div";
+                  return (
+                    <li key={brand.id}>
+                      <Candidate>
+                        {canManage && (
+                          <input
+                            type="checkbox"
+                            checked={selected.has(brand.id)}
+                            disabled={busy}
+                            onChange={(event) => {
+                              const checked = event.currentTarget.checked;
+                              setSelected((current) => {
+                                const next = new Set(current);
+                                if (checked) next.add(brand.id);
+                                else next.delete(brand.id);
+                                return next;
+                              });
+                            }}
+                          />
                         )}
-                      </span>
-                    </label>
-                    <PostReference
-                      post={source}
-                      label={brand.name + "の投稿を開く"}
-                      count={count}
-                    />
-                  </li>
-                ))}
+                        <span>
+                          <strong>{brand.name}</strong>{" "}
+                          <small className="muted">
+                            {[
+                              brand.breweries?.name ?? brand.brewery_name,
+                              brandPrefecture(brand),
+                            ]
+                              .filter(Boolean)
+                              .join(" ")}
+                          </small>
+                          {intake ? (
+                            <>
+                              {" "}
+                              <IntakeExcerpt evidence={intake} />
+                            </>
+                          ) : (
+                            <span className="instagram-brand-excerpt muted">
+                              {excerpt.before}
+                              <mark>{excerpt.match}</mark>
+                              {excerpt.after}
+                            </span>
+                          )}
+                        </span>
+                      </Candidate>
+                      <PostReference
+                        post={source}
+                        label={brand.name + "の投稿を開く"}
+                        count={count}
+                      />
+                    </li>
+                  );
+                })}
               </ul>
             )}
             {loadError && (
@@ -336,7 +349,7 @@ export function InstagramBrandDialog({
                 {loadError}
               </p>
             )}
-            {(nextCursor || candidates.length > 0) && (
+            {(nextCursor || (canManage && candidates.length > 0)) && (
               <div className="instagram-brand-actions">
                 {nextCursor && (
                   <button
@@ -352,7 +365,7 @@ export function InstagramBrandDialog({
                         : "さらに100件を照合"}
                   </button>
                 )}
-                {candidates.length > 0 && (
+                {canManage && candidates.length > 0 && (
                   <button
                     className="button"
                     type="button"

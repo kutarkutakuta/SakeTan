@@ -11,6 +11,7 @@
     "run_worker_first": false,
   },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "saketan" }],
+  "kv_namespaces": [{ "binding": "INSTAGRAM_POSTS", "id": "3e814a9cb6864945be101e8037f1d9a2" }],
   "images": { "binding": "IMAGES" },
   "observability": { "enabled": true },
 }
