@@ -349,6 +349,11 @@ export function InstagramBrandDialog({
                 {loadError}
               </p>
             )}
+            {!nextCursor && !loading && !loadError && (
+              <p className="muted" role="status">
+                取得できる投稿はここまでです。
+              </p>
+            )}
             {(nextCursor || (canManage && candidates.length > 0)) && (
               <div className="instagram-brand-actions">
                 {nextCursor && (

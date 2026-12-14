@@ -59,7 +59,7 @@ export async function cachedInstagramPosts(
   const digest = createHash("sha256")
     .update(JSON.stringify([scope, after]))
     .digest("hex");
-  const key = "instagram-posts:v1:" + digest;
+  const key = "instagram-posts:v2:" + digest;
   let entry: Entry | null;
   try {
     entry = await kv.get(key, "json");

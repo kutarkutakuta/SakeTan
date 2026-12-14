@@ -139,8 +139,6 @@ test("paginates recent posts, deduplicates and keeps only Instagram permalinks",
           media: {
             data,
             paging: {
-              next:
-                calls.length === 1 ? "https://example.com/unused" : undefined,
               cursors: { after: calls.length === 1 ? "cursor1" : "c2+/=" },
             },
           },

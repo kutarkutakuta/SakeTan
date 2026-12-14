@@ -120,7 +120,7 @@ export async function loadRecentInstagramPosts(
     }
     // Business Discovery's nested media edge can omit paging.next even when it has more posts.
     const nextCursor =
-      paging?.next || data.length >= limit
+      paging?.next || data.length > 0
         ? instagramCursor.safeParse(paging?.cursors?.after).data
         : undefined;
     if (
