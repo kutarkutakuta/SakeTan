@@ -24,6 +24,7 @@ import {
   useShopCommentPopover,
 } from "./home/shop-comment-popover";
 import { ShopListCard } from "./home/shop-list-card";
+import { ShopListResizeHandle } from "./home/shop-list-resize-handle";
 import {
   ExplorePicker,
   ExplorePickerButtons,
@@ -744,7 +745,7 @@ export function Home({
   return (
     <main id="main" className={`explore mobile-sheet-${mobileSheetSnap}`}>
       <div className="explore-grid">
-        <aside className="explore-panel">
+        <aside id="map-shop-panel" className="explore-panel">
           <section
             ref={shopSheetRef}
             className={`shop-sheet shop-sheet-${mobileSheetSnap} ${draggingSheet ? "dragging" : ""}`}
@@ -909,6 +910,7 @@ export function Home({
             </a>
           </section>
         </aside>
+        <ShopListResizeHandle />
         <section className="map-panel" aria-label="酒屋マップ">
           <Map
             shops={shops}
@@ -1078,7 +1080,6 @@ export function Home({
       {commentDialogShop && (
         <ShopCommentDialog
           shop={commentDialogShop}
-          loginReturnPath={returnPathForShop(commentDialogShop.id)}
           onChanged={refreshCommentSummaries}
           onClose={() => {
             setCommentDialogShop(null);

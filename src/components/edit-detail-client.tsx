@@ -19,12 +19,14 @@ import { DetailHistoryButton } from "@/components/detail-history-button";
 import { DetailLoading } from "@/components/detail-loading";
 import { BrandCardArt } from "@/components/brand-card-art";
 import { PlaceCardArt } from "@/components/place-card-art";
+import { InstagramProfileArt } from "@/components/instagram-profile-art";
 import { BrandRakutenProducts } from "@/components/brand-rakuten-products";
 import { BrandShopList } from "@/components/brand-shop-list";
 import { BrandReviewPanel } from "@/components/brand-review-panel";
 import { LoginRequired } from "@/components/login-required";
 import { MasterForm } from "@/components/master-form";
 import { sortBrands } from "@/lib/brand-index";
+import { withBreweryProfile } from "@/lib/shop-instagram-profile";
 import { directoryPaths } from "@/lib/directory-index";
 import {
   clearMasterEditRequest,
@@ -135,18 +137,18 @@ export function EditDetailClient({
         const fields = {
           brand:
             "id,name,name_kana,brewery_id,is_active,registration_status,requested_brewery_name",
-          brewery: inPlace
-            ? breweryFields
-            : `${breweryFields},brands(id,name,name_kana,brewery_id,registration_status)`,
+          brewery: breweryFields,
         }[type];
-        let request = db.from(entity.table).select(fields).eq("id", id);
-        if (type === "brewery" && !inPlace) {
-          request = request
-            .eq("brands.is_active", true)
-            .in("brands.registration_status", ["pending", "approved"]);
-        }
-        const { data: rawData, error: queryError } =
-          await request.maybeSingle();
+        const { data: rawData, error: queryError } = await (type === "brewery" && !inPlace
+          ? withBreweryProfile((fields) =>
+              db.from("breweries")
+                .select(`${fields},website_url,brands(id,name,name_kana,brewery_id,registration_status)`)
+                .eq("id", id)
+                .eq("brands.is_active", true)
+                .in("brands.registration_status", ["pending", "approved"])
+                .maybeSingle(),
+            )
+          : db.from(entity.table).select(fields).eq("id", id).maybeSingle());
         if (queryError) throw new Error("登録情報を取得できませんでした");
         if (!rawData) found = false;
         else {
@@ -157,11 +159,13 @@ export function EditDetailClient({
             brands = sortBrands((relatedBrands ?? []) as Brand[], "brand");
           }
           if (type === "brand" && typeof initial.brewery_id === "string") {
-            const { data } = await db
-              .from("breweries")
-              .select("id,name,name_kana,prefecture,website_url,is_active")
-              .eq("id", initial.brewery_id)
-              .maybeSingle();
+            const breweryId = initial.brewery_id;
+            const { data } = await withBreweryProfile((fields) =>
+              db.from("breweries")
+                .select(`${fields},website_url`)
+                .eq("id", breweryId)
+                .maybeSingle(),
+            );
             brewery = data;
           }
         }
@@ -198,6 +202,7 @@ export function EditDetailClient({
       ? publicRecord.name_kana.trim()
       : "";
   const recordBrewery = type === "brand" ? state?.brewery : null;
+  const breweryAccount = type === "brewery" ? (publicRecord as Brewery | null) : null;
   const recordPrefecture =
     type === "brand"
       ? (recordBrewery?.prefecture?.trim() ?? "")
@@ -412,9 +417,14 @@ export function EditDetailClient({
               <>
                 <span className="detail-title-name">
                   {type === "brand" ? (
-                    <BrandCardArt />
+                    <BrandCardArt brewery={recordBrewery} eager interactive />
                   ) : (
-                    <PlaceCardArt type="brewery" />
+                    <InstagramProfileArt
+                      account={breweryAccount}
+                      fallback={<PlaceCardArt type="brewery" />}
+                      eager
+                      interactive
+                    />
                   )}
                   <span>{recordName}</span>
                 </span>
@@ -544,7 +554,7 @@ export function EditDetailClient({
               {state.brands.map((brand) => (
                 <li key={brand.id}>
                   <a href={masterDetailHref("brand", brand.id, next)}>
-                    <BrandCardArt />
+                    <BrandCardArt brewery={breweryAccount} />
                     <div>
                       <span className="master-related-card-name">
                         {brand.name}

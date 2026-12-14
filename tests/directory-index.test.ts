@@ -480,3 +480,30 @@ test("shop region sorting follows geographic prefectures and groups municipaliti
     ],
   );
 });
+
+test("shop directory filters brand-information requests together with region", () => {
+  const store: Shop = {
+    id: "requesting",
+    name: "募集酒店",
+    name_kana: "ぼしゅうさけてん",
+    prefecture: "千葉県",
+    city: "鎌ケ谷市",
+    latitude: null,
+    longitude: null,
+    is_active: true,
+    seeking_brand_info: true,
+  };
+  const shops = [
+    store,
+    { ...store, id: "not-requesting", seeking_brand_info: false },
+    { ...store, id: "other-region", prefecture: "東京都" },
+  ];
+  const filters = directoryFilters(
+    new URLSearchParams("seeking_brand_info=1&region_prefecture=千葉県"),
+    "shop",
+  );
+  assert.equal(directorySearchParams(filters, "shop").get("seeking_brand_info"), "1");
+  assert.deepEqual(directoryPage("shop", shops, filters).items.map(({ id }) => id), [
+    "requesting",
+  ]);
+});

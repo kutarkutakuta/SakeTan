@@ -166,7 +166,7 @@ export function ExplorePicker({
                         onBrand(brand);
                       }}
                     >
-                      <BrandCardArt />
+                      <BrandCardArt brewery={brand.breweries} />
                       {brand.name}
                     </button>
                   </li>

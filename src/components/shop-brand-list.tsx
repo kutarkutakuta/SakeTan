@@ -86,7 +86,7 @@ export function ShopBrandList({
               className={`brand-item shop-brand-item has-brand-art${unavailable ? " is-unavailable" : ""}`}
               key={relation.id}
             >
-              <BrandCardArt />
+              <BrandCardArt brewery={brewery} interactive />
               <span className="brand-item-copy">
                 <span className="brand-item-meta">
                   {prefecture && (

@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/browser";
 import { z } from "zod";
 import { mapShopLimit } from "@/lib/shop-api";
+import { shopInstagramProfileFields } from "@/lib/shop-instagram-profile";
 import type { Shop } from "@/lib/types";
 const schema = z.object({
   brand_id: z.uuid().optional(),
@@ -33,7 +34,7 @@ export async function GET(request: Request) {
     const query = db
       .rpc("search_shops", params, { count: "exact" })
       .select(
-        "id,name,name_kana,prefecture,city,latitude,longitude,google_place_id,geocode_source,geocoded_at,is_active,seeking_brand_info,official_website_url,online_shop_url,social_urls",
+        `id,name,name_kana,prefecture,city,latitude,longitude,google_place_id,geocode_source,geocoded_at,is_active,seeking_brand_info,official_website_url,online_shop_url,social_urls,${shopInstagramProfileFields}`,
       );
     if (prefecture) query.eq("prefecture", prefecture);
     if (city?.endsWith("市")) query.like("city", `${city}%`);
@@ -44,7 +45,7 @@ export async function GET(request: Request) {
       .limit(mapShopLimit)
       .abortSignal(request.signal);
     if (error) throw error;
-    const shops = (data ?? []) as Shop[];
+    const shops = (data ?? []) as unknown as Shop[];
     return Response.json({ shops, total: count ?? shops.length });
   } catch {
     return Response.json(

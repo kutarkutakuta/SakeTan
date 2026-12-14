@@ -6,7 +6,6 @@ import {
 } from "@/components/use-modal-dialog";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
 import { MessageSquareText, X } from "lucide-react";
 import { errorMessage, mutate } from "@/lib/client";
 import type { Shop } from "@/lib/types";
@@ -16,13 +15,11 @@ import { useShopCommentThread } from "./shop-comments-loader";
 
 export function ShopCommentDialog({
   shop,
-  loginReturnPath,
   allowEditing = true,
   onClose,
   onChanged,
 }: {
   shop: Pick<Shop, "id" | "name" | "prefecture" | "city">;
-  loginReturnPath: string;
   allowEditing?: boolean;
   onClose: () => void;
   onChanged?: (countDelta: number) => void;
@@ -41,18 +38,19 @@ export function ShopCommentDialog({
     load,
   } = useShopCommentThread(shop.id);
   const shopLocation = [shop.prefecture, shop.city].filter(Boolean).join(" ");
-  const editableComments = allowEditing && thread?.userId
-    ? thread.comments.filter(
-        (item) => thread.admin || item.user_id === thread.userId,
-      )
-    : [];
+  const editableComments =
+    allowEditing && thread?.userId
+      ? thread.comments.filter(
+          (item) => thread.admin || item.user_id === thread.userId,
+        )
+      : [];
 
   useModalDialog(dialogRef);
   const backdrop = useBackdropDismiss(closeDialog, busy);
 
   useEffect(() => {
-    if (thread?.userId) inputRef.current?.focus();
-  }, [thread?.userId]);
+    if (thread?.ready) inputRef.current?.focus();
+  }, [thread?.ready]);
 
   function closeDialog() {
     dialogRef.current?.close();
@@ -61,7 +59,7 @@ export function ShopCommentDialog({
 
   async function postComment() {
     const text = comment.trim();
-    if (!thread?.userId || !text || busy) return;
+    if (!thread?.ready || !text || busy) return;
     setBusy(true);
     setError("");
     try {
@@ -129,7 +127,7 @@ export function ShopCommentDialog({
             読み込んでいます…
           </p>
         )}
-        {thread?.userId ? (
+        {thread?.ready ? (
           <>
             <form
               className="comment-form"
@@ -177,14 +175,6 @@ export function ShopCommentDialog({
               </details>
             )}
           </>
-        ) : thread?.ready ? (
-          <Link
-            className="button"
-            href={`/login?next=${encodeURIComponent(loginReturnPath)}`}
-            prefetch={false}
-          >
-            ログインしてコメント
-          </Link>
         ) : thread ? (
           <p className="muted">コメント機能を利用できません。</p>
         ) : null}

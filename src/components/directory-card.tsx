@@ -2,7 +2,10 @@
 import { BrandInfoLink } from "./brand-info-link";
 import { BrandCardArt } from "./brand-card-art";
 import { PlaceCardArt } from "./place-card-art";
+import { InstagramProfileArt } from "./instagram-profile-art";
+import { ShopCardArt } from "./shop-card-art";
 import { MasterExternalLinks } from "./master-external-links";
+import { ShopBrandInfoNotice } from "./shop-brand-info-notice";
 import { RecordDate } from "./record-date";
 import {
   directoryPrefecture,
@@ -56,9 +59,15 @@ export function DirectoryCard({
         </span>
       )}
       {brand ? (
-        <BrandCardArt />
+        <BrandCardArt brewery={brand.breweries} interactive />
+      ) : shop ? (
+        <ShopCardArt shop={shop} />
       ) : (
-        <PlaceCardArt type={type === "shop" ? "shop" : "brewery"} />
+        <InstagramProfileArt
+          account={brewery}
+          fallback={<PlaceCardArt type="brewery" />}
+          interactive
+        />
       )}
       <div className="brand-item-copy">
         <div className="brand-item-meta">
@@ -103,14 +112,19 @@ export function DirectoryCard({
           )}
         </div>
         {type === "shop" && (
-          <span className="directory-related-count">
-            取扱銘柄{" "}
-            {relatedCount !== undefined
-              ? `${relatedCount}件`
-              : error
-                ? "不明"
-                : "確認中"}
-          </span>
+          <div className="directory-shop-count">
+            <span className="directory-related-count">
+              取扱銘柄{" "}
+              {relatedCount !== undefined
+                ? `${relatedCount}件`
+                : error
+                  ? "不明"
+                  : "確認中"}
+            </span>
+            {shop?.seeking_brand_info && (
+              <ShopBrandInfoNotice compact />
+            )}
+          </div>
         )}
         <div className="brand-item-name">
           {brand ? (

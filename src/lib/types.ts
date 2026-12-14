@@ -1,3 +1,5 @@
+export type InstagramProfile = { username: string; image_url: string | null };
+
 export type Brewery = {
   id: string;
   name: string;
@@ -5,6 +7,7 @@ export type Brewery = {
   prefecture: string | null;
   website_url?: string | null;
   social_urls?: string[];
+  instagram_profile?: InstagramProfile | null;
   is_active?: boolean;
   created_at?: string;
 };
@@ -47,6 +50,7 @@ export type Shop = {
   official_website_url?: string | null;
   online_shop_url?: string | null;
   social_urls?: string[];
+  instagram_profile?: InstagramProfile | null;
   source?: string | null;
   source_id?: string | null;
   source_url?: string | null;
@@ -103,10 +107,11 @@ export type PostShopRelation = Pick<
 export type ShopComment = {
   id: string;
   shop_id: string;
-  user_id: string;
+  user_id: string | null;
   comment: string;
   commented_on: string;
   is_deleted: boolean;
+  posted_anonymously: boolean;
   users: { name: string } | null;
 };
 export type ShopCommentThread = {

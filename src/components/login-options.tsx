@@ -13,25 +13,24 @@ export function LoginOptions({
   exclude?: string[];
   linking?: boolean;
 }) {
+  const availableOptions = options.filter(
+    ([provider]) => !exclude.includes(provider),
+  );
+  if (availableOptions.length === 0) return null;
+
   return (
     <div className="login-options">
-      {options
-        .filter(([provider]) => !exclude.includes(provider))
-        .map(([provider, name]) => (
-          <a
-            className={`button social-login ${provider}`}
-            href={
-              "/auth/login?" +
-              new URLSearchParams({ provider, next }).toString()
-            }
-            key={provider}
-          >
-            {linking ? `${name}をログイン方法に追加` : `${name}で続ける`}
-          </a>
-        ))}
-      {options.every(([provider]) => exclude.includes(provider)) && (
-        <p className="hint">すべてのログイン方法を連携済みです。</p>
-      )}
+      {availableOptions.map(([provider, name]) => (
+        <a
+          className={`button social-login ${provider}`}
+          href={
+            "/auth/login?" + new URLSearchParams({ provider, next }).toString()
+          }
+          key={provider}
+        >
+          {linking ? `${name}をログイン方法に追加` : `${name}で続ける`}
+        </a>
+      ))}
     </div>
   );
 }

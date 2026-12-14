@@ -31,6 +31,7 @@ export type DirectoryFilters = {
   sort: DirectorySort;
   page: number;
   brandId?: string;
+  seekingBrandInfo?: boolean;
   region?: MapRegion;
 };
 export const directoryLabels = {
@@ -62,6 +63,9 @@ export function directoryFilters(
       : undefined;
   return {
     ...(brandId && { brandId }),
+    ...(type === "shop" && params.get("seeking_brand_info") === "1" && {
+      seekingBrandInfo: true,
+    }),
     ...(type === "shop" &&
       regionPrefecture && {
         region: {
@@ -102,6 +106,7 @@ export function directorySearchParams(
     params.set("sort", filters.sort);
   if (type === "shop") {
     if (filters.brandId) params.set("brand_id", filters.brandId);
+    if (filters.seekingBrandInfo) params.set("seeking_brand_info", "1");
     setMapRegionParams(params, filters.region);
   }
   if (filters.page > 1) params.set("page", String(filters.page));
@@ -156,6 +161,8 @@ export function directoryPage(
   const query = normalize(filters.query);
   const matching = items.filter((item) => {
     if (type === "shop") {
+      if (filters.seekingBrandInfo && !(item as Shop).seeking_brand_info)
+        return false;
       if (filters.brandId && !carryingShopIds?.has(item.id)) return false;
       const region = filters.region;
       if (region) {

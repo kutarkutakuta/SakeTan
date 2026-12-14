@@ -2,7 +2,7 @@ import { ChevronRight, MessageSquareText } from "lucide-react";
 import { shopMarkerLevel } from "@/lib/shop-marker";
 import type { Brand, Shop } from "@/lib/types";
 import { ShopBrandInfoNotice } from "@/components/shop-brand-info-notice";
-import { PlaceCardArt } from "@/components/place-card-art";
+import { ShopCardArt } from "@/components/shop-card-art";
 import { MasterExternalLinks } from "@/components/master-external-links";
 import { ShopBrandTags } from "./shop-brand-tags";
 import type { ShopBrandPreview } from "./use-shop-metadata";
@@ -67,7 +67,7 @@ export function ShopListCard({
         onClick={onSelect}
       />
       <div className="shop-card-head">
-        <PlaceCardArt type="shop" />
+        <ShopCardArt shop={shop} />
         <h3>
           <a
             className="shop-card-title-link"
@@ -77,15 +77,19 @@ export function ShopListCard({
             <span>{shop.name}</span>
             <ChevronRight size={14} strokeWidth={1.8} aria-hidden="true" />
           </a>
-          {shop.seeking_brand_info && <ShopBrandInfoNotice compact />}
         </h3>
-        {count !== undefined && (
+        {(count !== undefined || shop.seeking_brand_info) && (
           <span className="shop-card-brand-count">
-            <span
-              className={`shop-card-count-dot marker-color-swatch-${shopMarkerLevel(count) ?? 0}`}
-              aria-hidden="true"
-            />
-            {count}銘柄
+            {count !== undefined && (
+              <>
+                <span
+                  className={`shop-card-count-dot marker-color-swatch-${shopMarkerLevel(count) ?? 0}`}
+                  aria-hidden="true"
+                />
+                {count}銘柄
+              </>
+            )}
+            {shop.seeking_brand_info && <ShopBrandInfoNotice compact />}
           </span>
         )}
         <div className="shop-card-details">

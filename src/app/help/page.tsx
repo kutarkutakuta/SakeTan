@@ -8,8 +8,8 @@ import {
   Database,
   ExternalLink,
   HeartHandshake,
+  Instagram,
   LogIn,
-  Mail,
   UserRound,
 } from "lucide-react";
 
@@ -19,20 +19,6 @@ export const metadata: Metadata = {
   description:
     "さけのありかの特徴、掲載情報についての注意点、ログインの有無で利用できる機能をご案内します。",
 };
-
-function XLogo({ size = 16 }: { size?: number }) {
-  return (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-    >
-      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-    </svg>
-  );
-}
 
 export default function HelpPage() {
   return (
@@ -113,11 +99,11 @@ export default function HelpPage() {
 
           <article className="help-callout help-callout-contact">
             <div className="help-callout-heading">
-              <Mail size={22} aria-hidden="true" />
+              <Instagram size={22} aria-hidden="true" />
               <h3>掲載内容の修正・削除について</h3>
             </div>
             <p>
-              店舗関係者の方で掲載を希望されない場合や、掲載内容の修正・削除をご希望の場合は、お問い合わせください。
+              店舗関係者の方で、店舗情報やInstagramのプロフィール画像の非表示、掲載内容の修正・削除をご希望の場合は、ページ下部のお問い合わせ窓口まで店名を添えてご連絡ください。
               <br />
               内容を確認のうえ、速やかに対応します。
             </p>
@@ -255,7 +241,13 @@ export default function HelpPage() {
               <li>
                 <strong>見つけた情報を共有する</strong>
                 <span>
-                  日付やコメントを添えて投稿し、見つからない銘柄は酒蔵名と一緒に登録を申請できます。
+                  訪問時の様子や取扱銘柄について、「匿名」でコメントできます。匿名セッションごとに、同じ酒屋には30秒に1件、サイト全体では10分に5件まで投稿できます。
+                </span>
+              </li>
+              <li>
+                <strong>新規銘柄を申請する</strong>
+                <span>
+                  見つからない銘柄は酒蔵名と一緒に登録を申請できます。
                 </span>
               </li>
             </ul>
@@ -272,8 +264,10 @@ export default function HelpPage() {
                 <span>新しい酒屋の追加や、掲載情報の修正ができます。</span>
               </li>
               <li>
-                <strong>酒屋へコメントする</strong>
-                <span>店舗についての情報をコメントとして共有できます。</span>
+                <strong>表示名でコメントする</strong>
+                <span>
+                  自分の表示名で投稿し、投稿したコメントを編集・削除できます。
+                </span>
               </li>
               <li>
                 <strong>自分の貢献を引き継ぐ</strong>
@@ -288,24 +282,14 @@ export default function HelpPage() {
 
       <div className="privacy-link-row">
         <p className="help-contact">
-          お問い合わせ：
+          お問い合わせ
           <a
-            href="https://x.com/kutakutakutar"
+            href="https://www.instagram.com/sakenoarika/"
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="X（クタクター）"
-            title="X（クタクター）"
           >
-            <XLogo size={18} />
-          </a>
-          <a
-            href="https://mail.google.com/mail/?view=cm&fs=1&to=kutarkutakuta@gmail.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="メールでお問い合わせ（kutarkutakuta@gmail.com）"
-            title="メールでお問い合わせ"
-          >
-            <Mail size={18} aria-hidden="true" />
+            <Instagram size={18} aria-hidden="true" />
+            Instagram @sakenoarika
           </a>
         </p>
         <Link href="/privacy">

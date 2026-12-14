@@ -591,7 +591,7 @@ export function PostForm({
                   }
                   key={brand.id}
                 >
-                  <BrandCardArt />
+                  <BrandCardArt brewery={brand.breweries} interactive />
                   <span className="brand-item-copy">
                     <span className="brand-option-meta">
                       {resolvedBreweryName === "酒蔵未登録" ? (
@@ -829,11 +829,7 @@ export function PostForm({
       )}
 
       {commentOpen && (
-        <ShopCommentDialog
-          shop={shop}
-          loginReturnPath={`/post?shop_id=${encodeURIComponent(shop.id)}`}
-          onClose={() => setCommentOpen(false)}
-        />
+        <ShopCommentDialog shop={shop} onClose={() => setCommentOpen(false)} />
       )}
       {copyDirection && (
         <ShopBrandCopyDialog

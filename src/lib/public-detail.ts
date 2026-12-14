@@ -13,6 +13,7 @@ export type PublicShopData = {
     | "official_website_url"
     | "online_shop_url"
     | "social_urls"
+    | "instagram_profile"
     | "is_active"
     | "seeking_brand_info"
   >;

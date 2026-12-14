@@ -27,7 +27,9 @@ export async function GET(
   const [commentResult, authResult] = await Promise.all([
     db
       .from("shop_comments")
-      .select("id,shop_id,user_id,comment,commented_on,is_deleted,users(name)")
+      .select(
+        "id,shop_id,user_id,comment,commented_on,is_deleted,posted_anonymously,users(name)",
+      )
       .eq("shop_id", id.data)
       .eq("is_deleted", false)
       .order("created_at", { ascending: false }),

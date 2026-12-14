@@ -64,7 +64,11 @@ export function ShopComments({
         return (
           <article className="comment-item" key={item.id}>
             <div className="comment-meta">
-              <strong>{item.users?.name ?? "ユーザー"}</strong>
+              <strong>
+                {item.posted_anonymously
+                  ? "匿名"
+                  : (item.users?.name ?? "ユーザー")}
+              </strong>
               <span>{dateLabel(item.commented_on)}</span>
             </div>
             {canEdit && editing === item.id ? (

@@ -77,11 +77,11 @@ export function BrandListFilters<Sort extends string>({
     selectedPrefectures.size > 0 || Boolean(additionalFilters?.chips.length);
   const hasFilterSettings =
     sort !== defaultSort || (showPrefectureOptions && hasChips);
-  const dialogLabel = showPrefectureOptions
-    ? additionalFilters
-      ? "絞り込み・並び順"
-      : "地域・並び順"
-    : "並び順";
+  const dialogLabel = additionalFilters?.options
+    ? "絞り込み・並び順"
+    : showPrefectureOptions
+      ? "地域・並び順"
+      : "並び順";
 
   return (
     <div className="brand-list-filters">

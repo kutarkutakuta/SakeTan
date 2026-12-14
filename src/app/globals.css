@@ -453,8 +453,11 @@ nav {
   gap: 7px;
 }
 .explore-grid {
+  position: relative;
   display: grid;
-  grid-template-columns: clamp(340px, 30vw, 480px) minmax(0, 1fr);
+  grid-template-columns:
+    clamp(320px, var(--shop-list-width, clamp(340px, 30vw, 480px)), min(640px, 55%))
+    12px minmax(0, 1fr);
   background: white;
   overflow: hidden;
   height: calc(100dvh - 108px);
@@ -467,7 +470,24 @@ nav {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border-right: 1px solid var(--line);
+}
+.shop-list-resize-handle {
+  display: grid;
+  place-items: center;
+  border-inline: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.shop-list-resize-handle:is(:hover, :focus-visible, [data-dragging]) {
+  background: var(--tint);
+  color: var(--primary);
+}
+.shop-list-resize-handle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
 }
 .shop-sheet {
   display: flex;
@@ -738,13 +758,16 @@ nav {
   gap: 0;
   padding: 0;
 }
+.search-shop-result > .brand-card-art {
+  margin: 10px 0 0 5px;
+}
 .search-result-select {
   display: flex;
   align-items: center;
   gap: 8px;
   flex: 1;
   min-width: 0;
-  padding: 12px 8px 12px 5px;
+  padding: 12px 8px;
   text-align: left;
 }
 .search-result-select > span {
@@ -967,6 +990,20 @@ nav {
   background: transparent;
   pointer-events: auto;
 }
+.shop-brand-info-emoji {
+  font-size: 16px;
+  line-height: 1;
+}
+.shop-brand-info-notice.compact .shop-brand-info-emoji {
+  font-size: 20px;
+}
+.shop-card-brand-count .shop-brand-info-notice.compact {
+  width: 18px;
+  height: 20px;
+}
+.shop-card-brand-count .shop-brand-info-notice.compact .shop-brand-info-emoji {
+  font-size: 16px;
+}
 .shop-brand-info-notice.compact:focus-visible {
   outline: 3px solid #b84a3a90;
   outline-offset: 3px;
@@ -979,9 +1016,10 @@ nav {
   left: 0;
   width: max-content;
   padding: 4px 8px;
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: var(--text);
-  color: #fff;
+  background: var(--tint);
+  color: var(--detail-band);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -2357,6 +2395,34 @@ nav {
 .form-stack label > select,
 .form-stack label > textarea {
   margin-top: 8px;
+}
+.profile-form {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 16px;
+}
+.profile-form h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.profile-form > :is(input, .button) {
+  min-height: 48px;
+  font-size: 16px;
+}
+.profile-form .button {
+  min-width: 96px;
+  padding: 8px 12px;
+}
+@media (max-width: 480px) {
+  .profile-form {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .profile-form h2 {
+    grid-column: 1 / -1;
+  }
 }
 .location-picker {
   display: grid;
@@ -4562,6 +4628,93 @@ body:has(.shop-brand-filter-dialog[open]) {
   height: 38px;
   margin-top: 0;
 }
+.instagram-profile-art {
+  position: relative;
+  aspect-ratio: 48 / 56;
+}
+.form-stack .instagram-profile-visibility {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.form-stack .instagram-profile-visibility > input[type="checkbox"] {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.search-results .instagram-profile-art,
+.shop-card-head .instagram-profile-art {
+  width: 28px;
+  height: 32px;
+}
+.instagram-profile-art > .brand-card-art {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.instagram-profile-thumbnail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: auto;
+  margin: auto;
+  padding: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  visibility: hidden;
+}
+.instagram-profile-thumbnail img,
+.instagram-profile-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.instagram-profile-thumbnail img {
+  border-radius: inherit;
+}
+.instagram-profile-art[data-loaded="true"] > .instagram-profile-thumbnail {
+  visibility: visible;
+}
+.instagram-profile-art[data-loaded="true"] > button.instagram-profile-thumbnail {
+  cursor: zoom-in;
+  pointer-events: auto;
+}
+button.instagram-profile-thumbnail:hover {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.instagram-profile-art[data-loaded="true"] > .brand-card-art {
+  visibility: hidden;
+}
+.instagram-profile-preview {
+  display: none;
+  width: min(190px, calc(100vw - 24px), calc(100dvh - 24px));
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 6px 22px rgb(37 37 34 / 20%);
+  pointer-events: auto;
+}
+.instagram-profile-preview:popover-open {
+  display: block;
+}
+.instagram-profile-preview img {
+  border-radius: 6px;
+}
+@supports (position-area: block-end) {
+  .instagram-profile-preview {
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+    place-self: start;
+    margin: 0;
+  }
+}
 .directory-item .brand-name-link:is(:hover, :focus-visible),
 .directory-item .brand-item-meta button:hover {
   color: var(--text);
@@ -4649,9 +4802,16 @@ body:has(.shop-brand-filter-dialog[open]) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.directory-shop-item .directory-related-count {
+.directory-shop-count {
   grid-column: 2;
   grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.shop-card-brand-count .shop-brand-info-tooltip,
+.directory-shop-count .shop-brand-info-tooltip {
+  inset-inline: auto 0;
 }
 .directory-brewery-brands {
   display: flex;
@@ -4909,11 +5069,8 @@ a.directory-page-number:hover {
   justify-content: flex-start;
   color: var(--primary);
 }
-.favorite-shops-heading > div {
+.favorite-shops-heading h2 {
   color: var(--text);
-}
-.favorite-shops-heading .hint {
-  margin-top: 2px;
 }
 .favorite-shop-list {
   display: grid;
@@ -4983,9 +5140,53 @@ a.directory-page-number:hover {
   color: #9c3025;
   border-color: #d9aaa5;
 }
-.identity-help {
-  margin-top: 0;
+.account-session-actions {
+  display: grid;
+  gap: 10px;
+}
+.account-delete-trigger.button {
+  color: #9c3025;
+}
+.account-delete-dialog {
+  box-sizing: border-box;
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  margin: auto;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px;
   line-height: 1.6;
+}
+.account-delete-dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+.account-delete-dialog h2 + div,
+.account-delete-dialog p + p {
+  margin-top: 8px;
+}
+.account-delete-keep-comments {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.account-delete-keep-comments input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.account-delete-dialog .actions {
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.account-delete-confirm.button {
+  background: #9c3025;
+  border-color: #9c3025;
 }
 .skip {
   position: absolute;
@@ -5108,6 +5309,9 @@ a.directory-page-number:hover {
   }
   .explore-panel {
     display: contents;
+  }
+  .shop-list-resize-handle {
+    display: none;
   }
   .search-area {
     position: relative;

@@ -1,0 +1,34 @@
+export const shopInstagramProfileFields =
+  "instagram_profile:shop_instagram_profiles(username,image_url)";
+
+const breweryCardFields = "id,name,name_kana,prefecture,social_urls,is_active";
+
+export async function withBreweryProfile<
+  T extends PromiseLike<{ error: { code: string } | null }>,
+>(query: (fields: string) => T): Promise<Awaited<T>> {
+  const result = await query(
+    `${breweryCardFields},instagram_profile:brewery_instagram_profiles(username,image_url)`,
+  );
+  // The application can serve the existing cards while PostgREST reloads the new relationship.
+  return result.error?.code === "PGRST200"
+    ? await query(breweryCardFields)
+    : result;
+}
+
+export function instagramProfileImageUrl(value: string | null | undefined) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      !url.port &&
+      /(?:^|\.)(?:cdninstagram\.com|fbcdn\.net)$/.test(url.hostname)
+    )
+      return url.href;
+  } catch {
+    return null;
+  }
+  return null;
+}

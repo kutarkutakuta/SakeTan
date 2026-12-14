@@ -35,6 +35,11 @@ import {
 import { mapReturnPath } from "@/lib/map-view";
 import type { Brand, EntityType } from "@/lib/types";
 
+const shopBrandInfoOptions = [
+  ["all", "すべて"],
+  ["seeking", "銘柄情報求むのみ"],
+] as const;
+
 const registrationOptions = [
   ["all", "すべて"],
   ["approved", "登録済み"],
@@ -159,6 +164,13 @@ export function EntityDirectory({ type }: { type: EntityType }) {
   }
 
   if (type === "shop") {
+    if (filters.seekingBrandInfo) {
+      chips.push({
+        label: "銘柄情報求む",
+        removeLabel: "銘柄情報求むの絞り込みを解除",
+        onRemove: () => updateFilters({ seekingBrandInfo: false }),
+      });
+    }
     if (filters.brandId) {
       const name =
         chosenBrand?.id === filters.brandId
@@ -231,6 +243,16 @@ export function EntityDirectory({ type }: { type: EntityType }) {
             : type === "shop"
               ? {
                   chips,
+                  options: (
+                    <FilterRadioOptions
+                      label="銘柄情報の募集"
+                      value={filters.seekingBrandInfo ? "seeking" : "all"}
+                      onChange={(value) =>
+                        updateFilters({ seekingBrandInfo: value === "seeking" })
+                      }
+                      options={shopBrandInfoOptions}
+                    />
+                  ),
                   chipActions: mapHref && (
                     <a
                       className="directory-map-link"
@@ -245,6 +267,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
                     updateFilters({
                       brandId: undefined,
                       region: undefined,
+                      seekingBrandInfo: false,
                       prefectures: new Set(),
                     }),
                 }
@@ -329,6 +352,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
             {(filters.query ||
               filters.prefectures.size > 0 ||
               filters.brandId ||
+              filters.seekingBrandInfo ||
               filters.region ||
               (type === "brand" && filters.status !== "all")) && (
               <span>（全{items.length}件）</span>

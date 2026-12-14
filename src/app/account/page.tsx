@@ -8,6 +8,8 @@ import {
   type LinkedIdentity,
 } from "@/components/identity-manager";
 import { ProfileForm } from "@/components/profile-form";
+import { DeleteAccountButton } from "@/components/delete-account-button";
+import { InstagramProfileSettings } from "@/components/instagram-profile-settings";
 import {
   contributionAchievement,
   type ContributionSummary,
@@ -19,6 +21,7 @@ import {
 } from "@/lib/auth-identities";
 
 type AccountState = {
+  admin: boolean;
   name: string | null;
   linkedIdentities: LinkedIdentity[];
   totalIdentityCount: number;
@@ -51,15 +54,17 @@ export default function AccountPage() {
               ]
             : [],
       );
-      const { data, error: queryError } = await db.rpc(
-        "get_my_contribution_summary",
-      );
+      const [{ data, error: queryError }, { data: admin }] = await Promise.all([
+        db.rpc("get_my_contribution_summary"),
+        db.rpc("is_admin"),
+      ]);
       if (queryError) {
         if (active) setError("貢献記録を取得できませんでした");
         return;
       }
       if (active)
         setState({
+          admin: admin === true,
           name: account.name,
           linkedIdentities,
           totalIdentityCount: identities.length,
@@ -95,6 +100,7 @@ export default function AccountPage() {
         <h1>アカウント</h1>
       </div>
       <ProfileForm initialName={state.name ?? "日本酒さん"} />
+      {state.admin && <InstagramProfileSettings />}
       <section className="card contribution-card">
         <div className="contribution-heading">
           <div>
@@ -140,18 +146,12 @@ export default function AccountPage() {
           >
             {achievement.value} / {achievement.target}
           </progress>
-          <p className="hint">
-            「取扱あり」「現在は取扱なし」の有効な取扱銘柄登録で進みます。
-          </p>
         </div>
       </section>
       <section className="card favorite-shops-card">
         <div className="favorite-shops-heading">
           <Heart size={20} />
-          <div>
-            <h2>ひいきの酒屋</h2>
-            <p className="hint">よく取扱銘柄を登録している酒屋です。</p>
-          </div>
+          <h2>ひいきの酒屋</h2>
         </div>
         {contribution.favorite_shops.length ? (
           <div className="favorite-shop-list">
@@ -172,23 +172,21 @@ export default function AccountPage() {
         )}
       </section>
       <section className="card form-stack">
-        <div>
-          <h2>ログイン方法</h2>
-          <p className="hint">
-            複数のサービスを連携すると、どの方法でも同じアカウントを利用できます。
-          </p>
-        </div>
+        <h2>ログイン方法</h2>
         <IdentityManager
           identities={linkedIdentities}
           totalIdentityCount={state.totalIdentityCount}
         />
         <LoginOptions next="/account" exclude={linked} linking />
       </section>
-      <form action="/auth/signout" method="post">
-        <button className="button ghost full" type="submit">
-          ログアウト
-        </button>
-      </form>
+      <div className="account-session-actions">
+        <form action="/auth/signout" method="post">
+          <button className="button ghost full" type="submit">
+            ログアウト
+          </button>
+        </form>
+        <DeleteAccountButton />
+      </div>
     </main>
   );
 }

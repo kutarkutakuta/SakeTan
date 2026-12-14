@@ -1,4 +1,26 @@
-export function BrandCardArt() {
+import type { Brewery } from "@/lib/types";
+import { InstagramProfileArt } from "./instagram-profile-art";
+
+export function BrandCardArt({
+  brewery,
+  eager = false,
+  interactive = false,
+}: {
+  brewery?: Brewery | null;
+  eager?: boolean;
+  interactive?: boolean;
+}) {
+  return (
+    <InstagramProfileArt
+      account={brewery}
+      fallback={<BottleArt />}
+      eager={eager}
+      interactive={interactive}
+    />
+  );
+}
+
+function BottleArt() {
   return (
     <svg
       className="brand-card-art"

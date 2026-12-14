@@ -1,4 +1,4 @@
-import { Flag } from "lucide-react";
+const requestTooltip = "銘柄情報を教えてください！";
 
 export function ShopBrandInfoNotice({
   compact = false,
@@ -10,20 +10,24 @@ export function ShopBrandInfoNotice({
       <span
         className="shop-brand-info-notice compact"
         role="img"
-        aria-label="銘柄情報求む"
+        aria-label={requestTooltip}
         tabIndex={0}
       >
-        <Flag size={18} strokeWidth={2} aria-hidden="true" />
+        <span className="shop-brand-info-emoji" aria-hidden="true">
+          🙏
+        </span>
         <span className="shop-brand-info-tooltip" aria-hidden="true">
-          銘柄情報求む
+          {requestTooltip}
         </span>
       </span>
     );
 
   return (
     <span className="shop-brand-info-notice">
-      <Flag size={16} strokeWidth={2} aria-hidden="true" />
-      銘柄情報求む
+      <span className="shop-brand-info-emoji" aria-hidden="true">
+        🙏
+      </span>
+      銘柄教えて
     </span>
   );
 }

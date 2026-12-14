@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { mutate } from "@/lib/client";
 import { useToast } from "@/components/toast-provider";
 
 export function ProfileForm({ initialName }: { initialName: string }) {
   const { showToast } = useToast();
+  const nameId = useId();
   const [name, setName] = useState(initialName);
   const [busy, setBusy] = useState(false);
 
@@ -29,28 +30,25 @@ export function ProfileForm({ initialName }: { initialName: string }) {
 
   return (
     <form
-      className="card form-stack"
+      className="card profile-form"
       onSubmit={(event) => {
         event.preventDefault();
         void save();
       }}
     >
-      <div>
-        <h2>表示名</h2>
-        <p className="hint">コメントや更新履歴に表示されます。</p>
-      </div>
-      <label>
-        表示名
-        <input
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          required
-          maxLength={30}
-          autoComplete="nickname"
-        />
-      </label>
+      <h2>
+        <label htmlFor={nameId}>表示名</label>
+      </h2>
+      <input
+        id={nameId}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        required
+        maxLength={30}
+        autoComplete="nickname"
+      />
       <button className="button" type="submit" disabled={busy || !name.trim()}>
-        {busy ? "保存しています…" : "表示名を保存"}
+        {busy ? "保存中…" : "保存"}
       </button>
     </form>
   );

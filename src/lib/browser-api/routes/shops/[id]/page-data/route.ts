@@ -1,3 +1,7 @@
+import {
+  shopInstagramProfileFields,
+  withBreweryProfile,
+} from "@/lib/shop-instagram-profile";
 import { z } from "zod";
 import { supabase } from "@/lib/supabase/browser";
 
@@ -19,16 +23,18 @@ export async function GET(
     db
       .from("shops")
       .select(
-        "id,name,name_kana,prefecture,city,google_place_id,official_website_url,online_shop_url,social_urls,is_active,seeking_brand_info",
+        `id,name,name_kana,prefecture,city,google_place_id,official_website_url,online_shop_url,social_urls,is_active,seeking_brand_info,${shopInstagramProfileFields}`,
       )
       .eq("id", id.data)
       .maybeSingle(),
-    db
-      .from("shop_brands")
-      .select(
-        "id,shop_id,brand_id,is_active,status,first_seen_at,last_seen_at,updated_at,brands(id,name,name_kana,is_active,registration_status,requested_brewery_name,registered_at,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name,breweries(id,name,name_kana,prefecture,is_active))",
-      )
-      .eq("shop_id", id.data),
+    withBreweryProfile((fields) =>
+      db
+        .from("shop_brands")
+        .select(
+          `id,shop_id,brand_id,is_active,status,first_seen_at,last_seen_at,updated_at,brands(id,name,name_kana,is_active,registration_status,requested_brewery_name,registered_at,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name,breweries(${fields}))`,
+        )
+        .eq("shop_id", id.data),
+    ),
     db
       .from("shop_comments")
       .select("id", { count: "exact", head: true })

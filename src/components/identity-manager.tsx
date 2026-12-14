@@ -109,11 +109,6 @@ export function IdentityManager({
           );
         })}
       </div>
-      <p className="hint identity-help">
-        {canUnlink
-          ? "解除したサービスではログインできなくなります。"
-          : "ログインできなくなるため、最後の1件は解除できません。先に別のログイン方法を追加してください。"}
-      </p>
     </div>
   );
 }

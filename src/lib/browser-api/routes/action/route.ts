@@ -21,6 +21,7 @@ export async function POST(request: Request) {
   const guestAllowed =
     p.kind === "post" ||
     p.kind === "shop_brand_status" ||
+    p.kind === "shop_comment" ||
     p.kind === "brand_application";
   if (!user && guestAllowed) {
     const anonymous = await db.auth.signInAnonymously();
@@ -132,6 +133,11 @@ export async function POST(request: Request) {
   }
   if (result.error) {
     const code = result.error.code;
+    if (p.kind === "shop_comment" && code === "PT429")
+      return Response.json(
+        { error: result.error.message },
+        { status: 429, headers: { "Retry-After": result.error.details } },
+      );
     return Response.json(
       {
         error:

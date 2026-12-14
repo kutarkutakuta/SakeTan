@@ -1,6 +1,6 @@
 import { ArrowRight, ChevronRight, MessageSquareText } from "lucide-react";
 import { BrandCardArt } from "@/components/brand-card-art";
-import { PlaceCardArt } from "@/components/place-card-art";
+import { ShopCardArt } from "@/components/shop-card-art";
 import type { Brand, Shop } from "@/lib/types";
 
 export type ExploreSearchResult = {
@@ -29,7 +29,7 @@ export function ExploreBrandSearchResult({
       aria-label={`${b.name}${b.registration_status === "pending" ? "（申請中）" : ""} ${breweryName} / ${prefecture}`}
       onClick={onChoose}
     >
-      <BrandCardArt />
+      <BrandCardArt brewery={b.breweries} />
       <span className="search-result-copy">
         <strong>
           {b.name}
@@ -109,13 +109,13 @@ export function ExploreSearchResults({
         const commentOpen = openCommentId === s.id;
         return (
           <div className="search-result search-shop-result" key={s.id}>
+            <ShopCardArt shop={s} />
             <button
               type="button"
               className="search-result-select"
               aria-label={`${s.name}を地図で表示`}
               onClick={() => onChooseShop(s)}
             >
-              <PlaceCardArt type="shop" />
               <span className="search-result-copy">
                 <strong>{s.name}</strong>
                 <span className="search-shop-result-meta">

@@ -4,6 +4,7 @@ import type { LatestShopComment, ShopCommentPage } from "@/lib/types";
 
 type ShopCommentRow = Omit<LatestShopComment, "user_name"> & {
   users: { name: string } | null;
+  posted_anonymously: boolean;
 };
 
 export async function GET(
@@ -29,7 +30,7 @@ export async function GET(
 
   const { data, error, count } = await db
     .from("shop_comments")
-    .select("id,shop_id,comment,commented_on,users(name)", {
+    .select("id,shop_id,comment,commented_on,posted_anonymously,users(name)", {
       count: "exact",
     })
     .eq("shop_id", id.data)
@@ -51,7 +52,9 @@ export async function GET(
           shop_id: row.shop_id,
           comment: row.comment,
           commented_on: row.commented_on,
-          user_name: row.users?.name ?? null,
+          user_name: row.posted_anonymously
+            ? "匿名"
+            : (row.users?.name ?? null),
         }
       : null,
     offset: offset.data,

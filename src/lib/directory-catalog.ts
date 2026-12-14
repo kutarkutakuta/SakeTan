@@ -2,6 +2,10 @@ import { fetchJson, getMutationRevision } from "@/lib/client";
 import { supabase } from "@/lib/supabase/browser";
 import { directoryLabels, type DirectoryItemByType } from "./directory-index";
 import type { EntityType, Shop } from "./types";
+import {
+  shopInstagramProfileFields,
+  withBreweryProfile,
+} from "./shop-instagram-profile";
 
 type ShopDirectory = { items: Shop[]; counts: Record<string, number> };
 type ShopDirectoryRow = Shop & { brand_count: number };
@@ -75,17 +79,17 @@ async function fetchLegacyShopDirectory(
 const catalogs = {
   brand: {
     table: "brands",
-    fields:
-      "id,name,name_kana,brewery_id,registration_status,requested_brewery_name,registered_at,created_at,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name,breweries(id,name,name_kana,prefecture)",
+    fields: (breweryFields: string) =>
+      `id,name,name_kana,brewery_id,registration_status,requested_brewery_name,registered_at,created_at,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name,breweries(${breweryFields})`,
   },
   brewery: {
     table: "breweries",
-    fields: "id,name,name_kana,prefecture,created_at,website_url,social_urls",
+    fields: (breweryFields: string) => `${breweryFields},created_at,website_url`,
   },
   shop: {
     table: "shops",
     fields:
-      "id,name,name_kana,prefecture,city,is_active,created_at,official_website_url,online_shop_url,social_urls",
+      `id,name,name_kana,prefecture,city,is_active,created_at,official_website_url,online_shop_url,social_urls,seeking_brand_info,${shopInstagramProfileFields}`,
   },
 } as const;
 
@@ -100,10 +104,10 @@ export async function loadDirectoryCatalog<T extends EntityType>(
   const items: DirectoryItemByType[T][] = [];
   const pageSize = 1000;
   let lastId: string | undefined;
-  while (!signal.aborted) {
+  const pageQuery = (fields: string) => {
     let query = db
       .from(catalog.table)
-      .select(catalog.fields)
+      .select(fields)
       .eq("is_active", true)
       .order("id")
       .limit(pageSize)
@@ -111,7 +115,13 @@ export async function loadDirectoryCatalog<T extends EntityType>(
     if (type === "brand")
       query = query.in("registration_status", ["pending", "approved"]);
     if (lastId) query = query.gt("id", lastId);
-    const { data, error } = await query;
+    return query;
+  };
+  while (!signal.aborted) {
+    const fields = catalog.fields;
+    const { data, error } = await (typeof fields === "string"
+      ? pageQuery(fields)
+      : withBreweryProfile((breweryFields) => pageQuery(fields(breweryFields))));
     signal.throwIfAborted();
     if (error)
       throw new Error(`${label}を取得できませんでした`, { cause: error });

@@ -20,7 +20,7 @@ import { ShopBrandInfoNotice } from "@/components/shop-brand-info-notice";
 import { ShopCommentDialog } from "@/components/shop-comment-dialog";
 import { ShopEditDialog } from "@/components/shop-edit-dialog";
 import { MasterExternalLinks } from "@/components/master-external-links";
-import { PlaceCardArt } from "@/components/place-card-art";
+import { ShopCardArt } from "@/components/shop-card-art";
 import { HomeRedirect } from "@/components/home-redirect";
 import { DetailHistoryButton } from "@/components/detail-history-button";
 import { DetailLoading } from "@/components/detail-loading";
@@ -165,7 +165,7 @@ export function ShopPageLoader({
         <div>
           <h1 className="shop-title">
             <span className="detail-title-name">
-              <PlaceCardArt type="shop" />
+              <ShopCardArt shop={data.shop} eager />
               <span>{data.shop.name}</span>
             </span>
             {data.shop.name_kana?.trim() && (
@@ -309,7 +309,6 @@ export function ShopPageLoader({
       {commentDialogOpen && (
         <ShopCommentDialog
           shop={data.shop}
-          loginReturnPath={`/shops/${encodeURIComponent(id)}`}
           allowEditing={false}
           onClose={() => setCommentDialogOpen(false)}
           onChanged={(countDelta) => {

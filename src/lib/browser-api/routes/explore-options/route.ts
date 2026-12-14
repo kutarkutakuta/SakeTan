@@ -1,5 +1,6 @@
 import { prefectures } from "@/lib/brand-index";
 import { collectPaged } from "@/lib/paged-query";
+import { withBreweryProfile } from "@/lib/shop-instagram-profile";
 import { supabase } from "@/lib/supabase/browser";
 
 export async function GET(request: Request) {
@@ -51,16 +52,18 @@ export async function GET(request: Request) {
         cities: [...cities].sort((a, b) => a.localeCompare(b, "ja")),
       });
     }
-    const { data, error } = await db
-      .from("brands")
-      .select("id,name,name_kana,sakenowa_rank")
-      .eq("is_active", true)
-      .eq("registration_status", "approved")
-      .not("sakenowa_rank", "is", null)
-      .order("sakenowa_rank")
-      .order("id")
-      .limit(24)
-      .abortSignal(request.signal);
+    const { data, error } = await withBreweryProfile((fields) =>
+      db
+        .from("brands")
+        .select(`id,name,name_kana,sakenowa_rank,breweries(${fields})`)
+        .eq("is_active", true)
+        .eq("registration_status", "approved")
+        .not("sakenowa_rank", "is", null)
+        .order("sakenowa_rank")
+        .order("id")
+        .limit(24)
+        .abortSignal(request.signal),
+    );
     if (error) throw error;
     return Response.json({ brands: data ?? [] });
   } catch {

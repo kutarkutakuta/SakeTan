@@ -75,10 +75,215 @@ test("brewery master saves, publishes and clears social links with one URL per p
   );
 });
 
+test("only admins can change Instagram profile visibility and can always preview active profiles", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const image = "https://scontent.cdninstagram.com/brewery.jpg";
+    const socials = ["https://www.instagram.com/test_brewery/"];
+    await db.query("update public.breweries set social_urls=$2 where id=$1", [
+      brewery,
+      socials,
+    ]);
+    await db.query(
+      "insert into public.brewery_instagram_profiles(brewery_id,username,image_url) values($1,'test_brewery',$2)",
+      [brewery, image],
+    );
+    await db.query(
+      "insert into public.shop_instagram_profiles(shop_id,username,image_url) values($1,'test_shop',$2)",
+      [shop, image],
+    );
+    const searchResult = () =>
+      db.query<{ id: string; breweries: { instagram_profile: unknown } | null }>(
+        "select id,breweries from public.search_brands_with_brewery_profiles('試験の酒')",
+      );
+    const breweryProfile = async () =>
+      (await searchResult()).rows.find(({ id }) => id === brand)?.breweries;
+    const shopProfile = () =>
+      scalar<{ username: string; image_url: string } | null>(
+        "select instagram_profile from public.shop_directory() where id=$1",
+        [shop],
+      );
+    const shown = () =>
+      scalar<boolean>("select show_publicly from public.instagram_profile_settings");
+    const setVisibility = (value: boolean) =>
+      db.query(
+        "update public.instagram_profile_settings set show_publicly=$1 returning show_publicly",
+        [value],
+      );
+
+    await asUser(null);
+    assert.equal(await shown(), false);
+    assert.equal(await breweryProfile(), null);
+    assert.equal(await shopProfile(), null);
+    await db.exec("savepoint anonymous_visibility_update");
+    await assert.rejects(setVisibility(true), /permission denied/);
+    await db.exec("rollback to savepoint anonymous_visibility_update");
+
+    await asUser(alice);
+    assert.equal((await setVisibility(true)).rows.length, 0);
+    assert.equal(await shown(), false);
+    assert.equal(await breweryProfile(), null);
+    assert.equal(await shopProfile(), null);
+
+    await asUser(admin);
+    assert.deepEqual((await breweryProfile())?.instagram_profile, {
+      username: "test_brewery",
+      image_url: image,
+    });
+    assert.deepEqual(await shopProfile(), { username: "test_shop", image_url: image });
+    assert.equal((await setVisibility(true)).rows.length, 1);
+
+    await asUser(null);
+    const { rows } = await searchResult();
+    const original = await db.query<{ id: string }>(
+      "select id from public.search_brands('試験の酒')",
+    );
+    assert.deepEqual(
+      rows.map(({ id }) => id),
+      original.rows.map(({ id }) => id),
+    );
+    assert.deepEqual(
+      rows.find(({ id }) => id === brand)?.breweries?.instagram_profile,
+      { username: "test_brewery", image_url: image },
+    );
+    assert.deepEqual(await shopProfile(), { username: "test_shop", image_url: image });
+    await db.exec("reset role");
+    await db.query("update public.breweries set is_active=false where id=$1", [
+      brewery,
+    ]);
+    await asUser(null);
+    assert.equal(await breweryProfile(), null);
+    await asUser(admin);
+    assert.equal((await setVisibility(false)).rows.length, 1);
+    await asUser(null);
+    assert.equal(await shopProfile(), null);
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
+test("deleting an auth account clears personal data and keeps shared registration and history", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const deletedUser = "10000000-0000-4000-8000-000000000014";
+    await db.query("insert into auth.users(id,email) values($1,'remove@example.invalid')", [deletedUser]);
+    await asUser(deletedUser);
+    const shopId = await scalar(
+      "select public.save_master('shop',null,$1,'個人メモ')",
+      [JSON.stringify({
+        name: "削除検証酒屋",
+        name_kana: "さくじょけんしょうさかや",
+        prefecture: "東京都",
+        city: "千代田区",
+        latitude: 35.68,
+        longitude: 139.76,
+      })],
+    );
+    const sightingId = await scalar(
+      "select public.post_sighting($1,$2,current_date,'本人のメモ')",
+      [shopId, brand],
+    );
+    await scalar("select public.post_shop_comment($1,'本人のコメント')", [shopId]);
+    await asUser(bob);
+    const keptComment = await scalar(
+      "select public.post_shop_comment($1,'ほかの人のコメント')",
+      [shopId],
+    );
+
+    await db.exec("reset role");
+    const sessionId = await scalar(
+      "insert into auth.sessions(user_id) values($1) returning id",
+      [deletedUser],
+    );
+    await asUser(deletedUser);
+    await db.query("select set_config('request.jwt.claims',$1,true)", [
+      JSON.stringify({ session_id: sessionId }),
+    ]);
+    await db.query("select public.delete_own_account(false)");
+    await db.exec("reset role");
+    assert.equal(await scalar("select exists(select 1 from auth.users where id=$1)", [deletedUser]), false);
+    assert.equal(await scalar("select exists(select 1 from auth.sessions where id=$1)", [sessionId]), false);
+    assert.equal(await scalar("select exists(select 1 from public.users where id=$1)", [deletedUser]), false);
+    assert.equal(await scalar("select created_by is null and is_active from public.shops where id=$1", [shopId]), true);
+    assert.equal(await scalar("select is_active from public.shop_brands where shop_id=$1 and brand_id=$2", [shopId, brand]), true);
+    assert.equal(await scalar("select user_id is null and comment is null from public.sightings where id=$1", [sightingId]), true);
+    assert.deepEqual(
+      (await db.query("select id from public.shop_comments where shop_id=$1", [shopId])).rows,
+      [{ id: keptComment }],
+    );
+
+    await asUser(bob);
+    assert.equal(
+      await scalar("select user_name from public.history_page('shop',$1) where action='create'", [shopId]),
+      "削除済みユーザー",
+    );
+    assert.equal(
+      await scalar("select reason is null and not (after_data ? 'created_by') from public.history_page('shop',$1) where action='create'", [shopId]),
+      true,
+    );
+    await assert.rejects(
+      db.query("select public.edit_sighting($1,current_date,'変更',false)", [sightingId]),
+      /この投稿を変更できません/,
+    );
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
+test("account deletion can keep only published comments anonymously", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const deletedUser = "10000000-0000-4000-8000-000000000015";
+    await db.query("insert into auth.users(id,email) values($1,'keep@example.invalid')", [deletedUser]);
+    const { rows: [published, removed] } = await db.query<{ id: string }>(
+      `insert into public.shop_comments(shop_id,user_id,comment,is_deleted,created_at)
+       values($1,$2,'残すコメント',false,now()+interval '1 second'),
+             ($1,$2,'削除済みコメント',true,now())
+       returning id`,
+      [shop, deletedUser],
+    );
+    await asUser(deletedUser);
+    await db.exec("savepoint missing_session");
+    await assert.rejects(db.query("select public.delete_own_account(true)"), /insufficient_privilege/);
+    await db.exec("rollback to savepoint missing_session; reset role");
+    const sessionId = await scalar("insert into auth.sessions(user_id) values($1) returning id", [deletedUser]);
+    await asUser(deletedUser);
+    await db.query("select set_config('request.jwt.claims',$1,true)", [
+      JSON.stringify({ session_id: sessionId }),
+    ]);
+    await db.query("select public.delete_own_account(true)");
+    await asUser(null);
+    assert.deepEqual(
+      (await db.query("select id,user_id,posted_anonymously from public.shop_comments where id in ($1,$2)", [published.id, removed.id])).rows,
+      [{ id: published.id, user_id: null, posted_anonymously: true }],
+    );
+    assert.equal(
+      await scalar("select user_name from public.latest_shop_comments(array[$1::uuid]) where id=$2", [shop, published.id]),
+      "匿名",
+    );
+    await asUser(bob);
+    await assert.rejects(
+      db.query("select public.edit_shop_comment($1,'他人による編集',false)", [published.id]),
+      /insufficient_privilege/,
+    );
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
 before(async () => {
   await db.exec(
     `create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}',is_anonymous boolean not null default false);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema public,auth to anon,authenticated,service_role;`,
   );
+  await db.exec(`
+    create table auth.sessions(
+      id uuid primary key default gen_random_uuid(),
+      user_id uuid not null references auth.users(id) on delete cascade
+    );
+    create function auth.jwt() returns jsonb language sql stable as $$
+      select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb
+    $$;
+  `);
   const directory = new URL("../supabase/migrations/", import.meta.url);
   for (const file of (await readdir(directory))
     .filter((name) => name.endsWith(".sql"))
@@ -363,7 +568,7 @@ test("anonymous browsing allowed, posting and master changes denied", async () =
     db.query("select public.save_master('brand',null,'{\"name\":\"不正\"}')"),
   );
 });
-test("anonymous sessions can report availability, but not edit masters or comment", async () => {
+test("anonymous sessions can report availability, but cannot edit masters", async () => {
   await asUser(guest);
   await db.query(
     "select public.set_shop_brand_status($1,$2,'available','店頭で確認')",
@@ -390,9 +595,78 @@ test("anonymous sessions can report availability, but not edit masters or commen
   await assert.rejects(
     db.query("select public.save_master('shop',null,'{\"name\":\"不正\"}')"),
   );
-  await assert.rejects(
-    db.query("select public.post_shop_comment($1,'匿名コメント')", [shop]),
-  );
+});
+test("anonymous comments enforce a per-shop and a site-wide quota without limiting signed-in users", async () => {
+  const post = (shopId: string) =>
+    scalar<string>("select public.post_shop_comment($1,'テストコメント')", [
+      shopId,
+    ]);
+  const rateLimited = (maxSeconds: number) => (error: unknown) => {
+    assert.ok(error instanceof Error);
+    assert.match(error.message, /^あと\d+秒で投稿できます。$/);
+    const { code, detail } = error as Error & { code: string; detail: string };
+    assert.equal(code, "PT429");
+    assert.ok(Number(detail) > 0 && Number(detail) <= maxSeconds);
+    return true;
+  };
+
+  await db.exec("begin");
+  try {
+    await asUser(null);
+    await db.exec("savepoint unauthenticated");
+    await assert.rejects(post(shop), { code: "42501" });
+    await db.exec("rollback to savepoint unauthenticated");
+
+    await asUser(guest);
+    const first = await post(shop);
+    await asUser(null);
+    assert.equal(
+      await scalar(
+        "select user_name from public.latest_shop_comments(array[$1::uuid])",
+        [shop],
+      ),
+      "匿名",
+    );
+    await asUser(admin);
+    await db.query(
+      "select public.edit_shop_comment($1,'テストコメント',true)",
+      [first],
+    );
+    await asUser(guest);
+    await db.exec("savepoint shop_limit");
+    await assert.rejects(post(shop), rateLimited(30));
+    await db.exec("rollback to savepoint shop_limit");
+
+    await db.exec("reset role");
+    await db.query(
+      "update public.shop_comments set created_at=now()-interval '31 seconds' where id=$1",
+      [first],
+    );
+    const { rows: otherShops } = await db.query<{ id: string }>(
+      "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude) select '制限テスト'||n,'せいげんてすと'||n,'東京都','新宿区',35.68,139.76 from generate_series(1,4) n returning id",
+    );
+
+    await asUser(guest);
+    await post(shop);
+    for (const { id } of otherShops.slice(0, 3)) await post(id);
+    await db.exec("savepoint site_limit");
+    await assert.rejects(post(otherShops[3].id), rateLimited(600));
+    await db.exec("rollback to savepoint site_limit");
+
+    await db.exec("reset role");
+    await db.query(
+      "update public.shop_comments set created_at=now()-interval '10 minutes 1 second' where id=$1",
+      [first],
+    );
+    await asUser(guest);
+    await post(otherShops[3].id);
+
+    await asUser(alice);
+    await post(shop);
+    await post(shop);
+  } finally {
+    await db.exec("rollback");
+  }
 });
 test("signed-in users can only update brand and brewery kana through the public kana action", async () => {
   await asUser(null);
