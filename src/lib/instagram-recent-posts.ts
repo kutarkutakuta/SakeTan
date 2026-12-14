@@ -72,7 +72,9 @@ export async function loadRecentInstagramPosts(
     const response = await request(url, {
       headers: { Authorization: "Bearer " + accessToken },
       cache: "no-store",
-      redirect: "error",
+      // Workers on older compatibility dates reject the "error" mode.
+      // Handle redirects as non-success responses without forwarding the token.
+      redirect: "manual",
       signal,
     });
     if (!response.ok) {

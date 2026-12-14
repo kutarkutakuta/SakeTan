@@ -115,6 +115,7 @@ test("paginates recent posts, deduplicates and keeps only Instagram permalinks",
       const url = new URL(input.toString());
       assert.equal(url.origin, "https://graph.facebook.com");
       assert.equal(url.searchParams.has("access_token"), false);
+      assert.equal(init?.redirect, "manual");
       assert.equal(
         new Headers(init?.headers).get("Authorization"),
         "Bearer test-token",
