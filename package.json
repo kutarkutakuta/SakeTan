@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write src scripts tests package.json tsconfig.json next.config.ts README.md",
     "db:migrate": "tsx --env-file=.env.local scripts/migrate.ts",
+    "refresh:brewery-instagram-icons": "tsx --env-file=.env.local scripts/refresh-instagram-profiles.ts --missing-breweries",
     "generate:sitemap": "tsx --env-file-if-exists=.env.local scripts/generate-sitemap.ts",
     "verify:static-seo": "node scripts/verify-static-seo.mjs",
     "test": "tsx --test tests/*.test.ts",

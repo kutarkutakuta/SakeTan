@@ -19,63 +19,120 @@ type ProfileRow = {
   kind: ProfileSource;
   social_urls: string[];
   saved_username: string | null;
+  image_url: string | null;
   checked_today: boolean;
+  checked_recently: boolean;
 };
 
 async function main() {
+  const args = process.argv.slice(2);
+  const missingBreweries = args.includes("--missing-breweries");
+  const dryRun = args.includes("--dry-run");
+  const retryNoImage = args.includes("--retry-no-image");
+  if (
+    args.some(
+      (arg) =>
+        !["--missing-breweries", "--dry-run", "--retry-no-image"].includes(arg),
+    ) ||
+    (retryNoImage && !missingBreweries)
+  ) {
+    throw new Error(
+      "Usage: refresh-instagram-profiles [--missing-breweries [--retry-no-image]] [--dry-run]",
+    );
+  }
   const {
     DATABASE_URL: databaseUrl,
     INSTAGRAM_BUSINESS_ACCOUNT_ID: accountId,
     INSTAGRAM_BUSINESS_ACCESS_TOKEN: token,
   } = process.env;
-  if (!databaseUrl || !accountId || !/^\d+$/.test(accountId) || !token)
-    throw new Error("Database and Instagram connection settings are required.");
+  if (!databaseUrl) throw new Error("DATABASE_URL is required.");
 
   const db = postgres(databaseUrl, { ssl: "require", max: 1, prepare: false });
   try {
-    const [lock] = await db`select pg_try_advisory_lock(749128528) as acquired`;
-    if (!lock.acquired) {
-      console.log("Instagram profiles: an update is already running.");
-      return;
+    if (!dryRun) {
+      const [lock] =
+        await db`select pg_try_advisory_lock(749128528) as acquired`;
+      if (!lock.acquired) {
+        console.log("Instagram profiles: an update is already running.");
+        return;
+      }
     }
     const [schema] = await db<{ brewery_profiles_available: boolean }[]>`
       select to_regclass('public.brewery_instagram_profiles') is not null
         as brewery_profiles_available
     `;
-    const kinds: ProfileSource[] = schema.brewery_profiles_available
-      ? ["shop", "brewery"]
-      : ["shop"];
+    if (missingBreweries && !schema.brewery_profiles_available) {
+      throw new Error("The brewery Instagram profile table is missing.");
+    }
+    const kinds: ProfileSource[] = missingBreweries
+      ? ["brewery"]
+      : schema.brewery_profiles_available
+        ? ["shop", "brewery"]
+        : ["shop"];
     const queries = kinds.map((kind) => {
       const { table, profiles, key } = profileSources[kind];
       return db`
-        select s.id,${kind}::text as kind,s.social_urls,p.username as saved_username,
+        select s.id,${kind}::text as kind,s.social_urls,p.username as saved_username,p.image_url,
           p.checked_at,coalesce((p.checked_at at time zone 'Asia/Tokyo')::date =
-            (now() at time zone 'Asia/Tokyo')::date,false) as checked_today
+            (now() at time zone 'Asia/Tokyo')::date,false) as checked_today,
+          coalesce(p.checked_at > now() - interval '24 hours',false) as checked_recently
         from public.${db(table)} s
         left join public.${db(profiles)} p on p.${db(key)}=s.id
         where s.is_active and cardinality(s.social_urls)>0
       `;
     });
-    const [shops, breweries] = queries;
+    const [first, second] = queries;
     const rows = await db<ProfileRow[]>`
-      ${shops}
-      ${breweries ? db`union all ${breweries}` : db``}
+      ${first}
+      ${second ? db`union all ${second}` : db``}
       order by checked_at nulls first,kind,id
     `;
     const groups = new Map<string, ProfileRow[]>();
+    let missing = 0;
+    let recentNoImage = 0;
     for (const row of rows) {
       const username = row.social_urls.map(instagramUsername).find(Boolean);
       if (!username) continue;
+      if (missingBreweries) {
+        const sameAccount = row.saved_username === username;
+        if (sameAccount && row.image_url) continue;
+        missing++;
+        if (sameAccount && row.checked_recently && !retryNoImage) {
+          recentNoImage++;
+          continue;
+        }
+      }
       if (!groups.has(username)) groups.set(username, []);
       groups.get(username)!.push(row);
     }
-    const pending = [...groups].filter(([username, records]) =>
-      records.some(
-        (record) => !record.checked_today || record.saved_username !== username,
-      ),
+    const pending = [...groups].filter(
+      ([username, records]) =>
+        missingBreweries ||
+        records.some(
+          (record) =>
+            !record.checked_today || record.saved_username !== username,
+        ),
     );
+    const job = missingBreweries
+      ? "missing-brewery-instagram-icons"
+      : "instagram-profiles";
+    if (missingBreweries || dryRun) {
+      console.log(
+        JSON.stringify({
+          job,
+          dryRun,
+          ...(missingBreweries ? { missing, recentNoImage } : {}),
+          pendingAccounts: pending.length,
+        }),
+      );
+    }
+    if (dryRun || !pending.length) return;
+    if (!accountId || !/^\d+$/.test(accountId) || !token) {
+      throw new Error("Instagram connection settings are required.");
+    }
     let checked = 0;
     let saved = 0;
+    let noImage = 0;
     let stopped: string | null = null;
     for (const [username, records] of pending) {
       if (checked > 0) await wait(1000);
@@ -102,6 +159,12 @@ async function main() {
             where s.is_active
             on conflict(${tx(key)}) do update
             set username=excluded.username,image_url=excluded.image_url,checked_at=excluded.checked_at
+            ${
+              missingBreweries
+                ? tx`where public.${tx(profiles)}.image_url is null
+                or public.${tx(profiles)}.username is distinct from excluded.username`
+                : tx``
+            }
             returning ${tx(key)}
           `;
           count += savedRows.length;
@@ -110,6 +173,18 @@ async function main() {
       });
       checked += 1;
       saved += result.image ? updated : 0;
+      noImage += result.image ? 0 : updated;
+      if (missingBreweries && checked % 25 === 0) {
+        console.log(
+          JSON.stringify({
+            job,
+            checked,
+            saved,
+            noImage,
+            remaining: pending.length - checked,
+          }),
+        );
+      }
       if (result.peak >= usageLimit) {
         stopped = `Meta usage ${result.peak}%`;
         break;
@@ -117,9 +192,10 @@ async function main() {
     }
     console.log(
       JSON.stringify({
-        job: "instagram-profiles",
+        job,
         checked,
         saved,
+        noImage,
         remaining: pending.length - checked,
         stopped,
       }),

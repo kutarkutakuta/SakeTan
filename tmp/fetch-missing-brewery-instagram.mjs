@@ -11,7 +11,9 @@ const { DATABASE_URL, INSTAGRAM_BUSINESS_ACCOUNT_ID, INSTAGRAM_BUSINESS_ACCESS_T
 if (!DATABASE_URL || !/^\d+$/.test(INSTAGRAM_BUSINESS_ACCOUNT_ID ?? "") || !INSTAGRAM_BUSINESS_ACCESS_TOKEN) {
   throw new Error("Database and Instagram connection settings are required");
 }
-const limit = 70;
+const limit = process.argv.includes("--use-full-capacity")
+  ? 100
+  : process.argv.includes("--use-available-capacity") ? 99 : 70;
 const db = postgres(DATABASE_URL, { ssl: "require", max: 1, prepare: false });
 const resultPath = root + "/instagram-icon-results.json";
 
@@ -39,8 +41,20 @@ function safeError(error) {
 }
 
 try {
-  const [lock] = await db`select pg_try_advisory_lock(749128528) as acquired`;
-  if (!lock.acquired) throw new Error("Another Instagram profile update is already running");
+  const resume = process.argv.includes("--resume");
+  const lockDeadline = Date.now() + (resume ? 20 * 60 * 1000 : 0);
+  while (true) {
+    try {
+      const [lock] = await db`select pg_try_advisory_lock(749128528) as acquired`;
+      if (lock.acquired) break;
+    } catch (error) {
+      if (Date.now() >= lockDeadline) throw error;
+    }
+    if (Date.now() >= lockDeadline) {
+      throw new Error("Another Instagram profile update is already running");
+    }
+    await wait(15000);
+  }
   const linked = await loadRows();
   const targets = linked.filter(needed);
   const groups = new Map();
@@ -48,12 +62,16 @@ try {
     if (!groups.has(target.username)) groups.set(target.username, []);
     groups.get(target.username).push(target);
   }
-  const previous = process.argv.includes("--resume")
+  const previous = resume
     ? JSON.parse(await readFile(resultPath, "utf8"))
     : null;
-  const originals = previous?.originals ?? targets.map(({ id, name, prefecture, username, newlyLinked }) => ({
-    id, name, prefecture, username, newlyLinked,
-  }));
+  const originals = [...(previous?.originals ?? [])];
+  const tracked = new Set(originals.map((row) => row.id + ":" + row.username));
+  for (const { id, name, prefecture, username, newlyLinked } of targets) {
+    if (!tracked.has(id + ":" + username)) {
+      originals.push({ id, name, prefecture, username, newlyLinked });
+    }
+  }
   const outcomes = new Map((previous?.outcomes ?? []).map((row) => [row.username, row]));
   const queue = [...groups].filter(([username]) => !outcomes.has(username));
   const summary = {

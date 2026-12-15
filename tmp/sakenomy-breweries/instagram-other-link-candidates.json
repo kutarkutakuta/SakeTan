@@ -1,0 +1,2768 @@
+{
+  "suggestions": [
+    {
+      "row": {
+        "id": "ecfaca17-f68c-476a-b585-1b3c14400841",
+        "name": "後藤酒造場",
+        "name_kana": "ごとうしゅぞうじょう",
+        "prefecture": "三重県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "颯",
+            "reading": "はやて"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N024001",
+        "url": "https://www.sakenomy.jp/brewery/K01N024001/",
+        "name": "合資会社後藤酒造場",
+        "reading": "ごうしがいしゃごとうしゅぞうじょう",
+        "prefecture": "三重県",
+        "address": "",
+        "brands": [
+          "青雲"
+        ],
+        "labels": [
+          {
+            "name": "青雲",
+            "reading": "せいうん"
+          }
+        ],
+        "website": "http://www.sake-seiun.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=289688021064487"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=289688021064487",
+        "website": "http://www.sake-seiun.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "1958a3dd-1586-49dc-8ab2-8bf5ad8c38f7",
+        "name": "早川酒造部",
+        "name_kana": "はやかわしゅぞうぶ",
+        "prefecture": "三重県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "天慶",
+            "reading": "てんけい"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N024007",
+        "url": "https://www.sakenomy.jp/brewery/K01N024007/",
+        "name": "合資会社早川酒造部",
+        "reading": "ごうしがいしゃはやかわしゅぞうぶ",
+        "prefecture": "三重県",
+        "address": "",
+        "brands": [
+          "天一"
+        ],
+        "labels": [
+          {
+            "name": "天一",
+            "reading": "てんいち"
+          }
+        ],
+        "website": "http://www.ten-iti.com/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://www.ten-iti.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "15ff303c-961c-4eec-a3ac-649d9c685171",
+        "name": "熊野酒造",
+        "name_kana": "くまのしゅぞう",
+        "prefecture": "京都府",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "久美の浦",
+            "reading": "くみのうら"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N026046",
+        "url": "https://www.sakenomy.jp/brewery/K01N026046/",
+        "name": "熊野酒造有限会社",
+        "reading": "くまのしゅぞうゆうげんがいしゃ",
+        "prefecture": "京都府",
+        "address": "",
+        "brands": [
+          "じょうの酒"
+        ],
+        "labels": [
+          {
+            "name": "じょうの酒",
+            "reading": "じょうのさけ"
+          }
+        ],
+        "website": "http://www.kuminoura.com/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://www.kuminoura.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "f31155c0-87ca-4dbb-9921-2b313a91217c",
+        "name": "大和酒造",
+        "name_kana": "やまとしゅぞう",
+        "prefecture": "佐賀県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "あかかべ",
+            "reading": "あかかべ"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N041004",
+        "url": "https://www.sakenomy.jp/brewery/K01N041004/",
+        "name": "大和酒造株式会社",
+        "reading": "やまとしゅぞうかぶしきかいしゃ",
+        "prefecture": "佐賀県",
+        "address": "",
+        "brands": [
+          "肥前杜氏"
+        ],
+        "labels": [
+          {
+            "name": "肥前杜氏",
+            "reading": "ひぜんとうじ"
+          }
+        ],
+        "website": "http://www.sake-yamato.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/yamato.sake/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/yamato.sake/",
+        "website": "http://www.sake-yamato.co.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "c46ff79d-ccc7-4646-a5ec-a1ab5eaad1d6",
+        "name": "宗政酒造",
+        "name_kana": "むねまさしゅぞう",
+        "prefecture": "佐賀県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "宗政",
+            "reading": "むねまさ"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N041013",
+        "url": "https://www.sakenomy.jp/brewery/K01N041013/",
+        "name": "宗政酒造株式会社",
+        "reading": "むねまさしゅぞう かぶしきがいしゃ",
+        "prefecture": "佐賀県",
+        "address": "",
+        "brands": [
+          "炎杜"
+        ],
+        "labels": [
+          {
+            "name": "炎杜",
+            "reading": "えんと"
+          }
+        ],
+        "website": "https://www.nonnoko.com/",
+        "socials": {
+          "facebook": "https://www.facebook.com/munemasashuzo/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/munemasashuzo/",
+        "website": "https://www.nonnoko.com/"
+      },
+      "brands": [
+        "宗政"
+      ]
+    },
+    {
+      "row": {
+        "id": "c9334c68-cce5-459a-9450-8f04229ada71",
+        "name": "太陽酒造",
+        "name_kana": "たいようしゅぞう",
+        "prefecture": "兵庫県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "太陽",
+            "reading": "たいよう"
+          },
+          {
+            "name": "神稲",
+            "reading": "くましね"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N028084",
+        "url": "https://www.sakenomy.jp/brewery/K01N028084/",
+        "name": "太陽酒造株式会社",
+        "reading": "たいようしゅぞうかぶしきがいしゃ",
+        "prefecture": "兵庫県",
+        "address": "",
+        "brands": [
+          "赤石"
+        ],
+        "labels": [
+          {
+            "name": "赤石",
+            "reading": "あかし"
+          }
+        ],
+        "website": "http://taiyoshuzo.sunnyday.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=1497890810444588",
+          "x": "https://x.com/taiyo_shuzo"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=1497890810444588",
+        "x": "https://x.com/taiyo_shuzo",
+        "website": "http://taiyoshuzo.sunnyday.jp/"
+      },
+      "brands": [
+        "神稲"
+      ]
+    },
+    {
+      "row": {
+        "id": "9b4ca1c4-8a27-4720-aaf7-80088620c8d3",
+        "name": "世界一統",
+        "name_kana": "せかいいっとう",
+        "prefecture": "和歌山県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "南方",
+            "reading": "みなかた"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N030001",
+        "url": "https://www.sakenomy.jp/brewery/K01N030001/",
+        "name": "株式会社世界一統",
+        "reading": "かぶしきがいしゃせかいいっとう",
+        "prefecture": "和歌山県",
+        "address": "",
+        "brands": [
+          "世界一統"
+        ],
+        "labels": [
+          {
+            "name": "世界一統",
+            "reading": "せかいいっとう"
+          }
+        ],
+        "website": "http://www.sekaiitto.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=202341566614739"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=202341566614739",
+        "website": "http://www.sekaiitto.co.jp/"
+      },
+      "brands": [
+        "南方"
+      ]
+    },
+    {
+      "row": {
+        "id": "36deab94-4e40-40c3-91ef-41ae9c07a652",
+        "name": "初桜酒造",
+        "name_kana": "はつさくらしゅぞう",
+        "prefecture": "和歌山県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "初桜酒造",
+            "reading": "はつさくらしゅぞう"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N030011",
+        "url": "https://www.sakenomy.jp/brewery/K01N030011/",
+        "name": "初桜酒造株式会社",
+        "reading": "はつさくらしゅぞうかぶしきがいしゃ",
+        "prefecture": "和歌山県",
+        "address": "",
+        "brands": [
+          "初桜"
+        ],
+        "labels": [
+          {
+            "name": "初桜",
+            "reading": "はつさくら"
+          }
+        ],
+        "website": "http://www.hatsusakura.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=2039165819645567"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=2039165819645567",
+        "website": "http://www.hatsusakura.co.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "cbe921a4-0aab-4fa5-bb5f-81bfd8f92620",
+        "name": "丸山酒造",
+        "name_kana": "まるやましゅぞう",
+        "prefecture": "埼玉県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "織星",
+            "reading": "おりほし"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N011021",
+        "url": "https://www.sakenomy.jp/brewery/K01N011021/",
+        "name": "丸山酒造株式会社",
+        "reading": "まるやましゅぞうかぶしきがいしゃ",
+        "prefecture": "埼玉県",
+        "address": "",
+        "brands": [
+          "金大星正宗"
+        ],
+        "labels": [
+          {
+            "name": "金大星正宗",
+            "reading": "きんだいぼしまさむね"
+          }
+        ],
+        "website": "http://www.maruyamasz.com/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://www.maruyamasz.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "ac782c4f-a126-42c2-be57-33e01d97cd5e",
+        "name": "釜屋",
+        "name_kana": "かまや",
+        "prefecture": "埼玉県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "英雄",
+            "reading": "ひでお"
+          },
+          {
+            "name": "ARROZ",
+            "reading": "あろず"
+          },
+          {
+            "name": "雫滴",
+            "reading": "しずく"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N011027",
+        "url": "https://www.sakenomy.jp/brewery/K01N011027/",
+        "name": "株式会社釜屋",
+        "reading": "かぶしきがいしゃ かまや",
+        "prefecture": "埼玉県",
+        "address": "",
+        "brands": [
+          "力士"
+        ],
+        "labels": [
+          {
+            "name": "力士",
+            "reading": "りきし"
+          }
+        ],
+        "website": "http://www.rikishi.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=1441067046210352"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=1441067046210352",
+        "website": "http://www.rikishi.co.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "bb04e873-37a9-4524-8716-4204191aacda",
+        "name": "ぶんご銘醸",
+        "name_kana": "ぶんごめいじょう",
+        "prefecture": "大分県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "佐伯飛翔",
+            "reading": "さいきひしょう"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N044016",
+        "url": "https://www.sakenomy.jp/brewery/K01N044016/",
+        "name": "ぶんご銘醸株式会社",
+        "reading": "ぶんごめいじょう かぶしきがいしゃ",
+        "prefecture": "大分県",
+        "address": "",
+        "brands": [
+          "鶴城"
+        ],
+        "labels": [
+          {
+            "name": "鶴城",
+            "reading": "かくじょう"
+          }
+        ],
+        "website": "http://www.bungomeijyo.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=205849769469158"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=205849769469158",
+        "website": "http://www.bungomeijyo.co.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "0dc68759-80a6-4a96-a714-16f96e2f2de6",
+        "name": "井上酒造",
+        "name_kana": "いのうえしゅぞう",
+        "prefecture": "大分県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "百合仕込み",
+            "reading": "ゆりじこみ"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N044028",
+        "url": "https://www.sakenomy.jp/brewery/K01N044028/",
+        "name": "株式会社井上酒造",
+        "reading": "かぶしきがいしゃ いのうえしゅぞう",
+        "prefecture": "大分県",
+        "address": "",
+        "brands": [
+          "角の井"
+        ],
+        "labels": [
+          {
+            "name": "角の井",
+            "reading": "かくのい"
+          }
+        ],
+        "website": "http://kakunoi.com/",
+        "socials": {
+          "facebook": "https://www.facebook.com/shuzo.inoue.5/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/shuzo.inoue.5/",
+        "website": "http://kakunoi.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "9598c968-50cf-40a5-9c76-388be895083a",
+        "name": "上田酒造",
+        "name_kana": "うえだしゅぞう",
+        "prefecture": "奈良県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "嬉長",
+            "reading": "きちょう"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N029003",
+        "url": "https://www.sakenomy.jp/brewery/K01N029003/",
+        "name": "上田酒造株式会社",
+        "reading": "うえだしゅぞうかぶしきがいしゃ",
+        "prefecture": "奈良県",
+        "address": "",
+        "brands": [
+          "生長"
+        ],
+        "labels": [
+          {
+            "name": "生長",
+            "reading": "せいちょう"
+          }
+        ],
+        "website": "https://ueda-syuzou.com/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "https://ueda-syuzou.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "4297fbd8-b91a-4b4e-a933-75123632e11e",
+        "name": "増田酒造",
+        "name_kana": "ますだしゅぞう",
+        "prefecture": "奈良県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "神韻",
+            "reading": "しんいん"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N029034",
+        "url": "https://www.sakenomy.jp/brewery/K01N029034/",
+        "name": "増田酒造株式会社",
+        "reading": "ますだしゅぞう かぶしきがいしゃ",
+        "prefecture": "奈良県",
+        "address": "",
+        "brands": [
+          "都姫"
+        ],
+        "labels": [
+          {
+            "name": "都姫",
+            "reading": "みやこひめ"
+          }
+        ],
+        "website": "http://masuda-shuzou.co.jp/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://masuda-shuzou.co.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "35229169-61fe-47b2-9948-5393f9ac12c5",
+        "name": "稲田酒造",
+        "name_kana": "いなだしゅぞう",
+        "prefecture": "奈良県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "稲乃花",
+            "reading": "いねのはな"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N029004",
+        "url": "https://www.sakenomy.jp/brewery/K01N029004/",
+        "name": "稲田酒造合名会社",
+        "reading": "いなだしゅぞうごうめいがいしゃ",
+        "prefecture": "奈良県",
+        "address": "",
+        "brands": [
+          "黒松稲天"
+        ],
+        "labels": [
+          {
+            "name": "黒松稲天",
+            "reading": "くろまついなてん"
+          }
+        ],
+        "website": "http://inaten.com/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://inaten.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "a3a816b1-a5ad-4be7-87a8-53ecb2c417f2",
+        "name": "菊司醸造",
+        "name_kana": "きくつかさじょうぞう",
+        "prefecture": "奈良県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "往馬",
+            "reading": "いこま"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N029025",
+        "url": "https://www.sakenomy.jp/brewery/K01N029025/",
+        "name": "菊司醸造株式会社",
+        "reading": "きくつかさじょうぞうかぶしきがいしゃ",
+        "prefecture": "奈良県",
+        "address": "",
+        "brands": [
+          "菊司"
+        ],
+        "labels": [
+          {
+            "name": "菊司",
+            "reading": "きくつかさ"
+          }
+        ],
+        "website": "https://kikutsukasa.pro/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "https://kikutsukasa.pro/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "da27fcd9-c2b0-40fd-9d87-8032c97b05ca",
+        "name": "男自慢酒造",
+        "name_kana": "おとこじまんしゅぞう",
+        "prefecture": "山口県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "龍の尾",
+            "reading": "たつのお"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N035029",
+        "url": "https://www.sakenomy.jp/brewery/K01N035029/",
+        "name": "男自慢酒造株式会社",
+        "reading": "おとこじまんしゅぞう かぶしきがいしゃ",
+        "prefecture": "山口県",
+        "address": "",
+        "brands": [
+          "男自慢"
+        ],
+        "labels": [
+          {
+            "name": "男自慢",
+            "reading": "おとこじまん"
+          }
+        ],
+        "website": "http://otokojiman.mods.jp/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://otokojiman.mods.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "a222cbc9-c4f9-4637-8d10-3a682ead43a3",
+        "name": "朝日川酒造",
+        "name_kana": "あさひがわしゅぞう",
+        "prefecture": "山形県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "山吹極",
+            "reading": "やまぶき"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N006010",
+        "url": "https://www.sakenomy.jp/brewery/K01N006010/",
+        "name": "朝日川酒造株式会社",
+        "reading": "あさひかわしゅぞうかぶしきがいしゃ",
+        "prefecture": "山形県",
+        "address": "",
+        "brands": [
+          "朝日川"
+        ],
+        "labels": [
+          {
+            "name": "朝日川",
+            "reading": "あさひかわ"
+          }
+        ],
+        "website": "http://www.asahikawa-sakebrewing.jp/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://www.asahikawa-sakebrewing.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "e4452434-096f-4096-8689-66c1421db20c",
+        "name": "二木酒造",
+        "name_kana": "にきしゅぞう",
+        "prefecture": "岐阜県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "玉の井",
+            "reading": "たまのい"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N021038",
+        "url": "https://www.sakenomy.jp/brewery/K01N021038/",
+        "name": "二木酒造 株式会社",
+        "reading": "にきしゅぞう かぶしきがいしゃ",
+        "prefecture": "岐阜県",
+        "address": "",
+        "brands": [
+          "氷室"
+        ],
+        "labels": [
+          {
+            "name": "氷室",
+            "reading": "ひむろ"
+          }
+        ],
+        "website": "http://niki-sake.com/",
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=162149463943084"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=162149463943084",
+        "website": "http://niki-sake.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "24a4b91e-2f53-429b-b892-e45bdeff1c6f",
+        "name": "大塚酒造",
+        "name_kana": "おおつかしゅぞう",
+        "prefecture": "岐阜県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "竹雀",
+            "reading": "たけすずめ"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N021009",
+        "url": "https://www.sakenomy.jp/brewery/K01N021009/",
+        "name": "大塚酒造 株式会社",
+        "reading": "おおつかしゅぞう かぶしきがいしゃ",
+        "prefecture": "岐阜県",
+        "address": "",
+        "brands": [
+          "初霜"
+        ],
+        "labels": [
+          {
+            "name": "初霜",
+            "reading": "はつしも"
+          }
+        ],
+        "website": "http://www.ikeda-net.or.jp/mall/otsuka/index.html",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://www.ikeda-net.or.jp/mall/otsuka/index.html"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "0add27cf-bbae-472b-bd26-8da2ebe6ebab",
+        "name": "川尻酒造場",
+        "name_kana": "かわじりしゅぞうじょう",
+        "prefecture": "岐阜県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "飛騨路",
+            "reading": "ひだろ"
+          },
+          {
+            "name": "天恩",
+            "reading": "てんおん"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N021037",
+        "url": "https://www.sakenomy.jp/brewery/K01N021037/",
+        "name": "川尻 酒造場",
+        "reading": "かわしり しゅぞうじょう",
+        "prefecture": "岐阜県",
+        "address": "",
+        "brands": [
+          "ひだ正宗"
+        ],
+        "labels": [
+          {
+            "name": "ひだ正宗",
+            "reading": "ひだまさむね"
+          }
+        ],
+        "website": "http://www.hidamasamune.com/",
+        "socials": {
+          "facebook": "https://www.facebook.com/masamunekun.hidatakayama/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/masamunekun.hidatakayama/",
+        "website": "http://www.hidamasamune.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "e9cb9145-2838-4c31-991a-c17de96362f2",
+        "name": "平和錦酒造",
+        "name_kana": "へいわにしきしゅぞう",
+        "prefecture": "岐阜県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "PEACE",
+            "reading": "ぴーす"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N021018",
+        "url": "https://www.sakenomy.jp/brewery/K01N021018/",
+        "name": "平和錦酒造 株式会社",
+        "reading": "へいわにしきしゅぞう かぶしきがいしゃ",
+        "prefecture": "岐阜県",
+        "address": "",
+        "brands": [
+          "金泉"
+        ],
+        "labels": [
+          {
+            "name": "金泉",
+            "reading": "きんせん"
+          }
+        ],
+        "website": "http://kinsen.pu.shopserve.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/kokorohanishiki/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/kokorohanishiki/",
+        "website": "http://kinsen.pu.shopserve.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "92ab1f7e-73c5-4221-873a-48e742f70e4b",
+        "name": "林酒造",
+        "name_kana": "はやししゅぞう",
+        "prefecture": "岐阜県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "美濃天狗",
+            "reading": "みのてんぐ"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N021028",
+        "url": "https://www.sakenomy.jp/brewery/K01N021028/",
+        "name": "林酒造 株式会社",
+        "reading": "はやししゅぞう かぶしきがいしゃ",
+        "prefecture": "岐阜県",
+        "address": "",
+        "brands": [
+          "富輿"
+        ],
+        "labels": [
+          {
+            "name": "富輿",
+            "reading": "とみこし"
+          }
+        ],
+        "website": "http://www.minotengu.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/minotengu/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/minotengu/",
+        "website": "http://www.minotengu.co.jp/"
+      },
+      "brands": [
+        "美濃天狗"
+      ]
+    },
+    {
+      "row": {
+        "id": "4d401087-64d0-4564-8af4-3fc8933be2d6",
+        "name": "山成酒造",
+        "name_kana": "やまなりしゅぞう",
+        "prefecture": "岡山県",
+        "website_url": null,
+        "social_urls": [
+          "https://www.instagram.com/yamanari_shuzou/"
+        ],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "蘭の誉",
+            "reading": "らんのほまれ"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N033036",
+        "url": "https://www.sakenomy.jp/brewery/K01N033036/",
+        "name": "山成酒造株式会社",
+        "reading": "やまなりしゅぞう かぶしきがいしゃ",
+        "prefecture": "岡山県",
+        "address": "",
+        "brands": [
+          "朗廬の里"
+        ],
+        "labels": [
+          {
+            "name": "朗廬の里",
+            "reading": "ろうろのさと"
+          }
+        ],
+        "website": "http://yamanari.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/yamanarisyuzou/",
+          "x": "https://x.com/yamanari_shuzou",
+          "instagram": "https://www.instagram.com/yamanari_shuzou/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/yamanarisyuzou/",
+        "x": "https://x.com/yamanari_shuzou",
+        "website": "http://yamanari.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "63e625f3-f6b9-4480-8c57-a426a68140dd",
+        "name": "奥出雲酒造",
+        "name_kana": "おくいずもしゅぞう",
+        "prefecture": "島根県",
+        "website_url": null,
+        "social_urls": [
+          "https://www.instagram.com/okuizumo_syuzo/"
+        ],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "奥出雲",
+            "reading": "おくいずも"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N032009",
+        "url": "https://www.sakenomy.jp/brewery/K01N032009/",
+        "name": "奥出雲酒造株式会社",
+        "reading": "おくいずもしゅぞう かぶしきがいしゃ",
+        "prefecture": "島根県",
+        "address": "",
+        "brands": [
+          "仁多米"
+        ],
+        "labels": [
+          {
+            "name": "仁多米",
+            "reading": "にたまい"
+          }
+        ],
+        "website": "http://okuizumosyuzou.com/",
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=236401926448803",
+          "instagram": "https://www.instagram.com/okuizumo_syuzo/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=236401926448803",
+        "website": "http://okuizumosyuzou.com/"
+      },
+      "brands": [
+        "奥出雲"
+      ]
+    },
+    {
+      "row": {
+        "id": "96edde95-1aaf-4370-aa97-fa25d9dd257d",
+        "name": "青砥酒造",
+        "name_kana": "あおとしゅぞう",
+        "prefecture": "島根県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "蒼斗七星",
+            "reading": "あおとしちせい"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N032007",
+        "url": "https://www.sakenomy.jp/brewery/K01N032007/",
+        "name": "青砥酒造株式会社",
+        "reading": "あおとしゅぞう かぶしきがいしゃ",
+        "prefecture": "島根県",
+        "address": "",
+        "brands": [
+          "ほろ酔"
+        ],
+        "labels": [
+          {
+            "name": "ほろ酔",
+            "reading": "ほろよい"
+          }
+        ],
+        "website": "http://www.aotoshuzo.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=357933464259372"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=357933464259372",
+        "website": "http://www.aotoshuzo.co.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "2c981e97-eb03-4a97-9463-075e8cdbda8d",
+        "name": "久保田酒造",
+        "name_kana": "くぼたしゅぞう",
+        "prefecture": "広島県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "無尽蔵",
+            "reading": "むじんぞう"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N034018",
+        "url": "https://www.sakenomy.jp/brewery/K01N034018/",
+        "name": "久保田酒造株式会社",
+        "reading": "くぼたしゅぞう かぶしきがいしゃ",
+        "prefecture": "広島県",
+        "address": "",
+        "brands": [
+          "菱正宗"
+        ],
+        "labels": [
+          {
+            "name": "菱正宗",
+            "reading": "ひしまさむね"
+          }
+        ],
+        "website": "http://www.hishimasamune.co.jp/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://www.hishimasamune.co.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "9b57f447-9a54-47ed-99f7-b7b1b010bd67",
+        "name": "栄光酒造",
+        "name_kana": "えいこうしゅぞう",
+        "prefecture": "愛媛県",
+        "website_url": null,
+        "social_urls": [
+          "https://www.instagram.com/shuseneikoo/"
+        ],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "酒仙栄光",
+            "reading": "しゅせんえいこう"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N038002",
+        "url": "https://www.sakenomy.jp/brewery/K01N038002/",
+        "name": "栄光酒造 株式会社",
+        "reading": "えいこうしゅぞう かぶしきがいしゃ",
+        "prefecture": "愛媛県",
+        "address": "",
+        "brands": [
+          "栄光"
+        ],
+        "labels": [
+          {
+            "name": "栄光",
+            "reading": "えいこう"
+          }
+        ],
+        "website": "http://eikoo.com/",
+        "socials": {
+          "facebook": "https://www.facebook.com/eikohshuzou/",
+          "x": "https://x.com/bnedxigpacwhi9m",
+          "instagram": "https://www.instagram.com/shuseneikoo/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/eikohshuzou/",
+        "x": "https://x.com/bnedxigpacwhi9m",
+        "website": "http://eikoo.com/"
+      },
+      "brands": [
+        "酒仙栄光"
+      ]
+    },
+    {
+      "row": {
+        "id": "9a0d1e5c-99d3-4b95-8193-dce661d2567c",
+        "name": "西本酒造",
+        "name_kana": "にしもとしゅぞう",
+        "prefecture": "愛媛県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "大番",
+            "reading": "おおばん"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N038042",
+        "url": "https://www.sakenomy.jp/brewery/K01N038042/",
+        "name": "西本酒造 株式会社",
+        "reading": "にしもとしゅぞう かぶしきがいしゃ",
+        "prefecture": "愛媛県",
+        "address": "",
+        "brands": [
+          "虎の尾"
+        ],
+        "labels": [
+          {
+            "name": "虎の尾",
+            "reading": "とらのお"
+          }
+        ],
+        "website": "http://toranoo.com/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://toranoo.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "6731a2ff-c603-425d-bee8-2748e5ba29ed",
+        "name": "丸一酒造",
+        "name_kana": "まるいちしゅぞう",
+        "prefecture": "愛知県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "ほしいずみ",
+            "reading": "ほしいずみ"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N023023",
+        "url": "https://www.sakenomy.jp/brewery/K01N023023/",
+        "name": "丸一酒造株式会社",
+        "reading": "まるいちしゅぞうかぶしきがいしゃ",
+        "prefecture": "愛知県",
+        "address": "",
+        "brands": [
+          "冠勲"
+        ],
+        "labels": [
+          {
+            "name": "冠勲",
+            "reading": "かんくん"
+          }
+        ],
+        "website": "http://www.sake01.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=531438356892735"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=531438356892735",
+        "website": "http://www.sake01.co.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "f55f4d4c-c347-4d19-9e50-0ff037e3543b",
+        "name": "水谷酒造",
+        "name_kana": "みずたにしゅぞう",
+        "prefecture": "愛知県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "千実",
+            "reading": "ちさね"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N023015",
+        "url": "https://www.sakenomy.jp/brewery/K01N023015/",
+        "name": "水谷酒造株式会社",
+        "reading": "みずたにしゅぞうかぶしきがいしゃ",
+        "prefecture": "愛知県",
+        "address": "",
+        "brands": [
+          "千瓢"
+        ],
+        "labels": [
+          {
+            "name": "千瓢",
+            "reading": "せんぴょう"
+          }
+        ],
+        "website": "http://www.mizutanishuzou.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=535366843217347"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=535366843217347",
+        "website": "http://www.mizutanishuzou.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "9e5a64bf-eda6-4858-9c13-b19e6fc8aa44",
+        "name": "盛田",
+        "name_kana": "もりた",
+        "prefecture": "愛知県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "ねのひ",
+            "reading": "ねのひ"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N023026",
+        "url": "https://www.sakenomy.jp/brewery/K01N023026/",
+        "name": "盛田株式会社",
+        "reading": "もりたかぶしきがいしゃ",
+        "prefecture": "愛知県",
+        "address": "",
+        "brands": [
+          "子乃日松"
+        ],
+        "labels": [
+          {
+            "name": "子乃日松",
+            "reading": "ねのひまつ"
+          }
+        ],
+        "website": "http://moritakk.com/",
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=396463583741683"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=396463583741683",
+        "website": "http://moritakk.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "5e843fd8-65b5-4e18-aea8-977dbcf39288",
+        "name": "よしかわ杜氏の郷",
+        "name_kana": "よしかわとうじのさと",
+        "prefecture": "新潟県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "有りがたし",
+            "reading": "ありがたし"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N015088",
+        "url": "https://www.sakenomy.jp/brewery/K01N015088/",
+        "name": "株式会社よしかわ杜氏の郷",
+        "reading": "かぶしきがいしゃよしかわとうじのさと",
+        "prefecture": "新潟県",
+        "address": "",
+        "brands": [
+          "天恵楽"
+        ],
+        "labels": [
+          {
+            "name": "天恵楽",
+            "reading": "てんけいらく"
+          }
+        ],
+        "website": "https://www.yoshikawa-touji.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/yoshikawa.touji.no.sato/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/yoshikawa.touji.no.sato/",
+        "website": "https://www.yoshikawa-touji.co.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "e7022203-f90b-43a8-98c2-a57fdf3b5555",
+        "name": "下越酒造",
+        "name_kana": "しもごえしゅぞう",
+        "prefecture": "新潟県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "蒲原",
+            "reading": "かんばら"
+          },
+          {
+            "name": "麒麟",
+            "reading": "きりん"
+          },
+          {
+            "name": "丸にぼーいち",
+            "reading": "まるにぼーいち"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N015013",
+        "url": "https://www.sakenomy.jp/brewery/K01N015013/",
+        "name": "下越酒造株式会社",
+        "reading": "かえつしゅぞうかぶしきがいしゃ",
+        "prefecture": "新潟県",
+        "address": "",
+        "brands": [
+          "譽麒麟"
+        ],
+        "labels": [
+          {
+            "name": "譽麒麟",
+            "reading": "ほまれきりん"
+          }
+        ],
+        "website": "http://www.sake-kirin.com/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://www.sake-kirin.com/"
+      },
+      "brands": [
+        "蒲原",
+        "麒麟"
+      ]
+    },
+    {
+      "row": {
+        "id": "cf321e49-9c01-48ce-873c-5d8116f6e84c",
+        "name": "加藤酒造",
+        "name_kana": "かとうしゅぞう",
+        "prefecture": "新潟県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "越後屋",
+            "reading": "えちごや"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N015085",
+        "url": "https://www.sakenomy.jp/brewery/K01N015085/",
+        "name": "加藤酒造株式会社",
+        "reading": "かとうしゅぞうかぶしきがいしゃ",
+        "prefecture": "新潟県",
+        "address": "",
+        "brands": [
+          "清正"
+        ],
+        "labels": [
+          {
+            "name": "清正",
+            "reading": "きよまさ"
+          }
+        ],
+        "website": "https://kato-shuzo.jp/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "https://kato-shuzo.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "6de80864-d9d1-4229-8cd1-213b51df28ee",
+        "name": "柏露酒造",
+        "name_kana": "はくろしゅぞう",
+        "prefecture": "新潟県",
+        "website_url": null,
+        "social_urls": [
+          "https://www.instagram.com/sake_hakuro/"
+        ],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "柏露",
+            "reading": "はくろ"
+          },
+          {
+            "name": "さんずい",
+            "reading": "さんずい"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N015040",
+        "url": "https://www.sakenomy.jp/brewery/K01N015040/",
+        "name": "柏露酒造株式会社",
+        "reading": "はくろしゅぞうかぶしきがいしゃ",
+        "prefecture": "新潟県",
+        "address": "",
+        "brands": [
+          "越乃柏露"
+        ],
+        "labels": [
+          {
+            "name": "越乃柏露",
+            "reading": "こしのはくろ"
+          }
+        ],
+        "website": "https://www.hakuroshuzo.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=638791729541406",
+          "instagram": "https://www.instagram.com/sake_hakuro/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=638791729541406",
+        "website": "https://www.hakuroshuzo.co.jp/"
+      },
+      "brands": [
+        "柏露"
+      ]
+    },
+    {
+      "row": {
+        "id": "a21b58ee-73a2-4185-af60-462d72fa9375",
+        "name": "越つかの酒造",
+        "name_kana": "こしつかのしゅぞう",
+        "prefecture": "新潟県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "越後正宗",
+            "reading": "えちごまさむね"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N015005",
+        "url": "https://www.sakenomy.jp/brewery/K01N015005/",
+        "name": "越つかの酒造株式会社",
+        "reading": "こしつかのしゅぞうかぶしきがいしゃ",
+        "prefecture": "新潟県",
+        "address": "",
+        "brands": [
+          "代々泉"
+        ],
+        "labels": [
+          {
+            "name": "代々泉",
+            "reading": "よよいずみ"
+          }
+        ],
+        "website": "https://www.osakenet.jp/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "https://www.osakenet.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "d7806324-c6d8-4071-8d63-f196fbe5a694",
+        "name": "金升酒造",
+        "name_kana": "きんしょうしゅぞう",
+        "prefecture": "新潟県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "初花",
+            "reading": "はつはな"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N015009",
+        "url": "https://www.sakenomy.jp/brewery/K01N015009/",
+        "name": "金升酒造株式会社",
+        "reading": "かねますしゅぞうかぶしきがいしゃ",
+        "prefecture": "新潟県",
+        "address": "",
+        "brands": [
+          "金升"
+        ],
+        "labels": [
+          {
+            "name": "金升",
+            "reading": "かねます"
+          }
+        ],
+        "website": "https://www.kanemasu-sake.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/KanemasuSake/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/KanemasuSake/",
+        "website": "https://www.kanemasu-sake.co.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "f23ff3b2-407a-423d-8317-0555de06abaf",
+        "name": "長谷川酒造",
+        "name_kana": "はせがわしゅぞう",
+        "prefecture": "新潟県",
+        "website_url": null,
+        "social_urls": [
+          "https://www.instagram.com/hasegawa_sekkobai/"
+        ],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "雪紅梅",
+            "reading": "せっこうばい"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N015043",
+        "url": "https://www.sakenomy.jp/brewery/K01N015043/",
+        "name": "長谷川酒造株式会社",
+        "reading": "はせがわしゅぞうかぶしきがいしゃ",
+        "prefecture": "新潟県",
+        "address": "",
+        "brands": [
+          "越後雪紅梅"
+        ],
+        "labels": [
+          {
+            "name": "越後雪紅梅",
+            "reading": "えちごせっこうばい"
+          }
+        ],
+        "website": "https://sekkobai.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/hasegawashuzo/",
+          "instagram": "https://www.instagram.com/hasegawa_sekkobai/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/hasegawashuzo/",
+        "website": "https://sekkobai.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "3ac5bd58-e66e-4781-b30e-7932667c9305",
+        "name": "木花之醸造所",
+        "name_kana": "このはなのじょうぞうしょ",
+        "prefecture": "東京都",
+        "website_url": null,
+        "social_urls": [
+          "https://www.instagram.com/konohanano_brewery/"
+        ],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "ハナグモリ",
+            "reading": "はなぐもり"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N013023",
+        "url": "https://www.sakenomy.jp/brewery/K01N013023/",
+        "name": "木花之醸造所",
+        "reading": "このはなのじょうぞうじょ",
+        "prefecture": "東京都",
+        "address": "",
+        "brands": [
+          "木花之醸造所"
+        ],
+        "labels": [
+          {
+            "name": "木花之醸造所",
+            "reading": "このはなのじょうぞうじょ"
+          }
+        ],
+        "website": null,
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=100064177989065",
+          "x": "https://x.com/allwright_tokyo",
+          "instagram": "https://www.instagram.com/konohanano_brewery/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=100064177989065",
+        "x": "https://x.com/allwright_tokyo"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "d2e2aa5f-c1c4-476b-b753-df57bbd215e0",
+        "name": "渡邊佐平商店",
+        "name_kana": "わたなべさへいしょうてん",
+        "prefecture": "栃木県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "日光誉",
+            "reading": "にっこうほまれ"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N009013",
+        "url": "https://www.sakenomy.jp/brewery/K01N009013/",
+        "name": "株式会社渡邊佐平商店",
+        "reading": "かぶしきがいしゃわたなべさへいしょうてん",
+        "prefecture": "栃木県",
+        "address": "",
+        "brands": [
+          "清開"
+        ],
+        "labels": [
+          {
+            "name": "清開",
+            "reading": "せいかい"
+          }
+        ],
+        "website": "http://watanabesahei.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/nikkozizake/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/nikkozizake/",
+        "website": "http://watanabesahei.co.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "01fac2c2-2178-4964-957c-9e0aec2daeb5",
+        "name": "ハッピー太郎醸造所",
+        "name_kana": null,
+        "prefecture": "滋賀県",
+        "website_url": null,
+        "social_urls": [
+          "https://www.instagram.com/happytaro2017/"
+        ],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "ハッピー太郎",
+            "reading": "はっぴーたろう"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N025049",
+        "url": "https://www.sakenomy.jp/brewery/K01N025049/",
+        "name": "ハッピー太郎醸造所",
+        "reading": "はっぴーたろうじょうぞうじょ",
+        "prefecture": "滋賀県",
+        "address": "",
+        "brands": [
+          "ハッピー太郎醸造所"
+        ],
+        "labels": [
+          {
+            "name": "ハッピー太郎醸造所",
+            "reading": "はっぴーたろうじょうぞうじょ"
+          }
+        ],
+        "website": null,
+        "socials": {
+          "facebook": "https://www.facebook.com/happytarokotaro/",
+          "instagram": "https://www.instagram.com/happytaro2017/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/happytarokotaro/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "e8db2cbb-182c-48cb-96e9-79b85e766bde",
+        "name": "佐藤酒造",
+        "name_kana": "さとうしゅぞう",
+        "prefecture": "滋賀県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "湖濱",
+            "reading": "こはま"
+          },
+          {
+            "name": "生乍自由",
+            "reading": "うまれながらじゆう"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N025041",
+        "url": "https://www.sakenomy.jp/brewery/K01N025041/",
+        "name": "佐藤酒造株式会社",
+        "reading": "さとうしゅぞうかぶしきがいしゃ",
+        "prefecture": "滋賀県",
+        "address": "",
+        "brands": [
+          "大湖"
+        ],
+        "labels": [
+          {
+            "name": "大湖",
+            "reading": "たいこ"
+          }
+        ],
+        "website": "http://nagahamanosake.com/",
+        "socials": {
+          "facebook": "https://www.facebook.com/nagahamanosake/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/nagahamanosake/",
+        "website": "http://nagahamanosake.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "82a25246-c4b7-4e96-95ac-c4ceb8954e90",
+        "name": "瀬古酒造",
+        "name_kana": "せこしゅぞう",
+        "prefecture": "滋賀県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "忍者",
+            "reading": "にんじゃ"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N025013",
+        "url": "https://www.sakenomy.jp/brewery/K01N025013/",
+        "name": "瀬古酒造株式会社",
+        "reading": "せこしゅぞうかぶしきがいしゃ",
+        "prefecture": "滋賀県",
+        "address": "",
+        "brands": [
+          "大甲賀"
+        ],
+        "labels": [
+          {
+            "name": "大甲賀",
+            "reading": "だいこうが"
+          }
+        ],
+        "website": "http://www.sekoshuzo.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=503545653150482",
+          "x": "https://x.com/sekosyuzo"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=503545653150482",
+        "x": "https://x.com/sekosyuzo",
+        "website": "http://www.sekoshuzo.co.jp/"
+      },
+      "brands": [
+        "忍者"
+      ]
+    },
+    {
+      "row": {
+        "id": "f75f5c8a-021a-4ac7-905e-8fa0d220ad89",
+        "name": "亀萬酒造",
+        "name_kana": "かめまんしゅぞう",
+        "prefecture": "熊本県",
+        "website_url": null,
+        "social_urls": [
+          "https://www.instagram.com/kamemanshuzo/"
+        ],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "亀萬",
+            "reading": "かめまん"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N043010",
+        "url": "https://www.sakenomy.jp/brewery/K01N043010/",
+        "name": "亀萬酒造合資会社",
+        "reading": "かめまんしゅぞう ごうしがいしゃ",
+        "prefecture": "熊本県",
+        "address": "",
+        "brands": [
+          "珍珠"
+        ],
+        "labels": [
+          {
+            "name": "珍珠",
+            "reading": "ちんじゅ"
+          }
+        ],
+        "website": "http://www.kameman.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=282171831821935",
+          "instagram": "https://www.instagram.com/kamemanshuzo/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=282171831821935",
+        "website": "http://www.kameman.co.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "43ea8c43-b658-4221-9468-9422fafb3c82",
+        "name": "勝屋酒造",
+        "name_kana": "かつやしゅぞう",
+        "prefecture": "福岡県",
+        "website_url": null,
+        "social_urls": [
+          "https://www.instagram.com/katsuyashuzo/"
+        ],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "沖ノ島",
+            "reading": "おきのしま"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N040012",
+        "url": "https://www.sakenomy.jp/brewery/K01N040012/",
+        "name": "勝屋酒造合名会社",
+        "reading": "かつやしゅぞう ごうめいがいしゃ",
+        "prefecture": "福岡県",
+        "address": "",
+        "brands": [
+          "楢の露"
+        ],
+        "labels": [
+          {
+            "name": "楢の露",
+            "reading": "ならのつゆ"
+          }
+        ],
+        "website": "http://www.katsuyashuzo.com/",
+        "socials": {
+          "facebook": "https://www.facebook.com/katsuyashuzo/",
+          "instagram": "https://www.instagram.com/katsuyashuzo/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/katsuyashuzo/",
+        "website": "http://www.katsuyashuzo.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "29f5cf7b-20a8-40a2-9258-a807a5a881bd",
+        "name": "小林酒造本店",
+        "name_kana": "こばやししゅぞうほんてん",
+        "prefecture": "福岡県",
+        "website_url": null,
+        "social_urls": [
+          "https://www.instagram.com/sake_bandai/"
+        ],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "萬代",
+            "reading": "ばんだい"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N040008",
+        "url": "https://www.sakenomy.jp/brewery/K01N040008/",
+        "name": "株式会社小林酒造本店",
+        "reading": "かぶしきがいしゃ こばやししゅぞうほんてん",
+        "prefecture": "福岡県",
+        "address": "",
+        "brands": [
+          "博多の森"
+        ],
+        "labels": [
+          {
+            "name": "博多の森",
+            "reading": "はかたのもり"
+          }
+        ],
+        "website": "http://sakebandai.com/",
+        "socials": {
+          "facebook": "https://www.facebook.com/sakebandai/",
+          "instagram": "https://www.instagram.com/sake_bandai/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/sakebandai/",
+        "website": "http://sakebandai.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "63d986de-e924-44f9-9cc8-370c5beb5e7e",
+        "name": "溝上酒造",
+        "name_kana": "みぞかみしゅぞう",
+        "prefecture": "福岡県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "天心",
+            "reading": "てんしん"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N040063",
+        "url": "https://www.sakenomy.jp/brewery/K01N040063/",
+        "name": "溝上酒造株式会社",
+        "reading": "みぞかみしゅぞう かぶしきがいしゃ",
+        "prefecture": "福岡県",
+        "address": "",
+        "brands": [
+          "清夜の吟"
+        ],
+        "labels": [
+          {
+            "name": "清夜の吟",
+            "reading": "せいやのぎん"
+          }
+        ],
+        "website": "http://www.sake-tenshin.co.jp/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://www.sake-tenshin.co.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "de50d49e-33a5-4791-8829-d5c61a2d3db6",
+        "name": "石蔵酒造",
+        "name_kana": "いしくらしゅぞう",
+        "prefecture": "福岡県",
+        "website_url": null,
+        "social_urls": [
+          "https://www.instagram.com/hakata_100nengura/"
+        ],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "百年蔵",
+            "reading": "ひゃくねんぐら"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N040006",
+        "url": "https://www.sakenomy.jp/brewery/K01N040006/",
+        "name": "石蔵酒造株式会社",
+        "reading": "いしくらしゅぞう かぶしきがいしゃ",
+        "prefecture": "福岡県",
+        "address": "",
+        "brands": [
+          "博多百年蔵"
+        ],
+        "labels": [
+          {
+            "name": "博多百年蔵",
+            "reading": "はかたひゃくねんぐら"
+          }
+        ],
+        "website": "http://www.ishikura-shuzou.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/100nengura/",
+          "x": "https://x.com/100_nen_gura",
+          "instagram": "https://www.instagram.com/hakata_100nengura/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/100nengura/",
+        "x": "https://x.com/100_nen_gura",
+        "website": "http://www.ishikura-shuzou.co.jp/"
+      },
+      "brands": [
+        "百年蔵"
+      ]
+    },
+    {
+      "row": {
+        "id": "cfb14d62-e94c-4e35-90af-92f8dd03b5a3",
+        "name": "篠崎",
+        "name_kana": "しのざき",
+        "prefecture": "福岡県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "比良松",
+            "reading": "ひらまつ"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N040043",
+        "url": "https://www.sakenomy.jp/brewery/K01N040043/",
+        "name": "株式会社篠崎",
+        "reading": "かぶしきがいしゃ しのざき",
+        "prefecture": "福岡県",
+        "address": "",
+        "brands": [
+          "国菊"
+        ],
+        "labels": [
+          {
+            "name": "国菊",
+            "reading": "くにぎく"
+          }
+        ],
+        "website": "http://www.shinozaki-shochu.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/shinozaki.kunigiku/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/shinozaki.kunigiku/",
+        "website": "http://www.shinozaki-shochu.co.jp/"
+      },
+      "brands": [
+        "比良松"
+      ]
+    },
+    {
+      "row": {
+        "id": "5973f4c5-e7bd-4b76-be0f-4a8e67c708aa",
+        "name": "大谷忠吉本店",
+        "name_kana": "おおやちゅうきちほんてん",
+        "prefecture": "福島県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "登龍",
+            "reading": "とうりゅう"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N007014",
+        "url": "https://www.sakenomy.jp/brewery/K01N007014/",
+        "name": "合名会社大谷忠吉本店",
+        "reading": "ごうめいがいしゃおおやちゅうきちほんてん",
+        "prefecture": "福島県",
+        "address": "",
+        "brands": [
+          "白陽"
+        ],
+        "labels": [
+          {
+            "name": "白陽",
+            "reading": "はくよう"
+          }
+        ],
+        "website": "http://www.hakuyou.co.jp/",
+        "socials": {
+          "facebook": "https://www.facebook.com/hakuyou1/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/hakuyou1/",
+        "website": "http://www.hakuyou.co.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "64a284f5-acb2-4fe1-be07-b63a8deb66c9",
+        "name": "太平桜酒造",
+        "name_kana": "たいへいざくらしゅぞう",
+        "prefecture": "福島県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "磐城姫",
+            "reading": "いわきひめ"
+          },
+          {
+            "name": "太平櫻",
+            "reading": "たいへいざくら"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N007041",
+        "url": "https://www.sakenomy.jp/brewery/K01N007041/",
+        "name": "太平桜酒造合資会社",
+        "reading": "たいへいざくらしゅぞうごうしがいしゃ",
+        "prefecture": "福島県",
+        "address": "",
+        "brands": [
+          "いわきろまん"
+        ],
+        "labels": [
+          {
+            "name": "いわきろまん",
+            "reading": "いわきろまん"
+          }
+        ],
+        "website": "http://www.sake-iwaki.com/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://www.sake-iwaki.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "45e20a5a-01e7-4791-a5e1-212a33b3987a",
+        "name": "稲川酒造店",
+        "name_kana": "いながわしゅぞうてん",
+        "prefecture": "福島県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "七重郎",
+            "reading": "しちじゅうろう"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N007054",
+        "url": "https://www.sakenomy.jp/brewery/K01N007054/",
+        "name": "合資会社稲川酒造店",
+        "reading": "ごうしがいしゃいながわしゅぞうてん",
+        "prefecture": "福島県",
+        "address": "",
+        "brands": [
+          "稲川"
+        ],
+        "labels": [
+          {
+            "name": "稲川",
+            "reading": "いながわ"
+          }
+        ],
+        "website": "http://www.sake-inagawa.com/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://www.sake-inagawa.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "25c537f9-e70f-4c6b-b79b-950840b82d23",
+        "name": "村井醸造",
+        "name_kana": "むらいじょうぞう",
+        "prefecture": "茨城県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "真上",
+            "reading": "しんじょう"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N008041",
+        "url": "https://www.sakenomy.jp/brewery/K01N008041/",
+        "name": "村井醸造株式会社",
+        "reading": "むらいじょうぞうかぶしきがいしゃ",
+        "prefecture": "茨城県",
+        "address": "",
+        "brands": [
+          "公明"
+        ],
+        "labels": [
+          {
+            "name": "公明",
+            "reading": "こうめい"
+          }
+        ],
+        "website": "http://www.komei.co.jp/index.htm",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://www.komei.co.jp/index.htm"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "5b4dad1f-5308-4cdf-9445-300763587ab9",
+        "name": "丸世酒造店",
+        "name_kana": "まるせしゅぞうてん",
+        "prefecture": "長野県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "勢正宗",
+            "reading": "いきおいまさむね"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N020074",
+        "url": "https://www.sakenomy.jp/brewery/K01N020074/",
+        "name": "株式会社丸世酒造店",
+        "reading": "かぶしきがいしゃまるよしゅぞうてん",
+        "prefecture": "長野県",
+        "address": "",
+        "brands": [
+          "旭の出乃勢正宗"
+        ],
+        "labels": [
+          {
+            "name": "旭の出乃勢正宗",
+            "reading": "ひのでのいきおいまさむね"
+          }
+        ],
+        "website": "http://marusesyuzouten.co.jp/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://marusesyuzouten.co.jp/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "8392fa79-22bb-4b60-aadb-dd24f8614aa4",
+        "name": "信州銘醸",
+        "name_kana": "しんしゅうめいじょう",
+        "prefecture": "長野県",
+        "website_url": null,
+        "social_urls": [
+          "https://www.instagram.com/shinmeikikuzakari/"
+        ],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "新聞の酒",
+            "reading": "しんぶんのさけ"
+          },
+          {
+            "name": "鼎",
+            "reading": "かなえ"
+          },
+          {
+            "name": "瀧澤",
+            "reading": "たきざわ"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N020033",
+        "url": "https://www.sakenomy.jp/brewery/K01N020033/",
+        "name": "信州銘醸株式会社",
+        "reading": "しんしゅうめいじょうかぶしきがいしゃ",
+        "prefecture": "長野県",
+        "address": "",
+        "brands": [
+          "秀峰喜久盛"
+        ],
+        "labels": [
+          {
+            "name": "秀峰喜久盛",
+            "reading": "しゅうほうきくさかり"
+          }
+        ],
+        "website": "http://www.shinmei-net.com/",
+        "socials": {
+          "facebook": "https://www.facebook.com/shinshumeijo/",
+          "instagram": "https://www.instagram.com/shinmeikikuzakari/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/shinshumeijo/",
+        "website": "http://www.shinmei-net.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "4023839b-e274-44ff-8bc3-88bb87049c3f",
+        "name": "和饗酒造",
+        "name_kana": "わきょうしゅぞう",
+        "prefecture": "長野県",
+        "website_url": null,
+        "social_urls": [
+          "https://www.instagram.com/wakyo_sake/"
+        ],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "笑亀",
+            "reading": "しょうき"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N020066",
+        "url": "https://www.sakenomy.jp/brewery/K01N020066/",
+        "name": "和饗酒造株式会社",
+        "reading": "わきょうしゅぞうかぶしきがいしゃ",
+        "prefecture": "長野県",
+        "address": "",
+        "brands": [
+          "和饗"
+        ],
+        "labels": [
+          {
+            "name": "和饗",
+            "reading": "わきょう"
+          }
+        ],
+        "website": "https://wakyo-shuzo.com/",
+        "socials": {
+          "instagram": "https://www.instagram.com/wakyo_sake/"
+        }
+      },
+      "fields": {
+        "website": "https://wakyo-shuzo.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "3f95233c-14e4-4c8b-b8b1-f18872762ab8",
+        "name": "西飯田酒造店",
+        "name_kana": "にしいいだしゅぞうてん",
+        "prefecture": "長野県",
+        "website_url": null,
+        "social_urls": [
+          "https://www.instagram.com/nishi_iida/"
+        ],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "積善",
+            "reading": "せきぜん"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N020006",
+        "url": "https://www.sakenomy.jp/brewery/K01N020006/",
+        "name": "株式会社西飯田酒造店",
+        "reading": "かぶしきがいしゃにしいいだしゅぞうてん",
+        "prefecture": "長野県",
+        "address": "",
+        "brands": [
+          "信濃光"
+        ],
+        "labels": [
+          {
+            "name": "信濃光",
+            "reading": "しなのひかり"
+          }
+        ],
+        "website": "http://w2.avis.ne.jp/~nishiida/index.html",
+        "socials": {
+          "facebook": "https://www.facebook.com/profile.php?id=2099984616731296",
+          "x": "https://x.com/47nohikari",
+          "instagram": "https://www.instagram.com/nishi_iida/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/profile.php?id=2099984616731296",
+        "x": "https://x.com/47nohikari",
+        "website": "http://w2.avis.ne.jp/~nishiida/index.html"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "0613a5a7-feb5-49e7-bca0-fdc3754b2b2a",
+        "name": "高沢酒造",
+        "name_kana": "たかさわしゅぞう",
+        "prefecture": "長野県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "豊賀",
+            "reading": "とよか"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N020011",
+        "url": "https://www.sakenomy.jp/brewery/K01N020011/",
+        "name": "高沢酒造株式会社",
+        "reading": "たかさわしゅぞうかぶしきがいしゃ",
+        "prefecture": "長野県",
+        "address": "",
+        "brands": [
+          "米川"
+        ],
+        "labels": [
+          {
+            "name": "米川",
+            "reading": "よねかわ"
+          }
+        ],
+        "website": "http://members.stvnet.home.ne.jp/yonekawa/index.html",
+        "socials": {}
+      },
+      "fields": {
+        "website": "http://members.stvnet.home.ne.jp/yonekawa/index.html"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "f99a10f1-3bf0-4f84-844f-416fd0c57fa4",
+        "name": "竹浪酒造店",
+        "name_kana": "たけなみしゅぞうてん",
+        "prefecture": "青森県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "七郎兵衛",
+            "reading": "しちろべえ"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N002008",
+        "url": "https://www.sakenomy.jp/brewery/K01N002008/",
+        "name": "有限会社竹浪酒造店",
+        "reading": "ゆうげんがいしゃたけなみしゅぞうてん",
+        "prefecture": "青森県",
+        "address": "",
+        "brands": [
+          "岩木正宗"
+        ],
+        "labels": [
+          {
+            "name": "岩木正宗",
+            "reading": "いわきまさむね"
+          }
+        ],
+        "website": "http://www.takenami-shuzoten.com/",
+        "socials": {
+          "facebook": "https://www.facebook.com/iwakimasamune/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/iwakimasamune/",
+        "website": "http://www.takenami-shuzoten.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "52a8ed03-5c63-4d66-be79-1978966bca5a",
+        "name": "万大醸造",
+        "name_kana": "ばんだいじょうぞう",
+        "prefecture": "静岡県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": []
+      },
+      "source": {
+        "id": "K01N022030",
+        "url": "https://www.sakenomy.jp/brewery/K01N022030/",
+        "name": "万大醸造 合資会社",
+        "reading": "ばんだいじょうぞう ごうしがいしゃ",
+        "prefecture": "静岡県",
+        "address": "",
+        "brands": [
+          "あらばしり"
+        ],
+        "labels": [
+          {
+            "name": "あらばしり",
+            "reading": "あらばしり"
+          }
+        ],
+        "website": "https://izu-bandai.com/",
+        "socials": {}
+      },
+      "fields": {
+        "website": "https://izu-bandai.com/"
+      },
+      "brands": []
+    },
+    {
+      "row": {
+        "id": "e4ea0f58-d9d9-4c4e-a80d-57c81e08ae28",
+        "name": "文本酒造",
+        "name_kana": "ふみもとしゅぞう",
+        "prefecture": "高知県",
+        "website_url": null,
+        "social_urls": [],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "四万十",
+            "reading": "しまんと"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N039016",
+        "url": "https://www.sakenomy.jp/brewery/K01N039016/",
+        "name": "文本酒造株式会社",
+        "reading": "ふみもとしゅぞう かぶしきがいしゃ",
+        "prefecture": "高知県",
+        "address": "",
+        "brands": [
+          "桃太郎"
+        ],
+        "labels": [
+          {
+            "name": "桃太郎",
+            "reading": "ももたろう"
+          }
+        ],
+        "website": null,
+        "socials": {
+          "facebook": "https://www.facebook.com/fumimotosuzou/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/fumimotosuzou/"
+      },
+      "brands": [
+        "四万十"
+      ]
+    },
+    {
+      "row": {
+        "id": "9a453567-7dfa-4a1f-84c6-3e78ddf9e1d1",
+        "name": "菊水酒造",
+        "name_kana": "きくすいしゅぞう",
+        "prefecture": "高知県",
+        "website_url": null,
+        "social_urls": [
+          "https://www.instagram.com/kikusui_tosa/"
+        ],
+        "is_active": true,
+        "labels": [
+          {
+            "name": "菊水",
+            "reading": "きくすい"
+          }
+        ]
+      },
+      "source": {
+        "id": "K01N039004",
+        "url": "https://www.sakenomy.jp/brewery/K01N039004/",
+        "name": "菊水酒造株式会社",
+        "reading": "きくすいしゅぞう かぶしきがいしゃ",
+        "prefecture": "高知県",
+        "address": "",
+        "brands": [
+          "四万十川"
+        ],
+        "labels": [
+          {
+            "name": "四万十川",
+            "reading": "しまんとがわ"
+          }
+        ],
+        "website": "http://www.tosa-kikusui.co.jp/top.html",
+        "socials": {
+          "facebook": "https://www.facebook.com/kikusui.ymatsuoka/",
+          "instagram": "https://www.instagram.com/kikusui_tosa/"
+        }
+      },
+      "fields": {
+        "facebook": "https://www.facebook.com/kikusui.ymatsuoka/",
+        "website": "http://www.tosa-kikusui.co.jp/top.html"
+      },
+      "brands": [
+        "菊水"
+      ]
+    }
+  ],
+  "biographies": []
+}

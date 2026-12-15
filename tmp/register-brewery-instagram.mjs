@@ -5,7 +5,12 @@ import { socialPlatform } from "../src/lib/social-links.ts";
 
 const directory = "tmp/sakenomy-breweries";
 const read = async (name) => JSON.parse(await readFile(directory + "/" + name + ".json", "utf8"));
-const [local, approved] = await Promise.all([read("instagram-local"), read("instagram-approved")]);
+const recheck = process.argv.includes("--identity-recheck");
+const suffix = recheck ? "-identity-recheck" : "";
+const [local, approved] = await Promise.all([
+  read(recheck ? "instagram-recheck-local" : "instagram-local"),
+  read("instagram-approved" + suffix),
+]);
 const byId = new Map(local.map((row) => [row.id, row]));
 const order = ["facebook", "x", "instagram"];
 const proposed = approved.map((entry) => {
@@ -62,7 +67,7 @@ try {
 } finally {
   await db.end();
 }
-await writeFile(directory + "/instagram-registered.json", JSON.stringify({ updated, skipped }, null, 2) + "\n");
+await writeFile(directory + "/instagram-registered" + suffix + ".json", JSON.stringify({ updated, skipped }, null, 2) + "\n");
 const lines = [
   "# 酒蔵のInstagram追加登録", "",
   `Instagramを追加した酒蔵は${updated.length}蔵。DBから読み返して確認した。既存アカウントとの重複で保留したものは${skipped.length}蔵。`, "",
@@ -72,5 +77,5 @@ const lines = [
     return `| ${row.name} | ${row.prefecture} | [@${row.username}](<${row.url}>) | [${row.kind}](<${row.evidence}>)${additional} |`;
   }),
 ];
-await writeFile(directory + "/instagram-report.md", lines.join("\n") + "\n");
+await writeFile(directory + "/instagram-report" + suffix + ".md", lines.join("\n") + "\n");
 console.log(JSON.stringify({ updated: updated.length, skipped: skipped.length, verified: updated.length }));

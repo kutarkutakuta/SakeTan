@@ -1,0 +1,131 @@
+[
+  {
+    "id": "K01N004028",
+    "site": "http://housen-naminooto.com/",
+    "status": 200,
+    "title": "【公式】宝船浪の音 - 佐々木酒造店 （宮城・名取の日本酒なら）",
+    "accounts": [
+      "sasakisyuzouten.yuriage"
+    ]
+  },
+  {
+    "id": "K01N007013",
+    "site": "https://azuma-toyokuni.com/",
+    "status": 200,
+    "title": "豊国酒造合資会社 | 一歩己",
+    "accounts": [
+      "ibuki_sake_furudono"
+    ]
+  },
+  {
+    "id": "K01N015023",
+    "site": "https://niigataichiryu.co.jp/",
+    "status": 200,
+    "title": "新潟一粒酒造｜日本酒・蔵元直売所「越後の里 嘉山亭」\n – 新潟一粒酒造ECサイト",
+    "accounts": [
+      "ichiryu_shuzo"
+    ]
+  },
+  {
+    "id": "K01N015097",
+    "site": "https://www.lagoon-brewery.com/",
+    "status": 200,
+    "title": "LAGOON BREWERY",
+    "accounts": []
+  },
+  {
+    "id": "K01N017011",
+    "site": "http://www.kanpaku.co.jp/",
+    "status": 200,
+    "title": "酒蔵 加越｜石川県小松市の地酒「加賀ノ月」醸造元（1865年創業）",
+    "accounts": []
+  },
+  {
+    "id": "K01N020070",
+    "site": "https://hakubanishiki.co.jp/",
+    "status": 200,
+    "title": "【白馬錦】長野県大町市の酒蔵 白馬錦酒造株式会社 | 信州の地酒 日本酒",
+    "accounts": []
+  },
+  {
+    "id": "K01N020075",
+    "site": "http://igayasyuzou.com/",
+    "status": 200,
+    "title": "��ꉮ�𑢏�@Drop Consecration�u�␴���v������",
+    "accounts": [
+      "iwashimizu.igaya"
+    ]
+  },
+  {
+    "id": "K01N020077",
+    "site": "https://www.mizuo.co.jp/",
+    "status": 200,
+    "title": "【水尾】奥信濃の地酒 飯山 醸造元 田中屋酒造店",
+    "accounts": [
+      "mizuo.sake"
+    ]
+  },
+  {
+    "id": "K01N021019",
+    "site": "https://www.kura-yamada.com/",
+    "status": 200,
+    "title": "���S�Â̒n�� ������܂� �S�����܎�܎��u�ʔ��v�̎�",
+    "accounts": [
+      "kuramotoyamada"
+    ]
+  },
+  {
+    "id": "K01N021042",
+    "site": "https://h-sake.jp/",
+    "status": 200,
+    "title": "平田酒造場",
+    "accounts": []
+  },
+  {
+    "id": "K01N026049",
+    "site": "https://www.shoutoku.co.jp/",
+    "status": 200,
+    "title": "招德酒造株式会社",
+    "accounts": [
+      "shoutoku_shuzo"
+    ]
+  },
+  {
+    "id": "K01N027018",
+    "site": "http://sennorikyu-nihonshu.jp/",
+    "status": 403,
+    "title": "",
+    "accounts": []
+  },
+  {
+    "id": "K01N032010",
+    "site": "https://sake-hikami.co.jp/",
+    "status": 200,
+    "title": "簸上清酒合名会社 | 島根県奥出雲町にある「七冠馬」「玉鋼」の簸上（ひかみ）清酒",
+    "accounts": [
+      "nanakanba_hikami"
+    ]
+  },
+  {
+    "id": "K01N038028",
+    "site": "https://www.chiyonokame.com/",
+    "status": 200,
+    "title": "千代の亀酒造株式会社 - 1716年(享保初年)創業の愛媛県内子町の蔵元",
+    "accounts": [
+      "sake_chiyonokame"
+    ]
+  },
+  {
+    "id": "K01N041003",
+    "site": "http://www.madonoume.co.jp/",
+    "status": "ENOTFOUND",
+    "accounts": []
+  },
+  {
+    "id": "K01N049009",
+    "site": "https://www.fukuwagura.jp/",
+    "status": 200,
+    "title": "福和蔵 (ふくわぐら) 公式サイト",
+    "accounts": []
+  }
+]
