@@ -1,5 +1,6 @@
 import { fetchJson, getMutationRevision } from "@/lib/client";
 import { supabase } from "@/lib/supabase/browser";
+import { loadRankingTieCounts } from "./brand-shops";
 import { directoryLabels, type DirectoryItemByType } from "./directory-index";
 import type { EntityType, Shop } from "./types";
 import {
@@ -28,6 +29,41 @@ export async function loadShopDirectory(signal: AbortSignal, refresh = false) {
   if (revision === getMutationRevision())
     recentShopDirectory = { result, expires: Date.now() + 60_000, revision };
   return result;
+}
+
+type DirectoryRankingCounts = {
+  brand_counts: Record<string, number>;
+  brewery_counts: Record<string, number>;
+};
+
+export async function loadRankedDirectory(
+  type: "brand" | "brewery",
+  signal: AbortSignal,
+) {
+  const db = await supabase();
+  if (!db) throw new Error("取扱店舗数の接続先が設定されていません");
+
+  const [items, { data, error }] = await Promise.all([
+    loadDirectoryCatalog(type, signal),
+    db.rpc("directory_ranking_shop_counts", { p_type: type }).abortSignal(signal),
+  ]);
+  signal.throwIfAborted();
+  if (!error) {
+    const counts = data as DirectoryRankingCounts;
+    return {
+      items,
+      counts: counts.brand_counts,
+      breweryCounts: counts.brewery_counts,
+    };
+  }
+  if (error.code !== "PGRST202")
+    throw new Error("取扱店舗数を取得できませんでした", { cause: error });
+
+  // During rollout, keep the previous ranking until the aggregate RPC is available.
+  const brands = items.flatMap((item) =>
+    "brewery_id" in item ? [item] : (item.ranked_brands ?? []),
+  );
+  return { items, counts: await loadRankingTieCounts(db, [brands], signal) };
 }
 
 async function fetchShopDirectory(signal: AbortSignal): Promise<ShopDirectory> {

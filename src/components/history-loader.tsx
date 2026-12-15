@@ -3,19 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import { EditDetailClient } from "@/components/edit-detail-client";
 import { RestoreButton } from "@/components/restore-button";
 import { ShopEditDialog } from "@/components/shop-edit-dialog";
 import { errorMessage, fetchJson, isAbortError } from "@/lib/client";
 import type { EntityType, History } from "@/lib/types";
+import { directoryPaths } from "@/lib/directory-index";
 import { changedFields, labels } from "@/lib/utils";
 
 const types: Record<string, string> = {
   shop: "酒屋",
   brand: "銘柄",
   brewery: "酒蔵",
-  shop_brand: "取扱関係",
 };
 const verbs: Record<string, string> = {
   create: "登録",
@@ -43,13 +43,69 @@ type HistoryData = {
   error?: string;
 };
 
-function historyHeading(history: History, names: Record<string, string>) {
-  if (history.entity_type !== "shop_brand")
-    return String(history.after_data?.name ?? types[history.entity_type]);
+const historyDayKey = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Tokyo",
+  dateStyle: "short",
+});
+const historyDate = new Intl.DateTimeFormat("ja-JP", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  timeZone: "Asia/Tokyo",
+});
+const historyTime = new Intl.DateTimeFormat("ja-JP", {
+  timeStyle: "short",
+  timeZone: "Asia/Tokyo",
+});
 
-  const shopId = history.after_data?.shop_id ?? history.before_data?.shop_id;
-  const brandId = history.after_data?.brand_id ?? history.before_data?.brand_id;
-  return `取扱関係: ${names[String(shopId)] ?? "店舗不明"} / ${names[String(brandId)] ?? "銘柄不明"}`;
+const referenceTypes: Record<string, EntityType> = {
+  shop_id: "shop",
+  brand_id: "brand",
+  brewery_id: "brewery",
+  merged_into_brand_id: "brand",
+};
+
+function HistoryEntityLink({
+  type,
+  id,
+  name,
+  onNavigate,
+}: {
+  type: EntityType;
+  id: unknown;
+  name: string;
+  onNavigate?: () => void;
+}) {
+  return typeof id === "string" && id ? (
+    <Link
+      href={directoryPaths[type] + "/" + encodeURIComponent(id)}
+      prefetch={false}
+      onNavigate={onNavigate}
+    >
+      {name}
+    </Link>
+  ) : (
+    name
+  );
+}
+
+function historyAction(history: History, fields: string[]) {
+  if (
+    history.entity_type === "shop_brand" &&
+    (history.action === "create" || history.action === "update")
+  ) {
+    const status = history.after_data?.status;
+    if (
+      (history.action === "create" || fields.includes("status")) &&
+      typeof status === "string" &&
+      statusNames[status]
+    )
+      return statusNames[status];
+    return "取扱情報を更新";
+  }
+  if (history.action === "update" && fields.length === 1)
+    return labels[fields[0]] + "を変更";
+  return verbs[history.action] ?? "更新";
 }
 
 export function HistoryLoader() {
@@ -85,7 +141,11 @@ export function HistoryContent({
 }: {
   query: string;
   onQueryChange: (query: string) => void;
-  dialog?: { loginReturnPath: string; onChanged: () => void };
+  dialog?: {
+    loginReturnPath: string;
+    onChanged: () => void;
+    onNavigate: () => void;
+  };
 }) {
   const [result, setResult] = useState<{ query: string; data: HistoryData }>();
   const data = result?.query === query ? result.data : null;
@@ -161,6 +221,28 @@ export function HistoryContent({
           data?.names[String(value)] ??
           String(value));
 
+  const days = new Map<string, History[]>();
+  for (const history of data?.histories ?? []) {
+    const day = historyDayKey.format(new Date(history.created_at));
+    const entries = days.get(day) ?? [];
+    entries.push(history);
+    days.set(day, entries);
+  }
+
+  function displayChange(field: string, value: unknown) {
+    const name = typeof value === "string" ? data?.names[value] : undefined;
+    return name && referenceTypes[field] ? (
+      <HistoryEntityLink
+        type={referenceTypes[field]}
+        id={value}
+        name={name}
+        onNavigate={dialog?.onNavigate}
+      />
+    ) : (
+      display(value)
+    );
+  }
+
   return (
     <>
       <div
@@ -205,75 +287,150 @@ export function HistoryContent({
           </button>
         </div>
       )}
-      {data?.histories.map((history) => {
-        const fields = changedFields(history.before_data, history.after_data);
-        const isKanaChange =
-          (history.entity_type === "brand" ||
-            history.entity_type === "brewery") &&
-          fields.includes("name_kana");
-        const entityType = history.entity_type;
-        return (
-          <article className="card history-entry" key={history.id}>
-            <div className="history-title">
-              <div>
-                <strong>{historyHeading(history, data.names)}</strong>{" "}
-                <span className="chip">{verbs[history.action]}</span>
-                <div>
-                  <small>
-                    {new Intl.DateTimeFormat("ja-JP", {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                      timeZone: "Asia/Tokyo",
-                    }).format(new Date(history.created_at))}{" "}
-                    · {history.users?.name ?? "ユーザー"}
-                  </small>
-                </div>
-              </div>
-              {entityType !== "shop_brand" && (
-                <button
-                  type="button"
-                  className="inline-link"
-                  aria-haspopup="dialog"
-                  onClick={(event) => {
-                    editTrigger.current = event.currentTarget;
-                    setEditing({ type: entityType, id: history.entity_id });
-                  }}
-                >
-                  編集
-                </button>
-              )}
-            </div>
-            {fields.map((key) => (
-              <div key={key} className="diff">
-                <strong>{labels[key]}</strong>
-                <div>
-                  <span className="before">
-                    {display(history.before_data?.[key])}
-                  </span>
-                  <span aria-hidden="true"> → </span>
-                  <span className="after">
-                    {display(history.after_data?.[key])}
-                  </span>
-                </div>
-              </div>
-            ))}
-            {history.reason && (
-              <p className="hint">変更理由：{history.reason}</p>
-            )}
-            {isKanaChange && data.canRestoreKana ? (
-              <RestoreButton
-                id={history.id}
-                kanaOnly
-                onChanged={refreshHistory}
-              />
-            ) : (
-              data.admin && (
-                <RestoreButton id={history.id} onChanged={refreshHistory} />
-              )
-            )}
-          </article>
-        );
-      })}
+      {data &&
+        [...days].map(([day, entries]) => (
+          <section
+            className="history-day"
+            key={day}
+            aria-label={historyDate.format(new Date(entries[0].created_at))}
+          >
+            <h2>
+              <time dateTime={day}>
+                {historyDate.format(new Date(entries[0].created_at))}
+              </time>
+            </h2>
+            <ul className="history-feed">
+              {entries.map((history) => {
+                const fields = changedFields(
+                  history.before_data,
+                  history.after_data,
+                );
+                const entityType = history.entity_type;
+                const canRestoreKana =
+                  (entityType === "brand" || entityType === "brewery") &&
+                  fields.includes("name_kana") &&
+                  data.canRestoreKana;
+                const shopId =
+                  history.after_data?.shop_id ?? history.before_data?.shop_id;
+                const brandId =
+                  history.after_data?.brand_id ?? history.before_data?.brand_id;
+                return (
+                  <li className="history-entry" key={history.id}>
+                    <div className="history-title">
+                      <span className="history-byline">
+                        <time dateTime={history.created_at}>
+                          {historyTime.format(new Date(history.created_at))}
+                        </time>
+                        <span aria-hidden="true"> · </span>
+                        {history.users?.name ?? "ユーザー"}
+                      </span>
+                      <strong className="history-entities">
+                        {entityType === "shop_brand" ? (
+                          <>
+                            <HistoryEntityLink
+                              onNavigate={dialog?.onNavigate}
+                              type="shop"
+                              id={shopId}
+                              name={data.names[String(shopId)] ?? "酒屋"}
+                            />
+                            <span aria-hidden="true"> / </span>
+                            <HistoryEntityLink
+                              onNavigate={dialog?.onNavigate}
+                              type="brand"
+                              id={brandId}
+                              name={data.names[String(brandId)] ?? "銘柄"}
+                            />
+                          </>
+                        ) : (
+                          <HistoryEntityLink
+                            onNavigate={dialog?.onNavigate}
+                            type={entityType}
+                            id={history.entity_id}
+                            name={String(
+                              history.after_data?.name ??
+                                history.before_data?.name ??
+                                types[entityType],
+                            )}
+                          />
+                        )}
+                      </strong>
+                      <span className="history-action">
+                        {historyAction(history, fields)}
+                      </span>
+                    </div>
+                    {(fields.length > 0 ||
+                      history.reason ||
+                      entityType !== "shop_brand" ||
+                      data.admin) && (
+                      <details className="history-details">
+                        <summary>
+                          <ChevronDown size={16} aria-hidden="true" />
+                          変更内容
+                        </summary>
+                        {fields.length > 0 && (
+                          <dl className="history-changes">
+                            {fields.map((field) => (
+                              <div key={field} className="diff">
+                                <dt>{labels[field]}</dt>
+                                <dd>
+                                  <span className="sr-only">変更前 </span>
+                                  <span className="before">
+                                    {displayChange(
+                                      field,
+                                      history.before_data?.[field],
+                                    )}
+                                  </span>
+                                  <span aria-hidden="true"> → </span>
+                                  <span className="sr-only">変更後 </span>
+                                  <span className="after">
+                                    {displayChange(
+                                      field,
+                                      history.after_data?.[field],
+                                    )}
+                                  </span>
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
+                        )}
+                        {history.reason && (
+                          <p className="history-reason">
+                            変更理由：{history.reason}
+                          </p>
+                        )}
+                        <div className="history-entry-actions">
+                          {entityType !== "shop_brand" && (
+                            <button
+                              type="button"
+                              className="inline-link"
+                              aria-haspopup="dialog"
+                              onClick={(event) => {
+                                editTrigger.current = event.currentTarget;
+                                setEditing({
+                                  type: entityType,
+                                  id: history.entity_id,
+                                });
+                              }}
+                            >
+                              編集
+                            </button>
+                          )}
+                          {(canRestoreKana || data.admin) && (
+                            <RestoreButton
+                              id={history.id}
+                              kanaOnly={canRestoreKana}
+                              onChanged={refreshHistory}
+                            />
+                          )}
+                        </div>
+                      </details>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
       {data && !data.histories.length && (
         <div className="card empty">
           <h2>条件に合う更新履歴がありません</h2>

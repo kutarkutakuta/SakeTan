@@ -101,6 +101,7 @@ export function DetailHistoryButton({
                 }}
                 dialog={{
                   loginReturnPath: loginReturnPath.current,
+                  onNavigate: close,
                   onChanged: () => {
                     changed.current = true;
                   },

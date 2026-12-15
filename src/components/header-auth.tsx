@@ -5,6 +5,7 @@ import { LogIn, UserRound } from "lucide-react";
 
 export type HeaderViewer = {
   signedIn: boolean;
+  admin?: boolean;
   anonymous: boolean;
   name: string | null;
 };

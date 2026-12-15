@@ -9,6 +9,7 @@ import {
   Map,
   Menu,
   Plus,
+  Settings,
   X,
 } from "lucide-react";
 import { HeaderAuth, type HeaderViewer } from "@/components/header-auth";
@@ -142,6 +143,14 @@ export function HeaderNavigation() {
               ヘルプ
             </Link>
           </div>
+          {viewer?.admin && (
+            <div className="header-menu-section">
+              <Link href="/admin" prefetch={false}>
+                <Settings size={19} aria-hidden="true" />
+                管理設定
+              </Link>
+            </div>
+          )}
           <div className="header-menu-section header-menu-mobile-only">
             <a
               className="button"

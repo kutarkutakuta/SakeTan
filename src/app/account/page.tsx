@@ -9,7 +9,6 @@ import {
 } from "@/components/identity-manager";
 import { ProfileForm } from "@/components/profile-form";
 import { DeleteAccountButton } from "@/components/delete-account-button";
-import { InstagramProfileSettings } from "@/components/instagram-profile-settings";
 import {
   contributionAchievement,
   type ContributionSummary,
@@ -21,7 +20,6 @@ import {
 } from "@/lib/auth-identities";
 
 type AccountState = {
-  admin: boolean;
   name: string | null;
   linkedIdentities: LinkedIdentity[];
   totalIdentityCount: number;
@@ -54,17 +52,13 @@ export default function AccountPage() {
               ]
             : [],
       );
-      const [{ data, error: queryError }, { data: admin }] = await Promise.all([
-        db.rpc("get_my_contribution_summary"),
-        db.rpc("is_admin"),
-      ]);
+      const { data, error: queryError } = await db.rpc("get_my_contribution_summary");
       if (queryError) {
         if (active) setError("貢献記録を取得できませんでした");
         return;
       }
       if (active)
         setState({
-          admin: admin === true,
           name: account.name,
           linkedIdentities,
           totalIdentityCount: identities.length,
@@ -100,7 +94,6 @@ export default function AccountPage() {
         <h1>アカウント</h1>
       </div>
       <ProfileForm initialName={state.name ?? "日本酒さん"} />
-      {state.admin && <InstagramProfileSettings />}
       <section className="card contribution-card">
         <div className="contribution-heading">
           <div>

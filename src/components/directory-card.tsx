@@ -7,7 +7,6 @@ import { InstagramProfileArt } from "./instagram-profile-art";
 import { ShopCardArt } from "./shop-card-art";
 import { MasterExternalLinks } from "./master-external-links";
 import { ShopBrandInfoNotice } from "./shop-brand-info-notice";
-import { RecordDate } from "./record-date";
 import {
   directoryPrefecture,
   type DirectoryFilters,
@@ -160,9 +159,6 @@ export function DirectoryCard({
           )}
           {item.name_kana && (
             <span className="brand-item-kana">{item.name_kana}</span>
-          )}
-          {type === "shop" && (
-            <RecordDate value={item.created_at} label="登録日" />
           )}
           {brand && (
             <span className="directory-related-count">

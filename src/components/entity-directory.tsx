@@ -64,6 +64,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
   const {
     items,
     counts: shopBrandCounts,
+    breweryCounts,
     loading,
     error,
     retry,
@@ -79,8 +80,15 @@ export function EntityDirectory({ type }: { type: EntityType }) {
 
   const result = useMemo(
     () =>
-      directoryPage(type, items, filters, brandFilter.shopIds, shopBrandCounts),
-    [type, items, filters, brandFilter.shopIds, shopBrandCounts],
+      directoryPage(
+        type,
+        items,
+        filters,
+        brandFilter.shopIds,
+        shopBrandCounts,
+        breweryCounts,
+      ),
+    [type, items, filters, brandFilter.shopIds, shopBrandCounts, breweryCounts],
   );
   const relatedData = useDirectoryRelatedData(
     type,

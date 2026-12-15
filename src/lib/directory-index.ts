@@ -163,6 +163,7 @@ export function directoryPage(
   filters: DirectoryFilters,
   carryingShopIds?: ReadonlySet<string>,
   shopBrandCounts?: Readonly<Record<string, number>>,
+  breweryShopCounts?: Readonly<Record<string, number>>,
 ) {
   const query = normalize(filters.query);
   const matching = items.filter((item) => {
@@ -232,6 +233,10 @@ export function directoryPage(
                 if (aBrand && bBrand)
                   return compareShopBrands(aBrand, bBrand, shopBrandCounts);
                 if (aBrand || bBrand) return aBrand ? -1 : 1;
+                const count =
+                  (breweryShopCounts?.[b.id] ?? 0) -
+                  (breweryShopCounts?.[a.id] ?? 0);
+                if (count) return count;
               }
               if (sort === "brand-count") {
                 const count =

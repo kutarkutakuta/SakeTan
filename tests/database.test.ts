@@ -1500,7 +1500,7 @@ test("shop brand previews return the total with only the requested top rows", as
     [shop, otherBrand],
   );
 });
-test("only admins choose a brewery icon and the stored URL is visible only in URL mode", async () => {
+test("brewery URL icons follow the public setting and remain visible to admins", async () => {
   await db.exec("reset role");
   await db.exec("begin");
   try {
@@ -1519,6 +1519,27 @@ test("only admins choose a brewery icon and the stored URL is visible only in UR
         image,
       ]),
       true,
+    );
+    await db.query(
+      "update public.instagram_profile_settings set show_publicly=false",
+    );
+    await asUser(null);
+    assert.equal(
+      await scalar<number>("select count(*)::int from public.brewery_icons"),
+      0,
+    );
+    await asUser(alice);
+    assert.equal(
+      await scalar<number>("select count(*)::int from public.brewery_icons"),
+      0,
+    );
+    await asUser(admin);
+    assert.equal(
+      await scalar("select image_url from public.brewery_icons"),
+      image,
+    );
+    await db.query(
+      "update public.instagram_profile_settings set show_publicly=true",
     );
     await asUser(null);
     assert.equal(
@@ -1654,6 +1675,50 @@ test("regional preview selection and expanded ordering use the same priorities",
     await db.exec("reset role");
   }
 });
+test("directory popularity counts each active carrying shop once for an unranked brewery", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const directoryBrewery = await scalar(
+      "insert into public.breweries(name) values('一覧集計試験蔵') returning id",
+    );
+    const [first, second] = (
+      await db.query<{ id: string }>(
+        "insert into public.brands(name,brewery_id) values('一覧集計一',$1),('一覧集計二',$1) returning id",
+        [directoryBrewery],
+      )
+    ).rows;
+    const inactiveShop = await scalar(
+      "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude) values('一覧集計休止店','いちらんしゅうけいきゅうしてん','東京都','千代田区',35.6,139.7) returning id",
+    );
+    await db.query(
+      "insert into public.shop_brands(shop_id,brand_id,status) values($1,$2,'available'),($1,$3,'available'),($4,$2,'available')",
+      [shop, first.id, second.id, inactiveShop],
+    );
+    await db.query("update public.shops set is_active=false where id=$1", [
+      inactiveShop,
+    ]);
+    await asUser(null);
+    const totals = (type: string) =>
+      scalar<{
+        brand_counts: Record<string, number>;
+        brewery_counts: Record<string, number>;
+      }>("select public.directory_ranking_shop_counts($1)", [type]);
+    assert.equal((await totals("brewery")).brewery_counts[directoryBrewery], 1);
+    assert.equal((await totals("brand")).brand_counts[first.id], 1);
+
+    await db.exec("reset role");
+    await db.query("update public.brands set sakenowa_rank=100 where id=$1", [
+      first.id,
+    ]);
+    await asUser(null);
+    const ranked = await totals("brewery");
+    assert.equal(ranked.brewery_counts[directoryBrewery], undefined);
+    assert.equal(ranked.brand_counts[first.id], 1);
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
+
 test("shop brand totals include requested shops with no active brands", async () => {
   await db.exec("reset role");
   const emptyShop = await scalar(

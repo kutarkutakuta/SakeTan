@@ -1,0 +1,512 @@
+[
+  {
+    "id": "4485c64b-1845-41d4-ac99-508c86f66d9d",
+    "name": "愉酒屋",
+    "user": "nihonshu_yushuya",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "8c5d82dc-acea-4d16-a947-9783833808fb",
+    "name": "阿部八酒店",
+    "user": "abe8saketen",
+    "image": true,
+    "checked": true
+  },
+  {
+    "id": "bf4eefd7-7552-493f-9760-924f4f87a700",
+    "name": "泉屋酒店",
+    "user": "meishuizumiya",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "46323642-bb52-46bd-bc5e-9efe0e8d5c41",
+    "name": "ましだや",
+    "user": "mashidaya2008",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "48783306-8cd2-4736-92bf-0525f49a3967",
+    "name": "取手の地酒や 中村酒店",
+    "user": "nakamurasaketen.toride",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "06979ddf-d260-40de-a4ae-bdfb5b8cd4b8",
+    "name": "お酒のアトリエ吉祥本店",
+    "user": "osakenoatorie_kissyohonten",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "aa6f1bbd-02b1-41cb-98a9-c453d2cd978c",
+    "name": "KISSYO SELECT トレッサ横浜店",
+    "user": "kissyo_tressa",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "7dc79259-ba6e-43a2-82b7-9317e2d3ee74",
+    "name": "森田商店",
+    "user": "morita_shouten",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "5fade72d-0957-4f14-bacf-bb4e0af58af5",
+    "name": "味匠館 森下酒店",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "67048260-d545-412e-9d88-1b8c97152837",
+    "name": "KISSYO SELECT 上大岡店",
+    "user": "kissyo_kamiooka",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "c2e024c4-39c5-4b60-bc8f-b61b834872f5",
+    "name": "酒楽 掬正",
+    "user": "sakekikusei",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "af327799-8e73-40ef-8a5b-2aa1e377e7b7",
+    "name": "酒座 中久本店",
+    "user": "nakakyuhonten",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "d209beb5-ed26-49dd-99a4-76da91b1ce08",
+    "name": "利田屋 酒店",
+    "user": "kagataya",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "92d53d4a-779f-4556-8aa9-9a9e0fb5dd3a",
+    "name": "徳丸商店",
+    "user": "tokumarushouten_official",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "4b124224-59a0-4748-8900-46965fbb3a22",
+    "name": "横濱 鈴木屋酒店",
+    "user": "sakesuzuki",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "08114229-a619-48e7-a23b-46a6aa2d8850",
+    "name": "籠屋 秋元商店",
+    "user": "kagoyasakaya",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "85932cd0-a939-47b8-a885-169d94f1ab9b",
+    "name": "丸忠酒店",
+    "user": "marucyu5486",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "5557d8bc-486c-4bac-ad6b-04e53716d01e",
+    "name": "酒の番人 Yamakawa",
+    "user": "yamakawasaketen",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "d3849389-db49-4416-984e-001e5c6b366f",
+    "name": "横内酒店",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "df3138b0-08cb-40a0-aeca-93bc833cc58e",
+    "name": "酒乃生坂屋",
+    "user": "sakenoikusakaya",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "8bcf3bc1-9003-4319-9eaf-11fb07b894e4",
+    "name": "石川屋",
+    "user": "jizakeishikawaya",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "87ee7b75-fbc9-4b9e-946c-b90592bd569a",
+    "name": "酒浪漫 うちやま",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "90fd70ca-f169-4019-bd47-6a8683977806",
+    "name": "三島屋酒店",
+    "user": "mishimayasaketen",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "9f90b77e-a691-4bba-98f6-05ab78f41e33",
+    "name": "KISSYO SELECT 丸井溝口店",
+    "user": "kissyomizo",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "12e7d035-d45f-4fc2-91c7-2a783c50e971",
+    "name": "お酒の専門店 松仙 まつせん",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "b2d3f684-ecc7-4e8c-b11a-b2ada02a855a",
+    "name": "とどろき酒店",
+    "user": "todoroki_saketen",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "b1cd0620-b8df-4cb2-ba5b-01547c7dcd52",
+    "name": "天羽酒舗",
+    "user": "amo_shuho",
+    "image": true,
+    "checked": true
+  },
+  {
+    "id": "d919118b-b8dc-4606-a1b8-33969fc639c0",
+    "name": "酒の柏屋",
+    "user": "fuchu_kashiwaya",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "d9d9285a-3b6c-47f0-bb4b-610af07f301f",
+    "name": "山田屋本店",
+    "user": "kyamadaya",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "5ab2714f-0156-41f6-91f3-99ddde335639",
+    "name": "升新商店",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "236f0c36-7abf-41e8-a950-eb0b1d4b44b9",
+    "name": "鈴木酒販小売部 三ノ輪本店",
+    "user": "suzukishuhan.retail",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "71f5ee03-b2ad-4b87-99c8-4871d8c17802",
+    "name": "KISSYO SELECT 西武東戸塚S.C.店",
+    "user": "kissyo_higashitotsuka",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "7401dcd5-61e9-42f6-b0f8-a3640d741bae",
+    "name": "KISSYO SELECT 二子玉川店",
+    "user": "kissyo_futako",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "ba82eafa-3a57-4190-87d8-d20ab7030e09",
+    "name": "させ酒店",
+    "user": "sasesaketen",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "bc566a24-9c03-4d75-a252-1c9ef17a040f",
+    "name": "若松屋 酒店",
+    "user": "wakamatsuya_saketen",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "5e1f73f7-13e5-4a40-88ba-ad206b67e82d",
+    "name": "酒泉洞堀一 Shusendo 本店",
+    "user": "syusendo",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "5ed8b028-b2e7-4285-96e0-98e1263145b0",
+    "name": "ShusendoMini 伏見地下街店",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "13d4e279-7ff6-4d38-b861-54ac82ac8198",
+    "name": "仲沢酒店",
+    "user": "nakazawa.saketen",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "b041ce5d-91e2-4575-a25e-08a93a5706f5",
+    "name": "酒の伊勢勇",
+    "user": "sakeiseyu",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "b2a7ed0c-576a-43ab-8640-298b0eb3612b",
+    "name": "友添本店",
+    "user": "tomozoe_honten",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "427b14f4-af3e-4e29-8267-d50ffc4f0439",
+    "name": "マツザキ 中福本店",
+    "user": "matsu1887",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "8e7639d3-719a-4c18-9bbc-5ae97121f791",
+    "name": "モトハラ",
+    "user": "motoharasake",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "818566b2-7003-4a12-9397-55da2a67d122",
+    "name": "酒蔵楽 かさい",
+    "user": "sakagura_kasai",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "398101be-e744-4476-8e5d-4e23e95806dd",
+    "name": "さこぐち酒店",
+    "user": "sakoguchisaketen",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "540230ed-06b5-4562-b9a1-aafe147ee57e",
+    "name": "五本木ますもと",
+    "user": "gohongimasumoto",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "4f98c771-1c48-42fa-9b4c-35c0b06ee908",
+    "name": "学大ますもとSaké & Apéro",
+    "user": "gakudaimasumoto",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "6ff4c6b3-0f2b-4753-a58d-0c1a29c28eae",
+    "name": "市村商店",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "2bbbbd69-83c6-4be5-9513-1621470a9a6b",
+    "name": "成田屋酒店",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "460965fc-86af-47b4-aade-f069a7e48b3f",
+    "name": "サンテック",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "2d582229-a823-48bd-9860-2855213dcc15",
+    "name": "青野商店",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "c4e8b389-8dd8-47e5-8546-5872746f0b5a",
+    "name": "池田酒店",
+    "user": "ikedasaketen",
+    "image": true,
+    "checked": true
+  },
+  {
+    "id": "57fa7ceb-9dd1-4632-b559-176408daf902",
+    "name": "Sake Base ペリエ西千葉店",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "5412c284-7c89-4723-8546-a3ec2d3204aa",
+    "name": "酒蔵 山中",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "d37ba622-9c24-4445-a323-6d8b0fc473f4",
+    "name": "酒蔵 山中市郎左衛門",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "0ee269d9-db2a-47fa-b937-654571417eca",
+    "name": "酒舗よこぜき",
+    "user": "yokozeki.info",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "2427da8b-161a-4cd9-a0b3-1fe0f69460a9",
+    "name": "酒正 土井商店 本店",
+    "user": "doi_sake",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "2e7e6e33-4ebf-465a-b68b-1851e9490d80",
+    "name": "土井商店 札幌店",
+    "user": "doi_sake.sapporo",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "013857ac-7736-4c3a-ba7e-0ac0db689272",
+    "name": "籠屋 仙川店",
+    "user": "kagoya_sengawa",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "2e4cb414-6af9-4cf7-ba55-227b063bf5ba",
+    "name": "橋和屋酒店",
+    "user": "hashiwaya1933",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "d8dc42d7-3245-4616-8578-5ca7a5c1580e",
+    "name": "地酒処 三益酒店",
+    "user": "mimasusaketenn",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "177cb394-20bd-4e40-9f55-d6cbe199858f",
+    "name": "おおば酒店",
+    "user": "obasaketen",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "33e7f190-d2ec-43b0-b4aa-ea7c05ece6d5",
+    "name": "ワインと地酒 武田 岡山新保店",
+    "user": "wstakeda",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "655beaea-4371-43d6-8a4b-1a539aa245de",
+    "name": "ワインと地酒 武田 岡山幸町店",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "6d5925fc-b932-4bab-87b9-aeee081dd736",
+    "name": "ワインと地酒 武田 倉敷田ノ上店",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "dd44e817-a106-4180-b1d8-ada9f803096e",
+    "name": "セブンイレブン 津田沼店",
+    "user": "711_tsudanuma",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "199d69b2-b025-4338-b2b5-62e88e581053",
+    "name": "MATSUZAKI 浦和パルコ店",
+    "user": "matsuzaki_urawa",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "4d535260-999f-4183-b161-12ce89779c35",
+    "name": "酒乃店 もりした 鳥羽本店",
+    "user": "morishitasaketen_toba",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "b323554e-62ba-490f-b98b-3871d83b4915",
+    "name": "マツザキ 新宿店",
+    "user": "matsuzakiarajyuku",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "f073e793-e497-4f3e-a97a-8ca8d386d497",
+    "name": "森下酒店 おはらい町通り店",
+    "user": "morishitasaketen_ise",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "77441903-d101-42db-a502-dae9db78f4d3",
+    "name": "酒の及川",
+    "user": "sake.oikawa",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "86abe17c-5a00-4d70-91b6-a5d95dd94f6f",
+    "name": "ほしくま酒店",
+    "user": "hoshikumasaketen",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "8ab83f4e-669b-471b-8299-81a7f52dac03",
+    "name": "ふるまいや アトレ川崎店",
+    "user": "furumaiya",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "8ecf0263-c420-46ca-b439-91eb3268dae4",
+    "name": "籠屋 下高井戸店",
+    "user": "kagoya_shimotaka",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "357a1f4c-d0eb-4dc8-94ee-704f5c1ef657",
+    "name": "酒のマルミ",
+    "user": "sakeno_marumi",
+    "image": false,
+    "checked": false
+  },
+  {
+    "id": "e5cf9ffa-c280-405c-8337-be14d949b8d8",
+    "name": "KISSYO SELECT bono相模大野店",
+    "user": "kissyobono",
+    "image": false,
+    "checked": false
+  }
+]

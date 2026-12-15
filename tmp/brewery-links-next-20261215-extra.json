@@ -1,0 +1,328 @@
+[
+  {
+    "i": 0,
+    "u": "https://www.japan-sake.site/yamagata/山形の地酒「秀鳳」を徹底紹介/",
+    "error": "TimeoutError"
+  },
+  {
+    "i": 3,
+    "u": "https://tofu.misosil.com/influencers/Tsunan/",
+    "status": 200,
+    "final": "https://tofu.misosil.com/influencers/Tsunan/",
+    "title": "津南のインフルエンサー・SNSアカウント16選｜X・Instagram｜Tofu Analytics",
+    "links": [
+      [
+        "https://x.com/room335",
+        "@room335"
+      ],
+      [
+        "https://x.com/kikazu7",
+        "@kikazu7"
+      ],
+      [
+        "https://x.com/tsunan_info",
+        "@tsunan_info"
+      ],
+      [
+        "https://x.com/oradoko_pr",
+        "@oradoko_pr"
+      ],
+      [
+        "https://x.com/naebasyuzo",
+        "@naebasyuzo"
+      ],
+      [
+        "https://x.com/kuwamanjp",
+        "@kuwamanjp"
+      ],
+      [
+        "https://x.com/manaofuku",
+        "@manaofuku"
+      ],
+      [
+        "https://x.com/ngptsunan",
+        "@ngptsunan"
+      ],
+      [
+        "https://x.com/kurajun725",
+        "@kurajun725"
+      ],
+      [
+        "https://www.instagram.com/takuya_nakazawa.118/",
+        "@takuya_nakazawa.118"
+      ],
+      [
+        "https://www.instagram.com/yuki_bijin/",
+        "@yuki_bijin"
+      ],
+      [
+        "https://www.instagram.com/__npann7/",
+        "@__npann7"
+      ],
+      [
+        "https://www.instagram.com/m.tteatro/",
+        "@m.tteatro"
+      ],
+      [
+        "https://www.instagram.com/j_em825/",
+        "@j_em825"
+      ],
+      [
+        "https://www.instagram.com/abetetsu2502/",
+        "@abetetsu2502"
+      ]
+    ],
+    "social": [
+      "https://x.com/room335",
+      "https://x.com/kikazu7",
+      "https://x.com/tsunan_info",
+      "https://x.com/oradoko_pr",
+      "https://x.com/naebasyuzo",
+      "https://x.com/kuwamanjp",
+      "https://x.com/manaofuku",
+      "https://x.com/ngptsunan",
+      "https://x.com/kurajun725",
+      "https://www.instagram.com/takuya_nakazawa.118/",
+      "https://www.instagram.com/yuki_bijin/",
+      "https://www.instagram.com/__npann7/",
+      "https://www.instagram.com/m.tteatro/"
+    ]
+  },
+  {
+    "i": 3,
+    "u": "https://note.com/ryoji_ito_office/n/n5aa29d6b1ac9",
+    "status": 200,
+    "final": "https://note.com/ryoji_ito_office/n/n5aa29d6b1ac9",
+    "title": "わたのめ　発売！｜伊藤龍史ゼミ公式｜新潟大学経済科学部｜アントレプレナーシップ研究室",
+    "links": [
+      [
+        "https://twitter.com/naebasyuzo/status/1701146762164240844?ref_src=twsrc%5Etfw",
+        "September 11, 2023"
+      ],
+      [
+        "https://www.instagram.com/itoryoji.zemi/?hl=ja",
+        ""
+      ]
+    ],
+    "social": [
+      "https://twitter.com/naebasyuzo/status/1701146762164240844?s=46",
+      "https://twitter.com/naebasyuzo/status/1701146762164240844?ref_src=twsrc",
+      "https://www.instagram.com/itoryoji.zemi/?hl=ja"
+    ]
+  },
+  {
+    "i": 4,
+    "u": "https://www.fukushima-kensakeoroshi.co.jp/brewery/aizu-yumegokoro.html",
+    "status": 200,
+    "final": "https://www.fukushima-kensakeoroshi.co.jp/brewery/aizu-yumegokoro.html",
+    "title": "福島県酒類卸株式会社 蔵元ご紹介",
+    "links": [
+      [
+        "http://www.yumegokoro.com/",
+        "http://www.yumegokoro.com/"
+      ]
+    ],
+    "social": []
+  },
+  {
+    "i": 4,
+    "u": "https://www.ginjyoshu.jp/brewery/detail/?d=14",
+    "status": 200,
+    "final": "https://www.ginjyoshu.jp/brewery/detail/?d=14",
+    "title": "夢心酒造株式会社 日本吟醸酒協会加盟蔵元",
+    "links": [
+      [
+        "http://www.yumegokoro.com/",
+        "http://www.yumegokoro.com/"
+      ],
+      [
+        "https://www.facebook.com/ginjyoshu",
+        ""
+      ]
+    ],
+    "social": [
+      "https://www.facebook.com/ginjyoshu"
+    ]
+  },
+  {
+    "i": 4,
+    "u": "https://www.kampai.online/ja/breweries/yumegokoro/",
+    "status": 200,
+    "final": "https://kampai.online/ja/breweries/yumegokoro/",
+    "title": "夢心酒造（福島県の酒蔵） | KAMPAI",
+    "links": [
+      [
+        "http://www.yumegokoro.com/",
+        "公式サイト"
+      ]
+    ],
+    "social": []
+  },
+  {
+    "i": 4,
+    "u": "http://www.yumegokoro.com/",
+    "error": "TimeoutError"
+  },
+  {
+    "i": 5,
+    "u": "https://kuradoki.jp/kura/onuma-shuzo/",
+    "status": 200,
+    "final": "https://kuradoki.jp/kura/onuma-shuzo/",
+    "title": "大沼酒造店（乾坤一）の直売所｜宮城県村田町｜酒蔵めぐりのクラドキ",
+    "links": [],
+    "social": []
+  },
+  {
+    "i": 6,
+    "u": "https://kurouzaemon.com/",
+    "error": "ERR_TLS_CERT_ALTNAME_INVALID"
+  },
+  {
+    "i": 6,
+    "u": "http://kurouzaemon.com/",
+    "status": 200,
+    "final": "http://kurouzaemon.com/",
+    "title": "新藤酒造店[Shindo Sake Brewery Co.,Ltd]",
+    "links": [],
+    "social": []
+  },
+  {
+    "i": 13,
+    "u": "https://www.kk-toshimaya.co.jp/miwatari/",
+    "status": 200,
+    "final": "https://www.kk-toshimaya.co.jp/miwatari/",
+    "title": "【酒の王 神渡】 - 株式会社　豊島屋",
+    "links": [],
+    "social": []
+  },
+  {
+    "i": 18,
+    "u": "https://www.hatomasa.jp/news/455",
+    "status": 200,
+    "final": "https://www.hatomasa.jp/news/455",
+    "title": "Instagram更新してます | 鳩正宗株式会社",
+    "links": [
+      [
+        "https://www.instagram.com/hatomasa.twd/#",
+        "https://www.instagram.com/hatomasa.twd/#"
+      ]
+    ],
+    "social": [
+      "https://www.instagram.com/hatomasamune.aomori.towada/",
+      "https://www.instagram.com/hatomasa.twd/"
+    ]
+  },
+  {
+    "i": 20,
+    "u": "https://prtimes.jp/main/html/rd/p/000000006.000087498.html",
+    "status": 200,
+    "final": "https://prtimes.jp/main/html/rd/p/000000006.000087498.html",
+    "title": "日本酒「山城屋」、ブランド刷新。世界展開を見据え新デザインへ。 | 越銘醸株式会社のプレスリリース",
+    "links": [
+      [
+        "https://koshimeijo.jp/",
+        "https://koshimeijo.jp"
+      ],
+      [
+        "https://www.instagram.com/yoshinaka.ono",
+        "@yoshinaka.ono"
+      ],
+      [
+        "https://www.koshimeijo.jp/",
+        "https://www.koshimeijo.jp/"
+      ],
+      [
+        "https://www.facebook.com/prtimes.jp",
+        "公式Facebookページ"
+      ],
+      [
+        "https://twitter.com/PRTIMES_JP",
+        "公式Xページ"
+      ]
+    ],
+    "social": [
+      "https://www.instagram.com/yoshinaka.ono",
+      "https://www.facebook.com/prtimes.jp",
+      "https://twitter.com/PRTIMES_JP"
+    ]
+  },
+  {
+    "i": 20,
+    "u": "https://www.youtube.com/watch?v=2TXFLbl6vuU",
+    "status": 200,
+    "final": "https://www.youtube.com/watch?v=2TXFLbl6vuU",
+    "title": "【山城屋ZEN】2021ver. 商品案内動画【山城屋取扱店は概要欄に】 - YouTube",
+    "links": [],
+    "social": [
+      "https://instagram.com/koshimeijo",
+      "https://twitter.com/koshimeijo",
+      "https://facebook.com/koshimeijo",
+      "https://facebook.com/yamashiroya.sake",
+      "https://instagram.com/yamashiroya1845"
+    ]
+  },
+  {
+    "i": 21,
+    "u": "https://saketomo.tv-aichi.co.jp/knowledge/20240325_sonnoukuramoto.html",
+    "status": 200,
+    "final": "https://saketomo.tv-aichi.co.jp/knowledge/20240325_sonnoukuramoto.html",
+    "title": "受け継がれるチャレンジと酒造りへの想い　「奥」「幻々」「焚火」などで人気 「尊皇蔵元」山﨑合資会社～SAKETOMO的酒蔵見学・愛知編⑦｜SAKETOMO",
+    "links": [
+      [
+        "https://twitter.com/tva_saketomo",
+        ""
+      ],
+      [
+        "https://www.facebook.com/people/SAKETOMO_info/100088447403285/",
+        ""
+      ],
+      [
+        "https://www.instagram.com/tva_saketomo/",
+        ""
+      ],
+      [
+        "https://www.sonnoh.co.jp/",
+        "https://www.sonnoh.co.jp/"
+      ],
+      [
+        "https://www.facebook.com/sonnohyamazaki/",
+        "https://www.facebook.com/sonnohyamazaki/"
+      ],
+      [
+        "https://www.instagram.com/sonnohyamazaki_official",
+        "https://www.instagram.com/sonnohyamazaki_official"
+      ],
+      [
+        "https://twitter.com/SonnohYamazaki",
+        "https://twitter.com/SonnohYamazaki"
+      ]
+    ],
+    "social": [
+      "https://twitter.com/tva_saketomo",
+      "https://www.facebook.com/people/SAKETOMO_info/100088447403285/",
+      "https://www.instagram.com/tva_saketomo/",
+      "https://www.facebook.com/sonnohyamazaki/",
+      "https://www.instagram.com/sonnohyamazaki_official",
+      "https://twitter.com/SonnohYamazaki"
+    ]
+  },
+  {
+    "i": 23,
+    "u": "https://www.jyunpei.co.jp/",
+    "error": "DEPTH_ZERO_SELF_SIGNED_CERT"
+  },
+  {
+    "i": 23,
+    "u": "http://www.jyunpei.co.jp/",
+    "status": 200,
+    "final": "http://www.jyunpei.co.jp/",
+    "title": "西岡酒造店。土佐の一本釣りのまちで丹精こめて造った地酒「純平」「久礼」おいしい地酒をおとどけします。",
+    "links": [
+      [
+        "mailto:nishioka@jyunpei.co.jp",
+        "nishioka@jyunpei.co.jp"
+      ]
+    ],
+    "social": []
+  }
+]

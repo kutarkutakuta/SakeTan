@@ -3629,47 +3629,108 @@ body:has(.shop-brand-filter-dialog[open]) {
   color: var(--muted);
   font-size: 14px;
 }
-.card.history-entry {
-  margin-bottom: 8px;
-  padding: 8px 12px;
-  border-left: 3px solid #dbbbae;
+.history-day {
+  margin-block: 24px 16px;
+}
+.history-day h2 {
+  margin: 0;
+  padding-block: 8px;
+  border-bottom: 2px solid var(--line);
+  font-size: 16px;
+}
+.history-feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.history-entry {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  line-height: 1.5;
 }
 .history-title {
   display: flex;
-  justify-content: space-between;
-  gap: 4px 8px;
   flex-wrap: wrap;
-  margin-bottom: 6px;
+  align-items: baseline;
+  gap: 2px 12px;
 }
-.history-title small {
+.history-entities {
+  font-size: 16px;
+}
+.history-entities a,
+.history-changes a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.history-action,
+.history-byline,
+.history-details,
+.history-reason {
+  font-size: 14px;
+}
+.history-byline {
   color: var(--muted);
 }
-.diff {
-  padding: 4px 0;
-  border-top: 1px solid var(--line);
+.history-details summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  min-height: 32px;
+  cursor: pointer;
+}
+.history-details summary::-webkit-details-marker {
+  display: none;
+}
+.history-details[open] summary svg {
+  transform: rotate(180deg);
+}
+.history-changes {
+  margin: 4px 0 0;
+  padding: 4px 10px;
+  border-inline-start: 2px solid var(--line);
+}
+.history-changes .diff {
   display: grid;
   grid-template-columns: minmax(0, 7em) minmax(0, 1fr);
-  gap: 6px;
-  font-size: 14px;
-  overflow-wrap: anywhere;
+  gap: 4px 10px;
+  padding-block: 5px;
 }
-.diff .before {
+.history-changes dt {
+  font-weight: 600;
+}
+.history-changes dd {
+  margin: 0;
+}
+.history-changes .before {
   color: var(--muted);
-  text-decoration: line-through;
-  margin-right: 12px;
 }
-.diff .after {
-  color: #86402e;
+.history-changes .after {
+  font-weight: 600;
 }
-.history-restore {
+.history-reason {
+  margin: 6px 0 0;
+}
+.history-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.history-entry-actions:not(:empty) {
   margin-top: 6px;
 }
 @media (max-width: 540px) {
-  .card.history-entry {
-    padding-inline: 8px;
+  .history-head-actions {
+    flex-wrap: wrap;
+    gap: 6px 12px;
   }
-  .diff {
-    grid-template-columns: minmax(0, 28%) minmax(0, 1fr);
+  .history-actor-filter select {
+    min-width: 0;
+  }
+  .history-changes .diff {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .login-card {
@@ -4831,10 +4892,20 @@ button.instagram-profile-thumbnail:hover {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-content: start;
+  line-height: 1.4;
+}
+.directory-brewery-item.has-brand-art {
+  row-gap: 4px;
 }
 .directory-brewery-item .brand-item-meta {
   align-items: center;
   column-gap: 12px;
+}
+.directory-brewery-item :is(.brand-item-meta, .brand-item-kana) {
+  line-height: 1.4;
+}
+.directory-brewery-item .master-external-links a {
+  min-height: 26px;
 }
 .directory-brewery-item > :is(.directory-brewery-brands, .directory-brewery-brands-status) {
   grid-column: 1 / -1;
@@ -4842,12 +4913,13 @@ button.instagram-profile-thumbnail:hover {
 .directory-brewery-brands {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px 5px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .directory-brewery-brands li {
+  display: flex;
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -4858,7 +4930,6 @@ button.instagram-profile-thumbnail:hover {
 .directory-brewery-brands-status {
   color: #5f5c55;
   font-size: 14px;
-  line-height: 1.7;
 }
 .brand-review-panel > p {
   margin-bottom: 12px;

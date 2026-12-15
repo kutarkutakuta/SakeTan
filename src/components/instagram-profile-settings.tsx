@@ -58,21 +58,15 @@ export function InstagramProfileSettings() {
       className="card form-stack"
       aria-labelledby="instagram-profile-settings"
     >
-      <div>
-        <h2 id="instagram-profile-settings">Instagram画像の公開設定</h2>
-        <p className="hint" id="instagram-profile-visibility-help">
-          酒屋・酒蔵と所属銘柄の画像に適用します。管理者には公開設定にかかわらず表示されます。
-        </p>
-      </div>
+      <h2 id="instagram-profile-settings">アイコン画像の公開設定</h2>
       <label className="instagram-profile-visibility">
         <input
           type="checkbox"
           checked={showPublicly ?? false}
           disabled={showPublicly === undefined || saving}
-          aria-describedby="instagram-profile-visibility-help"
           onChange={(event) => void save(event.currentTarget.checked)}
         />
-        Instagramプロフィール画像を一般公開する
+        アイコン画像を一般公開する
       </label>
       {error && (
         <p className="notice" role="alert">

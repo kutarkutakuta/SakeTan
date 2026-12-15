@@ -472,7 +472,22 @@ test("shop brand totals sort the full filtered result before pagination", () => 
   );
 });
 
-test("breweries default to sorting by their best ranked brand before pagination", () => {
+test("unranked brands sort by carrying shops after ranked brands", () => {
+  const items = [
+    brand(1, { name_kana: "あ" }),
+    brand(2, { name_kana: "い", sakenowa_area_rank: 6 }),
+    brand(3, { name_kana: "う", sakenowa_area_rank: 5 }),
+    brand(4, { name_kana: "え", sakenowa_rank: 100 }),
+  ];
+  const filters = directoryFilters(new URLSearchParams(), "brand");
+  assert.deepEqual(
+    directoryPage("brand", items, filters, undefined, { "1": 5, "2": 10 })
+      .items.map(({ id }) => id),
+    ["4", "3", "2", "1"],
+  );
+});
+
+test("breweries sort by best ranked brand and then unranked carrying shop totals before pagination", () => {
   const breweries: DirectoryItemByType["brewery"][] = Array.from(
     { length: 35 },
     (_, index) => ({
@@ -508,12 +523,17 @@ test("breweries default to sorting by their best ranked brand before pagination"
   assert.equal(filters.sort, "ranking");
   assert.equal(directorySearchParams(filters, "brewery").has("sort"), false);
   assert.deepEqual(
-    directoryPage("brewery", breweries, filters, undefined, {
-      "regional-1-more-carried": 2,
-    })
-      .items.slice(0, 6)
+    directoryPage(
+      "brewery",
+      breweries,
+      filters,
+      undefined,
+      { "regional-1-more-carried": 2 },
+      { "0": 1, "28": 50, "29": 100 },
+    )
+      .items.slice(0, 8)
       .map(({ id }) => id),
-    ["34", "33", "30", "32", "31", "0"],
+    ["34", "33", "30", "32", "31", "29", "28", "0"],
   );
   assert.equal(
     directoryPage("brewery", breweries, {
