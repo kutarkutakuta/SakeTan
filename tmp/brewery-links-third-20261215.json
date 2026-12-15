@@ -1,0 +1,218 @@
+[
+  {
+    "id": "2f1b181a-2ae7-4c93-8044-4fc9bcb26b6f",
+    "name": "矢野酒造",
+    "prefecture": "佐賀県",
+    "site": null,
+    "sns": [],
+    "brand": "竹の園",
+    "cnt": 89
+  },
+  {
+    "id": "bb5c7fc1-a9e5-405e-a7ca-11d5c327955b",
+    "name": "鹿野酒造",
+    "prefecture": "石川県",
+    "site": null,
+    "sns": [],
+    "brand": "常きげん",
+    "cnt": 89
+  },
+  {
+    "id": "321be27a-b5f7-4af9-a6ec-87b06a304536",
+    "name": "湯川酒造店",
+    "prefecture": "長野県",
+    "site": null,
+    "sns": [],
+    "brand": "十六代九郎右衛門",
+    "cnt": 87
+  },
+  {
+    "id": "8160d7c6-993a-47d5-8640-868debdf851c",
+    "name": "峰乃白梅酒造",
+    "prefecture": "新潟県",
+    "site": null,
+    "sns": [],
+    "brand": "菱湖",
+    "cnt": 87
+  },
+  {
+    "id": "c278ad92-93c1-4c4e-909f-a47ea9f00dad",
+    "name": "伴野酒造",
+    "prefecture": "長野県",
+    "site": null,
+    "sns": [],
+    "brand": "澤の花",
+    "cnt": 87
+  },
+  {
+    "id": "74ac227c-86c9-4c82-9a1b-4725e19a22ef",
+    "name": "水戸部酒造",
+    "prefecture": "山形県",
+    "site": null,
+    "sns": [],
+    "brand": "山形正宗",
+    "cnt": 85
+  },
+  {
+    "id": "e2140bf9-434b-497c-91ef-25f2a3848530",
+    "name": "北島酒造",
+    "prefecture": "滋賀県",
+    "site": null,
+    "sns": [],
+    "brand": "北島",
+    "cnt": 81
+  },
+  {
+    "id": "6afeadef-c4c4-43e6-a76f-4f367182f26b",
+    "name": "金の井酒造",
+    "prefecture": "宮城県",
+    "site": null,
+    "sns": [],
+    "brand": "綿屋",
+    "cnt": 77
+  },
+  {
+    "id": "cfb7a308-4a1f-42be-bead-52ab7a53f51e",
+    "name": "牧野酒造",
+    "prefecture": "群馬県",
+    "site": null,
+    "sns": [],
+    "brand": "大盃",
+    "cnt": 77
+  },
+  {
+    "id": "3b296bf4-e1ce-4de7-a525-af5dbd2b21e7",
+    "name": "山川光男プロジェクト",
+    "prefecture": "山形県",
+    "site": null,
+    "sns": [],
+    "brand": "山川光男",
+    "cnt": 76
+  },
+  {
+    "id": "5a67cefe-5032-4948-a433-d49a6a439d4b",
+    "name": "川西屋酒造店",
+    "prefecture": "神奈川県",
+    "site": null,
+    "sns": [],
+    "brand": "丹沢山（丹澤山）",
+    "cnt": 76
+  },
+  {
+    "id": "aaf1f05f-1f0d-4f04-839e-16295ea754f5",
+    "name": "名倉山酒造",
+    "prefecture": "福島県",
+    "site": null,
+    "sns": [],
+    "brand": "名倉山",
+    "cnt": 76
+  },
+  {
+    "id": "b671b96f-5802-497c-b4c1-691dd9f215de",
+    "name": "御祖酒造",
+    "prefecture": "石川県",
+    "site": null,
+    "sns": [],
+    "brand": "遊穂",
+    "cnt": 76
+  },
+  {
+    "id": "133b3fa0-a83e-42d5-af31-1cd70d0618a4",
+    "name": "仙台伊澤家 勝山酒造",
+    "prefecture": "宮城県",
+    "site": null,
+    "sns": [],
+    "brand": "勝山",
+    "cnt": 75
+  },
+  {
+    "id": "a02cbed7-b8c8-4555-8ff7-8894d7224318",
+    "name": "稲とアガベ醸造所",
+    "prefecture": "秋田県",
+    "site": null,
+    "sns": [],
+    "brand": "稲とアガベ",
+    "cnt": 75
+  },
+  {
+    "id": "29a438e4-47b0-4aca-bee6-61cdfefdde9e",
+    "name": "久保本家酒造",
+    "prefecture": "奈良県",
+    "site": null,
+    "sns": [],
+    "brand": "睡龍",
+    "cnt": 74
+  },
+  {
+    "id": "0b9c4290-cc0b-405f-ba80-98b8241812ba",
+    "name": "土屋酒造店",
+    "prefecture": "長野県",
+    "site": null,
+    "sns": [],
+    "brand": "亀の海",
+    "cnt": 73
+  },
+  {
+    "id": "4cfb8986-a958-495d-9494-8c26586fa647",
+    "name": "天鏡株式会社（榮川酒造）",
+    "prefecture": "福島県",
+    "site": null,
+    "sns": [],
+    "brand": "會津龍が沢",
+    "cnt": 73
+  },
+  {
+    "id": "4ee8bc42-6d73-45cb-a49e-c3d09df841a1",
+    "name": "千曲錦酒造",
+    "prefecture": "長野県",
+    "site": null,
+    "sns": [],
+    "brand": "帰山",
+    "cnt": 73
+  },
+  {
+    "id": "57e728ce-a20a-43c3-ad0c-60ef43b6636c",
+    "name": "杉井酒造",
+    "prefecture": "静岡県",
+    "site": null,
+    "sns": [],
+    "brand": "杉錦",
+    "cnt": 73
+  },
+  {
+    "id": "688f13b7-2234-45a5-9684-0b6df0c7dd18",
+    "name": "逸見酒造",
+    "prefecture": "新潟県",
+    "site": null,
+    "sns": [],
+    "brand": "至",
+    "cnt": 73
+  },
+  {
+    "id": "1b447978-d8da-4330-85fe-a790eecc8795",
+    "name": "鈴木酒造店 長井蔵",
+    "prefecture": "山形県",
+    "site": null,
+    "sns": [],
+    "brand": "磐城寿",
+    "cnt": 72
+  },
+  {
+    "id": "23c92fc4-2f38-45a4-b4e4-3dc8746141a8",
+    "name": "東灘醸造",
+    "prefecture": "千葉県",
+    "site": null,
+    "sns": [],
+    "brand": "鳴海",
+    "cnt": 72
+  },
+  {
+    "id": "5ddec5f4-3308-4f09-a2f4-5afea2dc7702",
+    "name": "原酒造",
+    "prefecture": "新潟県",
+    "site": null,
+    "sns": [],
+    "brand": "越の誉",
+    "cnt": 72
+  }
+]

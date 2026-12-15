@@ -127,20 +127,57 @@ export function EntityDirectory({ type }: { type: EntityType }) {
     return pathname + (params.size ? `?${params}` : "");
   }
 
-  const firstNearbyPage = Math.max(
-    1,
-    Math.min(result.page - 1, result.pageCount - 2),
-  );
-  const pageNumbers = [
-    ...new Set([
+  function renderPageNumbers(nearbyCount: number, className: string) {
+    const firstNearbyPage = Math.max(
       1,
-      ...Array.from(
-        { length: Math.min(3, result.pageCount) },
-        (_, index) => firstNearbyPage + index,
+      Math.min(
+        result.page - Math.floor(nearbyCount / 2),
+        result.pageCount - nearbyCount + 1,
       ),
-      result.pageCount,
-    ]),
-  ];
+    );
+    const pageNumbers = [
+      ...new Set([
+        1,
+        ...Array.from(
+          { length: Math.min(nearbyCount, result.pageCount) },
+          (_, index) => firstNearbyPage + index,
+        ),
+        result.pageCount,
+      ]),
+    ];
+
+    return (
+      <div className={`directory-page-numbers ${className}`}>
+        {pageNumbers.map((page, index) => (
+          <Fragment key={page}>
+            {index > 0 && page - pageNumbers[index - 1] > 1 && (
+              <span className="directory-page-gap" aria-hidden="true">
+                …
+              </span>
+            )}
+            {page === result.page ? (
+              <span
+                className="directory-page-number"
+                aria-current="page"
+                aria-label={`${page}ページ、全${result.pageCount}ページ`}
+              >
+                {page}
+              </span>
+            ) : (
+              <Link
+                className="directory-page-number"
+                href={pageHref(page)}
+                aria-label={`${page}ページ`}
+                prefetch={false}
+              >
+                {page}
+              </Link>
+            )}
+          </Fragment>
+        ))}
+      </div>
+    );
+  }
 
   const filterConflict = Boolean(
     filters.query.trim() &&
@@ -419,35 +456,8 @@ export function EntityDirectory({ type }: { type: EntityType }) {
               ) : (
                 <span />
               )}
-              <div className="directory-page-numbers">
-                {pageNumbers.map((page, index) => (
-                  <Fragment key={page}>
-                    {index > 0 && page - pageNumbers[index - 1] > 1 && (
-                      <span className="directory-page-gap" aria-hidden="true">
-                        …
-                      </span>
-                    )}
-                    {page === result.page ? (
-                      <span
-                        className="directory-page-number"
-                        aria-current="page"
-                        aria-label={`${page}ページ、全${result.pageCount}ページ`}
-                      >
-                        {page}
-                      </span>
-                    ) : (
-                      <Link
-                        className="directory-page-number"
-                        href={pageHref(page)}
-                        aria-label={`${page}ページ`}
-                        prefetch={false}
-                      >
-                        {page}
-                      </Link>
-                    )}
-                  </Fragment>
-                ))}
-              </div>
+              {renderPageNumbers(3, "directory-page-numbers-compact")}
+              {renderPageNumbers(11, "directory-page-numbers-wide")}
               {result.page < result.pageCount ? (
                 <Link
                   className="button small ghost directory-page-step"

@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useRef } from "react";
 import { BrandInfoLink } from "./brand-info-link";
 import { BrandCardArt } from "./brand-card-art";
 import { BrandTag } from "./brand-tag";
@@ -41,6 +42,26 @@ export function DirectoryCard({
   const brand = type === "brand" ? (item as Brand) : null;
   const shop = type === "shop" ? (item as Shop) : null;
   const brewery = type === "brewery" ? (item as Brewery) : null;
+  const shopNameRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const name = shopNameRef.current;
+    if (!name) return;
+
+    const fitName = () => {
+      name.removeAttribute("data-compact");
+      name.toggleAttribute("data-compact", name.scrollWidth > name.clientWidth);
+    };
+
+    const observer = new ResizeObserver(fitName);
+    observer.observe(name);
+    document.fonts.addEventListener("loadingdone", fitName);
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", fitName);
+    };
+  }, [type, item.name]);
+
   const rankingTag = brand ? shopBrandRankingTag(brand) : null;
   const prefecture = directoryPrefecture(type, item);
   const breweryId = brand?.breweries?.id;
@@ -144,8 +165,12 @@ export function DirectoryCard({
             />
           ) : (
             <div className="directory-place-title">
-              <a className="brand-name-link" href={href}>
-                <strong>{item.name}</strong>
+              <a
+                className="brand-name-link"
+                href={href}
+                title={shop ? item.name : undefined}
+              >
+                <strong ref={shop ? shopNameRef : undefined}>{item.name}</strong>
               </a>
               {shop && (
                 <MasterExternalLinks

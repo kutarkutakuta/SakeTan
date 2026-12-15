@@ -4845,6 +4845,20 @@ button.instagram-profile-thumbnail:hover {
   gap: 0 8px;
   min-width: 0;
 }
+.directory-shop-item .directory-place-title {
+  flex-wrap: nowrap;
+}
+.directory-shop-item .directory-place-title > .master-external-links {
+  flex: none;
+}
+.directory-shop-item .brand-name-link strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.directory-shop-item .brand-name-link strong[data-compact] {
+  font-size: 16px;
+}
 .master-external-links[data-variant="filled"] {
   gap: 0;
 }
@@ -4956,6 +4970,17 @@ button.instagram-profile-thumbnail:hover {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+.directory-page-numbers-wide {
+  display: none;
+}
+@media (min-width: 801px) {
+  .directory-page-numbers-compact {
+    display: none;
+  }
+  .directory-page-numbers-wide {
+    display: flex;
+  }
 }
 .directory-page-number {
   display: grid;
