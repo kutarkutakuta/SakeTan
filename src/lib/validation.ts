@@ -155,6 +155,24 @@ export const actionSchema = z.discriminatedUnion("kind", [
     type: z.enum(["shop", "brand", "brewery"]),
     id: z.uuid().nullable(),
     data: z.record(z.string(), z.unknown()),
+    breweryIconUrl: z
+      .string()
+      .trim()
+      .max(2048)
+      .url()
+      .refine((value) => {
+        if (!URL.canParse(value)) return false;
+        const url = new URL(value);
+        return (
+          url.protocol === "https:" &&
+          !url.username &&
+          !url.password &&
+          url.href.length <= 2048
+        );
+      }, "HTTPSの画像URLを指定してください")
+      .transform((value) => new URL(value).href)
+      .nullable()
+      .optional(),
     reason: z.string().trim().max(500).nullable(),
   }),
   z.object({

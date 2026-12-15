@@ -11,7 +11,9 @@ export default {
     const url = new URL(request.url);
     if (
       url.pathname.startsWith("/auth/") ||
-      url.pathname === "/api/instagram/recent-posts"
+      url.pathname === "/api/instagram/recent-posts" ||
+      url.pathname === "/api/instagram/save-master" ||
+      url.pathname === "/api/breweries/icon"
     ) {
       // @ts-ignore OpenNext generates this module after Next's type check.
       const { default: nextWorker } = await import("../.open-next/worker.js");

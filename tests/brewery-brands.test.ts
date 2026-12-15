@@ -15,10 +15,15 @@ test("brewery brands batch visible breweries and retain brands past the query li
   const rows = Array.from({ length: 1001 }, (_, index) => ({
     id: `brand-${index}`,
     name: `銘柄${index}`,
+    name_kana: `さけ${String(index).padStart(4, "0")}`,
     brewery_id: index % 2 ? "brewery-a" : "brewery-b",
+    sakenowa_rank: index === 1000 ? 1 : null,
   }));
   const db = client(async (input) => {
     const url = new URL(String(input));
+    if (url.pathname.endsWith("/rpc/brand_carrying_shop_counts")) {
+      return Response.json({ "brand-3": 1 });
+    }
     requests.push(url);
     const offset = Number(url.searchParams.get("offset"));
     return Response.json(rows.slice(offset, offset + 1000));
@@ -28,18 +33,21 @@ test("brewery brands batch visible breweries and retain brands past the query li
     ["brewery-a", "brewery-b", "empty", "brewery-a"],
     new AbortController().signal,
   );
-  assert.deepEqual(
-    result["brewery-a"],
-    rows.filter((row) => row.brewery_id === "brewery-a"),
-  );
-  assert.deepEqual(
-    result["brewery-b"],
-    rows.filter((row) => row.brewery_id === "brewery-b"),
-  );
+  assert.deepEqual(result["brewery-a"], [
+    rows[3],
+    ...rows.filter((row) => row.brewery_id === "brewery-a" && row !== rows[3]),
+  ]);
+  assert.deepEqual(result["brewery-b"], [
+    rows[1000],
+    ...rows.slice(0, 1000).filter((row) => row.brewery_id === "brewery-b"),
+  ]);
   assert.deepEqual(result.empty, []);
   assert.equal(requests.length, 2);
   const params = requests[0].searchParams;
-  assert.equal(params.get("select"), "id,name,brewery_id");
+  assert.equal(
+    params.get("select"),
+    "id,name,name_kana,brewery_id,registration_status,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name",
+  );
   assert.equal(params.get("brewery_id"), "in.(brewery-a,brewery-b,empty)");
   assert.equal(params.get("is_active"), "eq.true");
   assert.equal(params.get("registration_status"), "in.(pending,approved)");

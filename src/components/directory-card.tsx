@@ -1,6 +1,7 @@
 "use client";
 import { BrandInfoLink } from "./brand-info-link";
 import { BrandCardArt } from "./brand-card-art";
+import { BrandTag } from "./brand-tag";
 import { PlaceCardArt } from "./place-card-art";
 import { InstagramProfileArt } from "./instagram-profile-art";
 import { ShopCardArt } from "./shop-card-art";
@@ -43,6 +44,7 @@ export function DirectoryCard({
   const brewery = type === "brewery" ? (item as Brewery) : null;
   const rankingTag = brand ? shopBrandRankingTag(brand) : null;
   const prefecture = directoryPrefecture(type, item);
+  const breweryId = brand?.breweries?.id;
   const breweryName =
     brand?.breweries?.name || brand?.requested_brewery_name || "酒蔵未登録";
   const href =
@@ -51,7 +53,7 @@ export function DirectoryCard({
       : masterDetailHref(type, item.id, returnTo);
   return (
     <article
-      className={`brand-item directory-item has-brand-art${type === "shop" ? " directory-shop-item" : ""}`}
+      className={`brand-item directory-item has-brand-art directory-${type}-item`}
     >
       {brand?.registration_status === "pending" && (
         <span className="status-badge pending directory-pending-badge">
@@ -71,6 +73,16 @@ export function DirectoryCard({
       )}
       <div className="brand-item-copy">
         <div className="brand-item-meta">
+          {breweryId ? (
+            <a
+              className="directory-brewery-link"
+              href={masterDetailHref("brewery", breweryId, returnTo)}
+            >
+              {breweryName}
+            </a>
+          ) : brand ? (
+            <span>{breweryName}</span>
+          ) : null}
           {prefecture && (
             <button
               type="button"
@@ -86,21 +98,19 @@ export function DirectoryCard({
               {prefecture}
             </button>
           )}
-          {brand && breweryName !== "酒蔵未登録" ? (
-            <button
-              type="button"
-              aria-label={`${breweryName}の銘柄に絞り込む`}
-              onClick={() => onFilterChange({ query: breweryName })}
-            >
-              {breweryName}
-            </button>
-          ) : brand ? (
-            <span>酒蔵未登録</span>
-          ) : shop ? (
-            <span>{shop.city || "所在地未登録"}</span>
-          ) : !prefecture ? (
-            <span>所在地未登録</span>
-          ) : null}
+          {!brand &&
+            (shop ? (
+              <span>{shop.city || "所在地未登録"}</span>
+            ) : !prefecture ? (
+              <span>所在地未登録</span>
+            ) : null)}
+          {brewery && (
+            <MasterExternalLinks
+              website={brewery.website_url}
+              socials={brewery.social_urls}
+              label={`${item.name}の外部リンク`}
+            />
+          )}
           {brand && rankingTag && (
             <span
               className="brand-ranking-tag"
@@ -138,12 +148,14 @@ export function DirectoryCard({
               <a className="brand-name-link" href={href}>
                 <strong>{item.name}</strong>
               </a>
-              <MasterExternalLinks
-                website={shop?.official_website_url ?? brewery?.website_url}
-                onlineShop={shop?.online_shop_url}
-                socials={shop?.social_urls ?? brewery?.social_urls}
-                label={`${item.name}の外部リンク`}
-              />
+              {shop && (
+                <MasterExternalLinks
+                  website={shop.official_website_url}
+                  onlineShop={shop.online_shop_url}
+                  socials={shop.social_urls}
+                  label={`${item.name}の外部リンク`}
+                />
+              )}
             </div>
           )}
           {item.name_kana && (
@@ -163,33 +175,31 @@ export function DirectoryCard({
             </span>
           )}
         </div>
-        {type === "brewery" &&
-          (breweryBrands?.length ? (
-            <ul
-              className="directory-brewery-brands"
-              aria-label={`${item.name}の銘柄`}
-            >
-              {breweryBrands.map((breweryBrand) => (
-                <li key={breweryBrand.id}>
-                  <a
-                    className="brand-name-link"
-                    href={masterDetailHref("brand", breweryBrand.id, returnTo)}
-                  >
-                    {breweryBrand.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="directory-brewery-brands-status">
-              {breweryBrands
-                ? "登録銘柄なし"
-                : error
-                  ? "銘柄を取得できませんでした"
-                  : "銘柄を確認中…"}
-            </p>
-          ))}
       </div>
+      {type === "brewery" &&
+        (breweryBrands?.length ? (
+          <ul
+            className="directory-brewery-brands"
+            aria-label={`${item.name}の銘柄`}
+          >
+            {breweryBrands.map((breweryBrand) => (
+              <li key={breweryBrand.id}>
+                <BrandTag
+                  brand={breweryBrand}
+                  href={masterDetailHref("brand", breweryBrand.id, returnTo)}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="directory-brewery-brands-status">
+            {breweryBrands
+              ? "登録銘柄なし"
+              : error
+                ? "銘柄を取得できませんでした"
+                : "銘柄を確認中…"}
+          </p>
+        ))}
     </article>
   );
 }

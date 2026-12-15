@@ -5,6 +5,7 @@ import {
   directoryMatchingBrands,
   directoryPage,
   directorySearchParams,
+  type DirectoryItemByType,
 } from "../src/lib/directory-index";
 import type { Brand, Brewery, Shop } from "../src/lib/types";
 
@@ -135,9 +136,31 @@ test("brand ranking is the default and stays in order when a text search is appl
   );
   for (const type of ["brewery", "shop"] as const) {
     const otherFilters = directoryFilters(new URLSearchParams(), type);
-    assert.equal(otherFilters.sort, type === "shop" ? "brand-count" : "brand");
+    assert.equal(
+      otherFilters.sort,
+      type === "shop" ? "brand-count" : "ranking",
+    );
     assert.equal(directorySearchParams(otherFilters, type).has("sort"), false);
   }
+});
+
+test("brand ranking uses carrying shop counts only when ranks tie", () => {
+  const items = [
+    brand(1, { sakenowa_area_rank: 1, sakenowa_area_name: "神奈川県" }),
+    brand(2, { sakenowa_area_rank: 1, sakenowa_area_name: "埼玉県" }),
+    brand(3, { sakenowa_area_rank: 2 }),
+    brand(4, { sakenowa_rank: 100 }),
+  ];
+  const filters = directoryFilters(new URLSearchParams(), "brand");
+  const result = directoryPage("brand", items, filters, undefined, {
+    "1": 10,
+    "2": 15,
+    "3": 50,
+  });
+  assert.deepEqual(
+    result.items.map(({ id }) => id),
+    ["4", "2", "1", "3"],
+  );
 });
 
 test("brewery and shop directories search names while shop locations use a separate filter", () => {
@@ -445,8 +468,63 @@ test("shop brand totals sort the full filtered result before pagination", () => 
   assert.equal(directorySearchParams(byName, "shop").get("sort"), "brand");
   assert.equal(
     directoryFilters(new URLSearchParams("sort=brand-count"), "brewery").sort,
-    "brand",
+    "ranking",
   );
+});
+
+test("breweries default to sorting by their best ranked brand before pagination", () => {
+  const breweries: DirectoryItemByType["brewery"][] = Array.from(
+    { length: 35 },
+    (_, index) => ({
+      id: String(index),
+      name: `酒蔵${index}`,
+      name_kana: `くら${String(index).padStart(2, "0")}`,
+      prefecture: index === 34 ? "新潟県" : "東京都",
+    }),
+  );
+  const ranked = (id: string, rank: Partial<Brand>): Brand => ({
+    id,
+    name: id,
+    name_kana: null,
+    brewery_id: null,
+    ...rank,
+  });
+  breweries[31].ranked_brands = [
+    ranked("regional-3", { sakenowa_area_rank: 3 }),
+  ];
+  breweries[32].ranked_brands = [
+    ranked("regional-1", { sakenowa_area_rank: 1 }),
+  ];
+  breweries[33].ranked_brands = [ranked("national-5", { sakenowa_rank: 5 })];
+  breweries[34].ranked_brands = [
+    ranked("national-10", { sakenowa_rank: 10 }),
+    ranked("national-1", { sakenowa_rank: 1 }),
+  ];
+  breweries[30].ranked_brands = [
+    ranked("regional-1-more-carried", { sakenowa_area_rank: 1 }),
+  ];
+
+  const filters = directoryFilters(new URLSearchParams(), "brewery");
+  assert.equal(filters.sort, "ranking");
+  assert.equal(directorySearchParams(filters, "brewery").has("sort"), false);
+  assert.deepEqual(
+    directoryPage("brewery", breweries, filters, undefined, {
+      "regional-1-more-carried": 2,
+    })
+      .items.slice(0, 6)
+      .map(({ id }) => id),
+    ["34", "33", "30", "32", "31", "0"],
+  );
+  assert.equal(
+    directoryPage("brewery", breweries, {
+      ...filters,
+      prefectures: new Set(["東京都"]),
+    }).items[0].id,
+    "33",
+  );
+  const byName = directoryFilters(new URLSearchParams("sort=brand"), "brewery");
+  assert.equal(directorySearchParams(byName, "brewery").get("sort"), "brand");
+  assert.equal(directoryPage("brewery", breweries, byName).items[0].id, "0");
 });
 
 test("shop region sorting follows geographic prefectures and groups municipalities", () => {
@@ -502,8 +580,12 @@ test("shop directory filters brand-information requests together with region", (
     new URLSearchParams("seeking_brand_info=1&region_prefecture=千葉県"),
     "shop",
   );
-  assert.equal(directorySearchParams(filters, "shop").get("seeking_brand_info"), "1");
-  assert.deepEqual(directoryPage("shop", shops, filters).items.map(({ id }) => id), [
-    "requesting",
-  ]);
+  assert.equal(
+    directorySearchParams(filters, "shop").get("seeking_brand_info"),
+    "1",
+  );
+  assert.deepEqual(
+    directoryPage("shop", shops, filters).items.map(({ id }) => id),
+    ["requesting"],
+  );
 });

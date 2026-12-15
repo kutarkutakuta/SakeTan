@@ -8,6 +8,7 @@ export type Brewery = {
   website_url?: string | null;
   social_urls?: string[];
   instagram_profile?: InstagramProfile | null;
+  icon?: { image_url: string; use_image_url: boolean } | null;
   is_active?: boolean;
   created_at?: string;
 };

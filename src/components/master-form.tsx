@@ -6,10 +6,13 @@ import { changeReasonError } from "@/lib/change-reason";
 import { prefectures } from "@/lib/brand-index";
 import { directoryPaths } from "@/lib/directory-index";
 import { masterDetailHref, masterDetailPath } from "@/lib/master-navigation";
+import { instagramUsername } from "@/lib/instagram-brand-review";
+import { socialUrls } from "@/lib/social-links";
 import type { Brewery, EntityType } from "@/lib/types";
 import { LocationPicker } from "@/components/location-picker";
 import { PrefectureRadioGroup } from "@/components/prefecture-radio-group";
 import { BreweryCreateFields } from "@/components/brewery-create-fields";
+import { BreweryIconFields } from "@/components/brewery-icon-fields";
 import { SocialLinkFields } from "@/components/social-link-fields";
 import { useToast } from "@/components/toast-provider";
 const entityLabels = { shop: "酒屋", brand: "銘柄", brewery: "酒蔵" };
@@ -46,6 +49,9 @@ export function MasterForm({
   const compactClass = compact ? " master-form-compact" : "";
   const websiteField =
     type === "brewery" ? "website_url" : "official_website_url";
+  const showBreweryIcon =
+    type === "brewery" && Boolean(id) && admin && initial.is_active !== false;
+  const breweryIcon = (initial as Partial<Brewery>).icon;
   const pendingBrand =
     type === "brand" &&
     initial.registration_status === "pending" &&
@@ -226,13 +232,25 @@ export function MasterForm({
           data.geocode_precision = geocodePrecision;
         }
       }
-      const result = await mutate({
-        kind: "master",
-        type,
-        id,
-        data,
-        reason: nullable("reason"),
-      });
+      const iconUrl =
+        text("brewery_icon_source") === "url" ? text("brewery_icon_url") : null;
+      const savedIconUrl = breweryIcon?.use_image_url
+        ? breweryIcon.image_url
+        : null;
+      const hasInstagram = socialUrls(data.social_urls).some(instagramUsername);
+      const result = await mutate(
+        {
+          kind: "master",
+          type,
+          id,
+          data,
+          reason: nullable("reason"),
+          ...(showBreweryIcon && iconUrl !== savedIconUrl
+            ? { breweryIconUrl: iconUrl }
+            : {}),
+        },
+        hasInstagram ? "instagram-profile" : undefined,
+      );
       showToast(
         id
           ? `${entityLabels[type]}の変更を保存しました`
@@ -552,6 +570,7 @@ export function MasterForm({
             </label>
           )}
           <SocialLinkFields initial={initial.social_urls} />
+          {showBreweryIcon && <BreweryIconFields icon={breweryIcon} />}
         </>
       )}
       {type === "shop" && admin && (

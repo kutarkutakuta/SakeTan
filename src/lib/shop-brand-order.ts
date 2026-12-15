@@ -50,7 +50,18 @@ function reading(brand: Brand) {
     );
 }
 
-export function compareShopBrands(a: Brand, b: Brand) {
+export function shopBrandRankKey(brand: Brand) {
+  if (brand.sakenowa_rank != null) return `national:${brand.sakenowa_rank}`;
+  if (brand.sakenowa_area_rank != null && brand.sakenowa_area_rank <= 5)
+    return `regional:${brand.sakenowa_area_rank}`;
+  return null;
+}
+
+export function compareShopBrands(
+  a: Brand,
+  b: Brand,
+  shopCounts?: Readonly<Record<string, number>>,
+) {
   const group = (brand: Brand) =>
     brand.sakenowa_rank != null
       ? 0
@@ -63,6 +74,11 @@ export function compareShopBrands(a: Brand, b: Brand) {
     const national = a.sakenowa_rank! - b.sakenowa_rank!;
     if (national) return national;
   }
+  const rank = shopBrandRankKey(a);
+  if (rank === shopBrandRankKey(b) && shopCounts) {
+    const difference = (shopCounts[b.id] ?? 0) - (shopCounts[a.id] ?? 0);
+    if (difference) return difference;
+  }
   if (group(a) < 2) {
     const regional =
       (a.sakenowa_area_rank ?? Number.MAX_SAFE_INTEGER) -
@@ -74,9 +90,12 @@ export function compareShopBrands(a: Brand, b: Brand) {
   return left < right ? -1 : left > right ? 1 : a.id.localeCompare(b.id);
 }
 
-export function orderedShopBrands(rows: ShopBrandSummary[]) {
+export function orderedShopBrands(
+  rows: ShopBrandSummary[],
+  shopCounts?: Readonly<Record<string, number>>,
+) {
   return [...rows]
-    .sort((a, b) => compareShopBrands(a.brands, b.brands))
+    .sort((a, b) => compareShopBrands(a.brands, b.brands, shopCounts))
     .map((row) => row.brands);
 }
 

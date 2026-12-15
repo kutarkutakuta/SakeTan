@@ -8,11 +8,16 @@ import {
 import { z } from "zod";
 import { setMapRegionParams, type MapRegion } from "./map-view";
 import { normalizeKanaSearchText } from "./search-text";
+import { compareShopBrands } from "./shop-brand-order";
 import type { Brand, Brewery, EntityType, Shop } from "./types";
+
+type DirectoryBrewery = Brewery & {
+  ranked_brands?: Brand[];
+};
 
 export type DirectoryItemByType = {
   brand: Brand;
-  brewery: Brewery;
+  brewery: DirectoryBrewery;
   shop: Shop;
 };
 export type DirectoryItem = DirectoryItemByType[EntityType];
@@ -20,7 +25,7 @@ export type DirectorySort = BrandCatalogSort | "brand-count";
 
 export const directoryDefaultSort = {
   brand: "ranking",
-  brewery: "brand",
+  brewery: "ranking",
   shop: "brand-count",
 } as const;
 
@@ -63,9 +68,10 @@ export function directoryFilters(
       : undefined;
   return {
     ...(brandId && { brandId }),
-    ...(type === "shop" && params.get("seeking_brand_info") === "1" && {
-      seekingBrandInfo: true,
-    }),
+    ...(type === "shop" &&
+      params.get("seeking_brand_info") === "1" && {
+        seekingBrandInfo: true,
+      }),
     ...(type === "shop" &&
       regionPrefecture && {
         region: {
@@ -86,7 +92,7 @@ export function directoryFilters(
       sort === "region" ||
       sort === "recent" ||
       (sort === "brand-count" && type === "shop") ||
-      (sort === "ranking" && type === "brand")
+      (sort === "ranking" && type !== "shop")
         ? sort
         : directoryDefaultSort[type],
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
@@ -192,6 +198,16 @@ export function directoryPage(
     return matchesDirectoryName(item, query);
   });
   const sort = filters.sort;
+  const bestBrands = new Map<string, Brand>();
+  if (type === "brewery" && sort === "ranking") {
+    for (const brewery of matching as DirectoryBrewery[]) {
+      for (const brand of brewery.ranked_brands ?? []) {
+        const best = bestBrands.get(brewery.id);
+        if (!best || compareShopBrands(brand, best, shopBrandCounts) < 0)
+          bestBrands.set(brewery.id, brand);
+      }
+    }
+  }
   const sorted =
     sort === "recent"
       ? [...matching].sort(
@@ -203,45 +219,57 @@ export function directoryPage(
             ) ||
             a.id.localeCompare(b.id),
         )
-      : type === "brand" && sort !== "brand-count"
-        ? sortBrands(matching as Brand[], sort, filters.query)
-        : [...matching].sort((a, b) => {
-            if (sort === "brand-count") {
-              const count =
-                (shopBrandCounts?.[b.id] ?? 0) - (shopBrandCounts?.[a.id] ?? 0);
-              if (count) return count;
-              const aDate = registrationTime(type, a);
-              const bDate = registrationTime(type, b);
-              const registration =
-                Number(!aDate) - Number(!bDate) || aDate - bDate;
-              if (registration) return registration;
-            }
-            if (sort === "region") {
-              const aPrefecture = directoryPrefecture(type, a) ?? "";
-              const bPrefecture = directoryPrefecture(type, b) ?? "";
-              if (type === "shop") {
-                const prefecture =
-                  (prefectureOrder.get(aPrefecture) ?? prefectures.length) -
-                  (prefectureOrder.get(bPrefecture) ?? prefectures.length);
-                if (prefecture) return prefecture;
-                const aCity = (a as Shop).city?.trim() ?? "";
-                const bCity = (b as Shop).city?.trim() ?? "";
-                const city =
-                  Number(!aCity) - Number(!bCity) ||
-                  collator.compare(aCity, bCity);
-                if (city) return city;
-              } else {
-                const region = collator.compare(aPrefecture, bPrefecture);
-                if (region) return region;
+      : type === "brand" && sort === "ranking"
+        ? (matching as Brand[]).sort((a, b) =>
+            compareShopBrands(a, b, shopBrandCounts),
+          )
+        : type === "brand" && sort !== "brand-count"
+          ? sortBrands(matching as Brand[], sort, filters.query)
+          : [...matching].sort((a, b) => {
+              if (type === "brewery" && sort === "ranking") {
+                const aBrand = bestBrands.get(a.id);
+                const bBrand = bestBrands.get(b.id);
+                if (aBrand && bBrand)
+                  return compareShopBrands(aBrand, bBrand, shopBrandCounts);
+                if (aBrand || bBrand) return aBrand ? -1 : 1;
               }
-            }
-            return (
-              collator.compare(
-                a.name_kana?.trim() || a.name,
-                b.name_kana?.trim() || b.name,
-              ) || a.id.localeCompare(b.id)
-            );
-          });
+              if (sort === "brand-count") {
+                const count =
+                  (shopBrandCounts?.[b.id] ?? 0) -
+                  (shopBrandCounts?.[a.id] ?? 0);
+                if (count) return count;
+                const aDate = registrationTime(type, a);
+                const bDate = registrationTime(type, b);
+                const registration =
+                  Number(!aDate) - Number(!bDate) || aDate - bDate;
+                if (registration) return registration;
+              }
+              if (sort === "region") {
+                const aPrefecture = directoryPrefecture(type, a) ?? "";
+                const bPrefecture = directoryPrefecture(type, b) ?? "";
+                if (type === "shop") {
+                  const prefecture =
+                    (prefectureOrder.get(aPrefecture) ?? prefectures.length) -
+                    (prefectureOrder.get(bPrefecture) ?? prefectures.length);
+                  if (prefecture) return prefecture;
+                  const aCity = (a as Shop).city?.trim() ?? "";
+                  const bCity = (b as Shop).city?.trim() ?? "";
+                  const city =
+                    Number(!aCity) - Number(!bCity) ||
+                    collator.compare(aCity, bCity);
+                  if (city) return city;
+                } else {
+                  const region = collator.compare(aPrefecture, bPrefecture);
+                  if (region) return region;
+                }
+              }
+              return (
+                collator.compare(
+                  a.name_kana?.trim() || a.name,
+                  b.name_kana?.trim() || b.name,
+                ) || a.id.localeCompare(b.id)
+              );
+            });
   const pageSize = type === "brand" ? 60 : 30;
   const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
   const page = Math.min(filters.page, pageCount);

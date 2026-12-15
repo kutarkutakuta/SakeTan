@@ -93,7 +93,10 @@ test("only admins can change Instagram profile visibility and can always preview
       [shop, image],
     );
     const searchResult = () =>
-      db.query<{ id: string; breweries: { instagram_profile: unknown } | null }>(
+      db.query<{
+        id: string;
+        breweries: { instagram_profile: unknown } | null;
+      }>(
         "select id,breweries from public.search_brands_with_brewery_profiles('試験の酒')",
       );
     const breweryProfile = async () =>
@@ -104,7 +107,9 @@ test("only admins can change Instagram profile visibility and can always preview
         [shop],
       );
     const shown = () =>
-      scalar<boolean>("select show_publicly from public.instagram_profile_settings");
+      scalar<boolean>(
+        "select show_publicly from public.instagram_profile_settings",
+      );
     const setVisibility = (value: boolean) =>
       db.query(
         "update public.instagram_profile_settings set show_publicly=$1 returning show_publicly",
@@ -130,7 +135,10 @@ test("only admins can change Instagram profile visibility and can always preview
       username: "test_brewery",
       image_url: image,
     });
-    assert.deepEqual(await shopProfile(), { username: "test_shop", image_url: image });
+    assert.deepEqual(await shopProfile(), {
+      username: "test_shop",
+      image_url: image,
+    });
     assert.equal((await setVisibility(true)).rows.length, 1);
 
     await asUser(null);
@@ -146,7 +154,10 @@ test("only admins can change Instagram profile visibility and can always preview
       rows.find(({ id }) => id === brand)?.breweries?.instagram_profile,
       { username: "test_brewery", image_url: image },
     );
-    assert.deepEqual(await shopProfile(), { username: "test_shop", image_url: image });
+    assert.deepEqual(await shopProfile(), {
+      username: "test_shop",
+      image_url: image,
+    });
     await db.exec("reset role");
     await db.query("update public.breweries set is_active=false where id=$1", [
       brewery,
@@ -166,24 +177,31 @@ test("deleting an auth account clears personal data and keeps shared registratio
   await db.exec("reset role; begin");
   try {
     const deletedUser = "10000000-0000-4000-8000-000000000014";
-    await db.query("insert into auth.users(id,email) values($1,'remove@example.invalid')", [deletedUser]);
+    await db.query(
+      "insert into auth.users(id,email) values($1,'remove@example.invalid')",
+      [deletedUser],
+    );
     await asUser(deletedUser);
     const shopId = await scalar(
       "select public.save_master('shop',null,$1,'個人メモ')",
-      [JSON.stringify({
-        name: "削除検証酒屋",
-        name_kana: "さくじょけんしょうさかや",
-        prefecture: "東京都",
-        city: "千代田区",
-        latitude: 35.68,
-        longitude: 139.76,
-      })],
+      [
+        JSON.stringify({
+          name: "削除検証酒屋",
+          name_kana: "さくじょけんしょうさかや",
+          prefecture: "東京都",
+          city: "千代田区",
+          latitude: 35.68,
+          longitude: 139.76,
+        }),
+      ],
     );
     const sightingId = await scalar(
       "select public.post_sighting($1,$2,current_date,'本人のメモ')",
       [shopId, brand],
     );
-    await scalar("select public.post_shop_comment($1,'本人のコメント')", [shopId]);
+    await scalar("select public.post_shop_comment($1,'本人のコメント')", [
+      shopId,
+    ]);
     await asUser(bob);
     const keptComment = await scalar(
       "select public.post_shop_comment($1,'ほかの人のコメント')",
@@ -201,28 +219,73 @@ test("deleting an auth account clears personal data and keeps shared registratio
     ]);
     await db.query("select public.delete_own_account(false)");
     await db.exec("reset role");
-    assert.equal(await scalar("select exists(select 1 from auth.users where id=$1)", [deletedUser]), false);
-    assert.equal(await scalar("select exists(select 1 from auth.sessions where id=$1)", [sessionId]), false);
-    assert.equal(await scalar("select exists(select 1 from public.users where id=$1)", [deletedUser]), false);
-    assert.equal(await scalar("select created_by is null and is_active from public.shops where id=$1", [shopId]), true);
-    assert.equal(await scalar("select is_active from public.shop_brands where shop_id=$1 and brand_id=$2", [shopId, brand]), true);
-    assert.equal(await scalar("select user_id is null and comment is null from public.sightings where id=$1", [sightingId]), true);
+    assert.equal(
+      await scalar("select exists(select 1 from auth.users where id=$1)", [
+        deletedUser,
+      ]),
+      false,
+    );
+    assert.equal(
+      await scalar("select exists(select 1 from auth.sessions where id=$1)", [
+        sessionId,
+      ]),
+      false,
+    );
+    assert.equal(
+      await scalar("select exists(select 1 from public.users where id=$1)", [
+        deletedUser,
+      ]),
+      false,
+    );
+    assert.equal(
+      await scalar(
+        "select created_by is null and is_active from public.shops where id=$1",
+        [shopId],
+      ),
+      true,
+    );
+    assert.equal(
+      await scalar(
+        "select is_active from public.shop_brands where shop_id=$1 and brand_id=$2",
+        [shopId, brand],
+      ),
+      true,
+    );
+    assert.equal(
+      await scalar(
+        "select user_id is null and comment is null from public.sightings where id=$1",
+        [sightingId],
+      ),
+      true,
+    );
     assert.deepEqual(
-      (await db.query("select id from public.shop_comments where shop_id=$1", [shopId])).rows,
+      (
+        await db.query("select id from public.shop_comments where shop_id=$1", [
+          shopId,
+        ])
+      ).rows,
       [{ id: keptComment }],
     );
 
     await asUser(bob);
     assert.equal(
-      await scalar("select user_name from public.history_page('shop',$1) where action='create'", [shopId]),
+      await scalar(
+        "select user_name from public.history_page('shop',$1) where action='create'",
+        [shopId],
+      ),
       "削除済みユーザー",
     );
     assert.equal(
-      await scalar("select reason is null and not (after_data ? 'created_by') from public.history_page('shop',$1) where action='create'", [shopId]),
+      await scalar(
+        "select reason is null and not (after_data ? 'created_by') from public.history_page('shop',$1) where action='create'",
+        [shopId],
+      ),
       true,
     );
     await assert.rejects(
-      db.query("select public.edit_sighting($1,current_date,'変更',false)", [sightingId]),
+      db.query("select public.edit_sighting($1,current_date,'変更',false)", [
+        sightingId,
+      ]),
       /この投稿を変更できません/,
     );
   } finally {
@@ -234,8 +297,13 @@ test("account deletion can keep only published comments anonymously", async () =
   await db.exec("reset role; begin");
   try {
     const deletedUser = "10000000-0000-4000-8000-000000000015";
-    await db.query("insert into auth.users(id,email) values($1,'keep@example.invalid')", [deletedUser]);
-    const { rows: [published, removed] } = await db.query<{ id: string }>(
+    await db.query(
+      "insert into auth.users(id,email) values($1,'keep@example.invalid')",
+      [deletedUser],
+    );
+    const {
+      rows: [published, removed],
+    } = await db.query<{ id: string }>(
       `insert into public.shop_comments(shop_id,user_id,comment,is_deleted,created_at)
        values($1,$2,'残すコメント',false,now()+interval '1 second'),
              ($1,$2,'削除済みコメント',true,now())
@@ -244,9 +312,15 @@ test("account deletion can keep only published comments anonymously", async () =
     );
     await asUser(deletedUser);
     await db.exec("savepoint missing_session");
-    await assert.rejects(db.query("select public.delete_own_account(true)"), /insufficient_privilege/);
+    await assert.rejects(
+      db.query("select public.delete_own_account(true)"),
+      /insufficient_privilege/,
+    );
     await db.exec("rollback to savepoint missing_session; reset role");
-    const sessionId = await scalar("insert into auth.sessions(user_id) values($1) returning id", [deletedUser]);
+    const sessionId = await scalar(
+      "insert into auth.sessions(user_id) values($1) returning id",
+      [deletedUser],
+    );
     await asUser(deletedUser);
     await db.query("select set_config('request.jwt.claims',$1,true)", [
       JSON.stringify({ session_id: sessionId }),
@@ -254,17 +328,88 @@ test("account deletion can keep only published comments anonymously", async () =
     await db.query("select public.delete_own_account(true)");
     await asUser(null);
     assert.deepEqual(
-      (await db.query("select id,user_id,posted_anonymously from public.shop_comments where id in ($1,$2)", [published.id, removed.id])).rows,
+      (
+        await db.query(
+          "select id,user_id,posted_anonymously from public.shop_comments where id in ($1,$2)",
+          [published.id, removed.id],
+        )
+      ).rows,
       [{ id: published.id, user_id: null, posted_anonymously: true }],
     );
     assert.equal(
-      await scalar("select user_name from public.latest_shop_comments(array[$1::uuid]) where id=$2", [shop, published.id]),
+      await scalar(
+        "select user_name from public.latest_shop_comments(array[$1::uuid]) where id=$2",
+        [shop, published.id],
+      ),
       "匿名",
     );
     await asUser(bob);
     await assert.rejects(
-      db.query("select public.edit_shop_comment($1,'他人による編集',false)", [published.id]),
+      db.query("select public.edit_shop_comment($1,'他人による編集',false)", [
+        published.id,
+      ]),
       /insufficient_privilege/,
+    );
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
+test("Instagram edits cache eligible profiles without overwriting newer or changed links", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const first = ["https://www.instagram.com/first_account/"];
+    const second = ["https://www.instagram.com/second_account/"];
+    const image = "https://scontent.cdninstagram.com/avatar.jpg";
+    const save = (
+      type: "shop" | "brewery",
+      id: string,
+      links: string[],
+      username: string,
+      startedAt: string,
+    ) =>
+      scalar<boolean>(
+        "select public.save_instagram_profile_on_edit($1,$2,$3,$4,$5,$6)",
+        [type, id, links, username, image, startedAt],
+      );
+    await db.query("update public.shops set social_urls=$2 where id=$1", [
+      shop,
+      first,
+    ]);
+    await db.query("update public.breweries set social_urls=$2 where id=$1", [
+      brewery,
+      second,
+    ]);
+
+    assert.equal(
+      await save("shop", shop, first, "first_account", "2026-01-01"),
+      true,
+    );
+    assert.equal(
+      await save("brewery", brewery, second, "second_account", "2026-01-01"),
+      true,
+    );
+    assert.equal(
+      await save("shop", shop, first, "first_account", "2026-01-01"),
+      false,
+    );
+    await db.query("update public.shops set social_urls=$2 where id=$1", [
+      shop,
+      second,
+    ]);
+    assert.equal(
+      await save("shop", shop, first, "first_account", "2026-01-01"),
+      false,
+    );
+    assert.equal(
+      await save("shop", shop, second, "second_account", "2026-01-01"),
+      true,
+    );
+
+    await asUser(alice);
+    await assert.rejects(
+      save("shop", shop, second, "second_account", "2026-01-01"),
+      /permission denied/,
     );
   } finally {
     await db.exec("rollback");
@@ -1355,6 +1500,73 @@ test("shop brand previews return the total with only the requested top rows", as
     [shop, otherBrand],
   );
 });
+test("only admins choose a brewery icon and the stored URL is visible only in URL mode", async () => {
+  await db.exec("reset role");
+  await db.exec("begin");
+  try {
+    const image = "https://example.com/logo.png";
+    await db.exec("savepoint icon_permission");
+    await asUser(alice);
+    await assert.rejects(
+      db.query("select public.save_brewery_icon($1,$2)", [brewery, image]),
+      /admin required/,
+    );
+    await db.exec("rollback to savepoint icon_permission");
+    await asUser(admin);
+    assert.equal(
+      await scalar<boolean>("select public.save_brewery_icon($1,$2)", [
+        brewery,
+        image,
+      ]),
+      true,
+    );
+    await asUser(null);
+    assert.equal(
+      await scalar("select image_url from public.brewery_icons"),
+      image,
+    );
+    await asUser(admin);
+    await db.exec("savepoint invalid_brewery_save");
+    await assert.rejects(
+      db.query("select public.save_brewery_with_icon($1,$2,null,$3)", [
+        brewery,
+        { unsupported: true },
+        "https://example.com/changed.png",
+      ]),
+      /変更できない項目/,
+    );
+    await db.exec("rollback to savepoint invalid_brewery_save");
+    assert.equal(
+      await scalar("select image_url from public.brewery_icons"),
+      image,
+    );
+    const updatedName = "アイコン変更テスト酒造";
+    assert.equal(
+      await scalar("select public.save_brewery_with_icon($1,$2,null,null)", [
+        brewery,
+        { name: updatedName },
+      ]),
+      brewery,
+    );
+    assert.equal(
+      await scalar("select name from public.breweries where id=$1", [brewery]),
+      updatedName,
+    );
+    assert.equal(
+      await scalar("select image_url from public.brewery_icons"),
+      image,
+    );
+    await asUser(null);
+    assert.equal(
+      await scalar<number>("select count(*)::int from public.brewery_icons"),
+      0,
+    );
+  } finally {
+    await db.exec("rollback");
+    await db.exec("reset role");
+  }
+});
+
 test("regional preview selection and expanded ordering use the same priorities", async () => {
   await db.exec("reset role");
   await db.exec("begin");
@@ -1365,6 +1577,7 @@ test("regional preview selection and expanded ordering use the same priorities",
     const fixtures: Brand[] = [];
     for (const [name, kana, rank, areaRank] of [
       ["地域の酒", "な", null, 1],
+      ["取扱店の多い地域の酒", "ら", null, 1],
       ["未ランクの酒", "ハ", null, null],
       ["全国二十位", "あ", 20, 2],
       ["全国三位", "わ", 3, null],
@@ -1387,6 +1600,13 @@ test("regional preview selection and expanded ordering use the same priorities",
         [rankingShop, id],
       );
     }
+    const moreCarriedUnranked = fixtures[2].id;
+    const lessCarried = fixtures[0].id;
+    const moreCarried = fixtures[1].id;
+    await db.query(
+      "insert into public.shop_brands(shop_id,brand_id,status) values($1,$2,'available'),($1,$3,'unavailable'),($1,$4,'available')",
+      [shop, moreCarried, lessCarried, moreCarriedUnranked],
+    );
     await asUser(null);
     const { rows } = await db.query<{
       brand_id: string;
@@ -1397,13 +1617,30 @@ test("regional preview selection and expanded ordering use the same priorities",
     ]);
     assert.deepEqual(
       rows.map((r) => r.brand_id),
-      fixtures.sort(compareShopBrands).map((b) => b.id),
+      fixtures
+        .sort((a, b) =>
+          compareShopBrands(a, b, {
+            [moreCarried]: 2,
+            [lessCarried]: 1,
+            [moreCarriedUnranked]: 2,
+          }),
+        )
+        .map((b) => b.id),
     );
     assert.deepEqual(
       rows.map((r) => r.registration_status),
-      Array(5).fill("approved"),
+      Array(6).fill("approved"),
     );
     assert.equal(rows[2].sakenowa_area_rank, 1);
+    assert.equal(rows[2].brand_id, moreCarried);
+    assert.equal(rows[4].brand_id, moreCarriedUnranked);
+    assert.deepEqual(
+      await scalar(
+        "select public.brand_carrying_shop_counts(array[$1,$2,$3]::uuid[])",
+        [moreCarried, lessCarried, moreCarriedUnranked],
+      ),
+      { [moreCarried]: 2, [lessCarried]: 1, [moreCarriedUnranked]: 2 },
+    );
     const top = await db.query<{ brand_id: string }>(
       "select * from public.shop_brand_previews(array[$1]::uuid[],3)",
       [rankingShop],

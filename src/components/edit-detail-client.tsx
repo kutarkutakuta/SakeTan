@@ -25,7 +25,7 @@ import { BrandShopList } from "@/components/brand-shop-list";
 import { BrandReviewPanel } from "@/components/brand-review-panel";
 import { LoginRequired } from "@/components/login-required";
 import { MasterForm } from "@/components/master-form";
-import { sortBrands } from "@/lib/brand-index";
+import { loadBreweryBrands } from "@/lib/brewery-brands";
 import { withBreweryProfile } from "@/lib/shop-instagram-profile";
 import { directoryPaths } from "@/lib/directory-index";
 import {
@@ -124,6 +124,7 @@ export function EditDetailClient({
   useEffect(() => {
     if (id && !z.uuid().safeParse(id).success) return;
     let active = true;
+    const controller = new AbortController();
     void (async () => {
       const [db, access] = await Promise.all([supabase(), authorization()]);
       let initial: Record<string, unknown> =
@@ -132,31 +133,23 @@ export function EditDetailClient({
       let brands: Brand[] = [];
       let found = true;
       if (id && db && type !== "shop") {
-        const breweryFields =
-          "id,name,name_kana,prefecture,website_url,social_urls,is_active";
-        const fields = {
-          brand:
-            "id,name,name_kana,brewery_id,is_active,registration_status,requested_brewery_name",
-          brewery: breweryFields,
-        }[type];
-        const { data: rawData, error: queryError } = await (type === "brewery" && !inPlace
+        const brandFields =
+          "id,name,name_kana,brewery_id,is_active,registration_status,requested_brewery_name";
+        const { data: rawData, error: queryError } = await (type === "brewery"
           ? withBreweryProfile((fields) =>
               db.from("breweries")
-                .select(`${fields},website_url,brands(id,name,name_kana,brewery_id,registration_status)`)
+                .select(`${fields},website_url`)
                 .eq("id", id)
-                .eq("brands.is_active", true)
-                .in("brands.registration_status", ["pending", "approved"])
                 .maybeSingle(),
             )
-          : db.from(entity.table).select(fields).eq("id", id).maybeSingle());
+          : db.from(entity.table).select(brandFields).eq("id", id).maybeSingle());
         if (queryError) throw new Error("登録情報を取得できませんでした");
         if (!rawData) found = false;
         else {
           initial = rawData as unknown as Record<string, unknown>;
           if (type === "brewery" && !inPlace) {
-            const { brands: relatedBrands, ...record } = initial;
-            initial = record;
-            brands = sortBrands((relatedBrands ?? []) as Brand[], "brand");
+            const relatedBrands = await loadBreweryBrands(db, [id], controller.signal);
+            brands = relatedBrands[id];
           }
           if (type === "brand" && typeof initial.brewery_id === "string") {
             const breweryId = initial.brewery_id;
@@ -189,6 +182,7 @@ export function EditDetailClient({
     });
     return () => {
       active = false;
+      controller.abort();
     };
   }, [entity.table, id, inPlace, requestedName, type, revision]);
 

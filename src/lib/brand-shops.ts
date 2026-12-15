@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Shop } from "./types";
+import { shopBrandRankKey } from "./shop-brand-order";
+import type { Brand, Shop } from "./types";
 import { collectPaged } from "./paged-query";
 
 export type BrandShop = Pick<Shop, "id" | "name" | "prefecture" | "city">;
@@ -98,6 +99,47 @@ export async function loadBrandShopCounts(
     [...shopsByBrand].map(([id, shops]) => [id, shops.size]),
   );
 }
+export async function loadRankingTieCounts(
+  db: SupabaseClient,
+  brandLists: Brand[][],
+  signal: AbortSignal,
+  { includeUnranked = false } = {},
+): Promise<Record<string, number>> {
+  const tiedIds = new Set<string>();
+  for (const brands of brandLists) {
+    const firstIdByRank = new Map<string | null, string>();
+    for (const brand of brands) {
+      const rank = shopBrandRankKey(brand);
+      if (rank === null && !includeUnranked) continue;
+      const firstId = firstIdByRank.get(rank);
+      if (firstId === undefined) {
+        firstIdByRank.set(rank, brand.id);
+      } else {
+        tiedIds.add(firstId);
+        tiedIds.add(brand.id);
+      }
+    }
+  }
+  const ids = [...tiedIds];
+  if (!ids.length) return {};
+  const { data, error } = await db
+    .rpc("brand_carrying_shop_counts", { p_brand_ids: ids })
+    .abortSignal(signal);
+  signal.throwIfAborted();
+  if (!error) return data as Record<string, number>;
+  if (error.code !== "PGRST202")
+    throw new Error("取扱店舗数を取得できませんでした", { cause: error });
+
+  const counts: Record<string, number> = {};
+  for (let offset = 0; offset < ids.length; offset += 80) {
+    Object.assign(
+      counts,
+      await loadBrandShopCounts(db, ids.slice(offset, offset + 80), signal),
+    );
+  }
+  return counts;
+}
+
 export function loadBrandShops(
   db: SupabaseClient,
   brandId: string,

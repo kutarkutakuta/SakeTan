@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { loadRankingTieCounts } from "@/lib/brand-shops";
 import { supabase } from "@/lib/supabase/browser";
 import {
   orderedShopBrands,
@@ -7,7 +8,7 @@ import {
 import type { Brand } from "@/lib/types";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const id = z.uuid().safeParse((await params).id);
@@ -30,17 +31,23 @@ export async function GET(
       { status: 500 },
     );
 
-  const visibleRows = (data ?? []).filter((row: unknown) => {
-    const brand = (row as unknown as ShopBrandSummary).brands as Brand & {
-      breweries?: { id: string; is_active: boolean } | null;
-    };
-    return (
-      brand.registration_status === "pending" ||
-      Boolean(brand.breweries?.is_active)
-    );
-  });
-
-  return Response.json(
-    orderedShopBrands(visibleRows as unknown as ShopBrandSummary[]),
+  const visibleRows = ((data ?? []) as unknown as ShopBrandSummary[]).filter(
+    (row) => {
+      const brand = row.brands as Brand & {
+        breweries?: { id: string; is_active: boolean } | null;
+      };
+      return (
+        brand.registration_status === "pending" ||
+        Boolean(brand.breweries?.is_active)
+      );
+    },
   );
+
+  const shopCounts = await loadRankingTieCounts(
+    db,
+    [visibleRows.map((row) => row.brands)],
+    request.signal,
+    { includeUnranked: true },
+  );
+  return Response.json(orderedShopBrands(visibleRows, shopCounts));
 }

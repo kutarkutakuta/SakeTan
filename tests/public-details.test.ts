@@ -40,7 +40,7 @@ test("public snapshot links only listed records and distinguishes available rela
   for (const status of ["available", "unavailable"] as const) {
     const snapshot = buildPublicDetails(
       [shop],
-      [brand],
+      [{ ...brand, id: "less-carried", name: "あ" }, brand],
       [brewery],
       [
         { ...relation, status },
@@ -65,7 +65,12 @@ test("public snapshot links only listed records and distinguishes available rela
       snapshot.brands.brand.shops.length,
       status === "available" ? 1 : 0,
     );
-    assert.equal(snapshot.breweries.brewery.brands[0].name, "試験酒");
+    assert.deepEqual(
+      snapshot.breweries.brewery.brands.map(({ id }) => id),
+      status === "available"
+        ? ["brand", "less-carried"]
+        : ["less-carried", "brand"],
+    );
   }
 });
 

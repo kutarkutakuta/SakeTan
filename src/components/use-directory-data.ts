@@ -11,12 +11,15 @@ import {
   directoryMatchingBrands,
   type DirectoryItem,
 } from "@/lib/directory-index";
-import { loadBrandShopCounts, loadBrandShops } from "@/lib/brand-shops";
+import {
+  loadBrandShopCounts,
+  loadBrandShops,
+  loadRankingTieCounts,
+} from "@/lib/brand-shops";
 import { loadBreweryBrands, type BreweryBrand } from "@/lib/brewery-brands";
 import { errorMessage } from "@/lib/client";
 import { supabase } from "@/lib/supabase/browser";
 import type { Brand, EntityType } from "@/lib/types";
-
 export function useDirectoryCatalog(type: EntityType) {
   const [catalog, setCatalog] = useState<{
     items: DirectoryItem[];
@@ -32,10 +35,21 @@ export function useDirectoryCatalog(type: EntityType) {
     const request =
       type === "shop"
         ? loadShopDirectory(controller.signal, revision > 0)
-        : loadDirectoryCatalog(type, controller.signal).then((items) => ({
-            items,
-            counts: {},
-          }));
+        : loadDirectoryCatalog(type, controller.signal).then(async (items) => {
+            const db = await supabase();
+            if (!db) throw new Error("取扱店舗数の接続先が設定されていません");
+            const rankedBrands = items.flatMap((item) =>
+              "brewery_id" in item ? [item] : (item.ranked_brands ?? []),
+            );
+            return {
+              items,
+              counts: await loadRankingTieCounts(
+                db,
+                [rankedBrands],
+                controller.signal,
+              ),
+            };
+          });
     void request
       .then((result) => {
         if (!controller.signal.aborted) setCatalog(result);

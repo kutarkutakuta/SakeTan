@@ -1,7 +1,19 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { loadRankingTieCounts } from "./brand-shops";
 import { collectPaged } from "./paged-query";
+import { compareShopBrands } from "./shop-brand-order";
+import type { Brand } from "./types";
 
-export type BreweryBrand = { id: string; name: string; brewery_id: string };
+export type BreweryBrand = Pick<
+  Brand,
+  | "id"
+  | "name"
+  | "name_kana"
+  | "registration_status"
+  | "sakenowa_rank"
+  | "sakenowa_area_rank"
+  | "sakenowa_area_name"
+> & { brewery_id: string };
 
 export async function loadBreweryBrands(
   db: SupabaseClient,
@@ -18,7 +30,9 @@ export async function loadBreweryBrands(
       throw new DOMException("酒蔵の銘柄の取得を中止しました", "AbortError");
     const { data, error } = await db
       .from("brands")
-      .select("id,name,brewery_id")
+      .select(
+        "id,name,name_kana,brewery_id,registration_status,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name",
+      )
       .in("brewery_id", ids)
       .eq("is_active", true)
       .in("registration_status", ["pending", "approved"])
@@ -33,5 +47,11 @@ export async function loadBreweryBrands(
     return (data ?? []) as BreweryBrand[];
   });
   for (const brand of rows) brandsByBrewery[brand.brewery_id]?.push(brand);
+  const brandLists = Object.values(brandsByBrewery);
+  const shopCounts = await loadRankingTieCounts(db, brandLists, signal, {
+    includeUnranked: true,
+  });
+  for (const brands of brandLists)
+    brands.sort((a, b) => compareShopBrands(a, b, shopCounts));
   return brandsByBrewery;
 }

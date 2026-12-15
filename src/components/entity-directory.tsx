@@ -91,12 +91,9 @@ export function EntityDirectory({ type }: { type: EntityType }) {
 
   const returnTo = pageHref(result.page);
   const sortOptions: Array<[DirectorySort, string]> = [
-    ...(type === "brand"
-      ? [["ranking", "ランキング順"] as [DirectorySort, string]]
-      : []),
-    ...(type === "shop"
-      ? [["brand-count", "取扱銘柄数順"] as [DirectorySort, string]]
-      : []),
+    type === "shop"
+      ? ["brand-count", "取扱銘柄数順"]
+      : ["ranking", type === "brand" ? "人気順" : "人気銘柄順"],
     ["brand", `${label}順`],
     ...(type === "brand"
       ? [["brewery", "蔵元順"] as [DirectorySort, string]]

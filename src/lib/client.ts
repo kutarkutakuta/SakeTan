@@ -72,9 +72,16 @@ export function getMutationRevision() {
   return mutationRevision;
 }
 
-export async function mutate<T = string>(body: unknown, source?: "instagram") {
+export async function mutate<T = string>(
+  body: unknown,
+  source?: "instagram" | "instagram-profile",
+) {
   const result = await fetchJson<{ id: T }>(
-    source === "instagram" ? "/api/instagram/recent-posts" : "/api/action",
+    source === "instagram"
+      ? "/api/instagram/recent-posts"
+      : source === "instagram-profile"
+        ? "/api/instagram/save-master"
+        : "/api/action",
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -51,13 +51,13 @@ NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID=
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `NEXT_PUBLIC_SUPABASE_URL`             | Supabase Project URL                                                                                                            |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key。旧 `anon` keyも同じ変数名で利用可能                                                                            |
-| `SUPABASE_SECRET_KEY`                  | import専用。旧 `service_role` keyも利用可能。ブラウザには公開しない                                                             |
+| `SUPABASE_SECRET_KEY`                  | 取込・更新スクリプトと保存直後のInstagram画像取得用。旧 `service_role` keyも利用可能。サーバー専用                             |
 | `DATABASE_URL`                         | 自動migration用。Supabase Connectの **Session pooler** 接続文字列。DBパスワードを含むため非公開。SQL Editorで適用する場合は不要 |
 | `NEXT_PUBLIC_SITE_URL`                 | アプリの正規origin。末尾スラッシュなし                                                                                          |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`      | Maps JavaScript API・Places API (New)用の公開キー。Webサイト制限とAPI制限を設定                                                 |
 | `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID`       | Advanced Markerを使うGoogle Map ID                                                                                              |
 
-通常のアプリ実行にはサーバー用Secret keyやDBパスワードを使いません。認証とDB権限・RLSで書き込みを保護します。
+酒屋・酒蔵のInstagramリンク保存直後にプロフィール画像を取得するには、本番のCloudflare Workerに `SUPABASE_SECRET_KEY` をシークレットとして設定します。通常の登録・編集は利用者の認証とDB権限で処理します。画像取得が失敗した場合は既存の定期同期が再試行します。
 
 ### 3. DB migration
 

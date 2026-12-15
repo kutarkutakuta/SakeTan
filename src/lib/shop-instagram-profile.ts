@@ -6,9 +6,11 @@ const breweryCardFields = "id,name,name_kana,prefecture,social_urls,is_active";
 export async function withBreweryProfile<
   T extends PromiseLike<{ error: { code: string } | null }>,
 >(query: (fields: string) => T): Promise<Awaited<T>> {
-  const result = await query(
-    `${breweryCardFields},instagram_profile:brewery_instagram_profiles(username,image_url)`,
+  const instagramFields = `${breweryCardFields},instagram_profile:brewery_instagram_profiles(username,image_url)`;
+  let result = await query(
+    `${instagramFields},icon:brewery_icons(image_url,use_image_url)`,
   );
+  if (result.error?.code === "PGRST200") result = await query(instagramFields);
   // The application can serve the existing cards while PostgREST reloads the new relationship.
   return result.error?.code === "PGRST200"
     ? await query(breweryCardFields)

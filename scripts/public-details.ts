@@ -1,3 +1,4 @@
+import { compareShopBrands } from "../src/lib/shop-brand-order";
 import type { Brand, Brewery, ShopBrand } from "../src/lib/types";
 import type {
   PublicDetailSnapshot,
@@ -58,6 +59,15 @@ export function buildPublicDetails(
       const { id, name, prefecture, city } = shopData.shop;
       brandData.shops.push({ id, name, prefecture, city });
     }
+  }
+  const shopCounts = Object.fromEntries(
+    Object.entries(snapshot.brands).map(([id, data]) => [
+      id,
+      data.shops.length,
+    ]),
+  );
+  for (const brewery of Object.values(snapshot.breweries)) {
+    brewery.brands.sort((a, b) => compareShopBrands(a, b, shopCounts));
   }
   for (const comment of comments) {
     const shop = snapshot.shops[comment.shop_id];

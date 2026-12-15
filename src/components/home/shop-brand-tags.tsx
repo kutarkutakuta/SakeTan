@@ -1,5 +1,5 @@
 import type { Brand } from "@/lib/types";
-import { shopBrandRankingBand, shopBrandRankingLabel } from "@/lib/shop-brand-order";
+import { BrandTag } from "@/components/brand-tag";
 import type { ShopBrandPreview } from "./use-shop-metadata";
 
 export function ShopBrandTags({
@@ -27,34 +27,13 @@ export function ShopBrandTags({
 
   return (
     <div className="shop-card-brands" id={contentId}>
-      {brands.map((brand) => {
-        const pending = brand.registration_status === "pending";
-        const ranking = shopBrandRankingLabel(brand, {
-          includeAllRegionalRanks: true,
-        });
-        return (
-          <button
-            type="button"
-            className={`shop-card-brand${pending ? " has-pending" : ""}`}
-            data-ranking={shopBrandRankingBand(brand)}
-            key={brand.id}
-            onClick={() => onBrandSelect(brand)}
-            title={ranking ?? undefined}
-            aria-label={`${brand.name}${pending ? "（申請中）" : ""}${ranking ? `（${ranking}）` : ""}で絞り込む`}
-          >
-            {brand.name}
-            {pending && (
-              <span
-                className="pending-triangle"
-                title="申請中"
-                aria-hidden="true"
-              >
-                △
-              </span>
-            )}
-          </button>
-        );
-      })}
+      {brands.map((brand) => (
+        <BrandTag
+          key={brand.id}
+          brand={brand}
+          onClick={() => onBrandSelect(brand)}
+        />
+      ))}
       {preview && preview.total > 10 && (
         <button
           type="button"

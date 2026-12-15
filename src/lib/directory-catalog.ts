@@ -84,12 +84,12 @@ const catalogs = {
   },
   brewery: {
     table: "breweries",
-    fields: (breweryFields: string) => `${breweryFields},created_at,website_url`,
+    fields: (breweryFields: string) =>
+      `${breweryFields},created_at,website_url,ranked_brands:brands(id,name,name_kana,brewery_id,sakenowa_rank,sakenowa_area_rank)`,
   },
   shop: {
     table: "shops",
-    fields:
-      `id,name,name_kana,prefecture,city,is_active,created_at,official_website_url,online_shop_url,social_urls,seeking_brand_info,${shopInstagramProfileFields}`,
+    fields: `id,name,name_kana,prefecture,city,is_active,created_at,official_website_url,online_shop_url,social_urls,seeking_brand_info,${shopInstagramProfileFields}`,
   },
 } as const;
 
@@ -114,6 +114,16 @@ export async function loadDirectoryCatalog<T extends EntityType>(
       .abortSignal(signal);
     if (type === "brand")
       query = query.in("registration_status", ["pending", "approved"]);
+    if (type === "brewery") {
+      // Load the ranked candidates so ties can be resolved by carrying shop count.
+      const referencedTable = "ranked_brands";
+      query = query
+        .eq(`${referencedTable}.is_active`, true)
+        .in(`${referencedTable}.registration_status`, ["pending", "approved"])
+        .or("sakenowa_rank.not.is.null,sakenowa_area_rank.lte.5", {
+          referencedTable,
+        });
+    }
     if (lastId) query = query.gt("id", lastId);
     return query;
   };
@@ -121,7 +131,9 @@ export async function loadDirectoryCatalog<T extends EntityType>(
     const fields = catalog.fields;
     const { data, error } = await (typeof fields === "string"
       ? pageQuery(fields)
-      : withBreweryProfile((breweryFields) => pageQuery(fields(breweryFields))));
+      : withBreweryProfile((breweryFields) =>
+          pageQuery(fields(breweryFields)),
+        ));
     signal.throwIfAborted();
     if (error)
       throw new Error(`${label}を取得できませんでした`, { cause: error });

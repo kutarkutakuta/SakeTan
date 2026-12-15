@@ -1,13 +1,18 @@
 import { supabase } from "@/lib/supabase/browser";
 import { actionSchema, masterSchemas } from "@/lib/validation";
 export async function POST(request: Request) {
-  const db = await supabase();
+  return handleAction(await supabase(), await request.json().catch(() => null));
+}
+
+export async function handleAction(
+  db: Awaited<ReturnType<typeof supabase>>,
+  body: unknown,
+) {
   if (!db)
     return Response.json(
       { error: "Supabaseの接続設定が必要です" },
       { status: 503 },
     );
-  const body = await request.json().catch(() => null);
   const parsed = actionSchema.safeParse(body);
   if (!parsed.success)
     return Response.json(
@@ -124,12 +129,26 @@ export async function POST(request: Request) {
         { error: valid.error.issues[0]?.message ?? "入力内容をご確認ください" },
         { status: 400 },
       );
-    result = await db.rpc("save_master", {
-      p_type: p.type,
-      p_id: p.id,
-      p_data: valid.data,
-      p_reason: p.reason,
-    });
+    if (p.breweryIconUrl !== undefined) {
+      if (p.type !== "brewery" || !p.id)
+        return Response.json(
+          { error: "酒蔵アイコンの変更には登録済みの酒蔵を指定してください" },
+          { status: 400 },
+        );
+      result = await db.rpc("save_brewery_with_icon", {
+        p_id: p.id,
+        p_data: valid.data,
+        p_reason: p.reason,
+        p_image_url: p.breweryIconUrl,
+      });
+    } else {
+      result = await db.rpc("save_master", {
+        p_type: p.type,
+        p_id: p.id,
+        p_data: valid.data,
+        p_reason: p.reason,
+      });
+    }
   }
   if (result.error) {
     const code = result.error.code;

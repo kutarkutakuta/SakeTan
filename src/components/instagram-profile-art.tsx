@@ -14,7 +14,7 @@ export function InstagramProfileArt({
 }: {
   account?: Pick<
     Brewery,
-    "name" | "social_urls" | "is_active" | "instagram_profile"
+    "name" | "social_urls" | "is_active" | "instagram_profile" | "icon"
   > | null;
   fallback: ReactNode;
   eager?: boolean;
@@ -28,8 +28,13 @@ export function InstagramProfileArt({
     profile && account?.instagram_profile?.username === profile
       ? instagramProfileImageUrl(account.instagram_profile.image_url)
       : null;
+  if (account?.is_active !== false && account?.icon?.use_image_url) {
+    const url = account.icon.image_url;
+    return (
+      <BreweryUrlArt key={url} image={url} eager={eager} fallback={fallback} />
+    );
+  }
   if (!image || !account) return fallback;
-
   return (
     <ProfileImage
       key={image}
@@ -39,6 +44,39 @@ export function InstagramProfileArt({
       interactive={interactive}
       fallback={fallback}
     />
+  );
+}
+
+function BreweryUrlArt({
+  image,
+  eager,
+  fallback,
+}: {
+  image: string;
+  eager: boolean;
+  fallback: ReactNode;
+}) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <span
+      className="brand-card-art place-card-art instagram-profile-art brewery-url-art"
+      data-loaded={loaded}
+    >
+      {fallback}
+      <span className="instagram-profile-thumbnail">
+        <Image
+          unoptimized
+          src={image}
+          width={36}
+          height={36}
+          alt=""
+          loading={eager ? "eager" : "lazy"}
+          referrerPolicy="no-referrer"
+          onLoad={() => setLoaded(true)}
+          onError={() => setLoaded(false)}
+        />
+      </span>
+    </span>
   );
 }
 

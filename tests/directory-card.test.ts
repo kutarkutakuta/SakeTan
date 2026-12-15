@@ -43,6 +43,17 @@ test("brand cards retain the pending badge, reading and non-link shop count", ()
     "https://example.test",
   );
   assert.equal(href.pathname, "/brands/brand-id");
+  const breweryLink = $(".brand-item-meta a.directory-brewery-link");
+  assert.equal(breweryLink.text(), brewery.name);
+  const breweryHref = new URL(
+    breweryLink.attr("href")!,
+    "https://example.test",
+  );
+  assert.equal(breweryHref.pathname, "/breweries/brewery-id");
+  assert.equal(
+    breweryHref.searchParams.get("return_to"),
+    "/brands?prefectures=長野県",
+  );
   assert.equal(
     href.searchParams.get("return_to"),
     "/brands?prefectures=長野県",
@@ -90,19 +101,27 @@ test("brewery cards show linked brand names without brand readings", () => {
         item: brewery,
         returnTo: "/breweries?q=試験",
         breweryBrands: [
-          { id: brand.id, name: brand.name, brewery_id: brewery.id },
+          {
+            id: brand.id,
+            name: brand.name,
+            name_kana: brand.name_kana,
+            brewery_id: brewery.id,
+            sakenowa_rank: 12,
+          },
         ],
         error: false,
         onFilterChange: () => undefined,
       }),
     ),
   );
-  assert.equal($(".directory-brewery-brands").text(), brand.name);
-  assert.equal($(".directory-brewery-brands .brand-item-kana").length, 0);
-  const href = new URL(
-    $(".directory-brewery-brands a").attr("href")!,
-    "https://example.test",
+  assert.equal(
+    $(".directory-brewery-item > .directory-brewery-brands").text(),
+    brand.name,
   );
+  assert.equal($(".directory-brewery-brands .brand-item-kana").length, 0);
+  const tag = $(".directory-brewery-brands a.brand-tag");
+  assert.equal(tag.attr("data-ranking"), "national-top");
+  const href = new URL(tag.attr("href")!, "https://example.test");
   assert.equal(href.searchParams.get("return_to"), "/breweries?q=試験");
 });
 
@@ -149,4 +168,41 @@ test("missing related data is not shown as zero or an empty brand list", () => {
     ),
   );
   assert.equal($(".directory-brewery-brands-status").text(), "登録銘柄なし");
+});
+
+test("brewery artwork follows the configured source even when Instagram has an image", () => {
+  const instagram = "https://cdninstagram.com/brand.png";
+  const registered = "https://example.com/logo.png";
+  for (const [useImageUrl, hasInstagram, expected] of [
+    [false, true, [instagram]],
+    [false, false, []],
+    [true, true, [registered]],
+    [true, false, [registered]],
+  ] as const) {
+    const item: Brewery = {
+      ...brewery,
+      social_urls: ["https://www.instagram.com/testbrewery/"],
+      instagram_profile: hasInstagram
+        ? { username: "testbrewery", image_url: instagram }
+        : null,
+      icon: { image_url: registered, use_image_url: useImageUrl },
+    };
+    const $ = load(
+      renderToStaticMarkup(
+        createElement(DirectoryCard, {
+          type: "brewery",
+          item,
+          returnTo: "/breweries",
+          error: false,
+          onFilterChange: () => undefined,
+        }),
+      ),
+    );
+    assert.deepEqual(
+      $(".instagram-profile-thumbnail img")
+        .map((_, image) => $(image).attr("src"))
+        .get(),
+      expected,
+    );
+  }
 });
