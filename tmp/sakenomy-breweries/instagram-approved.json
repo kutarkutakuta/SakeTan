@@ -1,0 +1,894 @@
+[
+  {
+    "id": "f750356f-1697-4525-9a05-b07e89ded930",
+    "username": "uzume.sakebrewery.ito",
+    "url": "https://www.instagram.com/uzume.sakebrewery.ito/",
+    "evidence": "http://www.suzukasanroku.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "64f5ae53-1501-4d36-99c5-d844c0331796",
+    "username": "miyazaki_honten",
+    "url": "https://www.instagram.com/miyazaki_honten/",
+    "evidence": "https://www.miyanoyuki.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "f9a29035-cba4-43a6-b3e6-0176cdb5aecb",
+    "username": "ishikawashuzo_mie",
+    "url": "https://www.instagram.com/ishikawashuzo_mie/",
+    "evidence": "https://e-sakagura.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "b7f2a01e-cedc-4bd4-893b-193ae8d80419",
+    "username": "kagurashuzou.official",
+    "url": "https://www.instagram.com/kagurashuzou.official/",
+    "evidence": "https://kagura1858.com/html/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "b42b1ce8-8dbf-4e22-a1e6-7f975e0e7ad9",
+    "username": "tsukinokatsura_sake",
+    "url": "https://www.instagram.com/tsukinokatsura_sake/",
+    "evidence": "https://tsukinokatsura.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "17774ae5-e33f-492b-83eb-046025c98360",
+    "username": "matsuyamasake_kyoto",
+    "url": "https://www.instagram.com/matsuyamasake_kyoto/",
+    "evidence": "https://www.matsuyamasake-kyoto.com/index.html",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "ade88514-c786-453f-86ce-2721fb20f53e",
+    "username": "haneda_sake_brewery",
+    "url": "https://www.instagram.com/haneda_sake_brewery/",
+    "evidence": "http://www.hanedashuzo.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "ffe60716-df58-488d-aa15-62b72403f768",
+    "username": "miyakotsuru",
+    "url": "https://www.instagram.com/miyakotsuru/",
+    "evidence": "https://miyakotsuru.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "8aec75c4-f031-416a-b307-f3de6b5ef0bd",
+    "username": "koimari_official",
+    "url": "https://www.instagram.com/koimari_official/",
+    "evidence": "https://sake-koimari.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "1b480442-9e1f-40f1-95db-d46f6d50f0c6",
+    "username": "sachihime.info",
+    "url": "https://www.instagram.com/sachihime.info/",
+    "evidence": "https://www.sachihime.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "815c577b-7107-432b-8926-3c96c10449af",
+    "username": "kappa_no_sakagura2",
+    "url": "https://www.instagram.com/kappa_no_sakagura2/",
+    "evidence": "http://www.matsuuraichi.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "3945e56c-1818-4017-9f08-a4a6b0a278df",
+    "username": "seiten1874",
+    "url": "https://www.instagram.com/seiten1874/",
+    "evidence": "https://okadahonke.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "22a9418d-d500-48b3-80e5-ac339fab0aba",
+    "username": "sakuramasamune_official",
+    "url": "https://www.instagram.com/sakuramasamune_official/",
+    "evidence": "https://www.sakuramasamune.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "69d7c8de-e3ef-44a4-bdbb-860b32f5c0d2",
+    "username": "konotomo_sake_brewery",
+    "url": "https://www.instagram.com/konotomo_sake_brewery/",
+    "evidence": "https://konotomo.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "3d979661-b0ac-418f-8cbe-27b6e7c01f71",
+    "username": "hakutaka.jp",
+    "url": "https://www.instagram.com/hakutaka.jp/",
+    "evidence": "https://hakutaka.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "876453c5-5e56-403f-9736-d21c596ea09b",
+    "username": "miyakobijin",
+    "url": "https://www.instagram.com/miyakobijin/",
+    "evidence": "http://www.miyakobijin.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "b2095923-245a-4555-b984-820e3fba8002",
+    "username": "kunimareshuzou_official",
+    "url": "https://www.instagram.com/kunimareshuzou_official/",
+    "evidence": "https://www.kunimare.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "4cb96358-0e81-4088-a318-b86d5c94f321",
+    "username": "kinteki_shuzou",
+    "url": "https://www.instagram.com/kinteki_shuzou/",
+    "evidence": "https://www.kinteki.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "7ea7960a-5df0-45e5-b4f3-809ca4c3ce72",
+    "username": "koshigoi",
+    "url": "https://www.instagram.com/koshigoi/",
+    "evidence": "https://www.koshigoi.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "267da8aa-e304-4a45-b699-e29a9258b88f",
+    "username": "toheisake",
+    "url": "https://www.instagram.com/toheisake/",
+    "evidence": "https://fukuiwai.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "489c635e-76c7-449f-baf8-01655a19790c",
+    "username": "toyonotsurusake",
+    "url": "https://www.instagram.com/toyonotsurusake/",
+    "evidence": "https://toyonotsuru-shuzo.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "2692bfd3-ea58-44be-83cd-a76be15fca86",
+    "username": "ozakisyuzou_wakayama",
+    "url": "https://www.instagram.com/ozakisyuzou_wakayama/",
+    "evidence": "http://ozakisyuzou.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "4f2f6478-91ac-45cf-a00d-0f96bc935b5b",
+    "username": "sato_shuzou",
+    "url": "https://www.instagram.com/sato_shuzou/",
+    "evidence": "https://www.satoshuzou.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "b0712a32-477c-4391-8481-a7a706e72f9d",
+    "username": "nagatoro_gura",
+    "url": "https://www.instagram.com/nagatoro_gura/",
+    "evidence": "https://www.sakenomy.jp/brewery/K01N011020/",
+    "additionalEvidence": "https://www.nagatoro.or.jp/syoukoukai_web/kan/fujisaki.html",
+    "kind": "Sakenomy"
+  },
+  {
+    "id": "c605a210-b6c6-4755-a729-311664a002aa",
+    "username": "kitashouji",
+    "url": "https://www.instagram.com/kitashouji/",
+    "evidence": "https://kitashouji.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "f4f1de42-89dd-41de-81c6-dd7a9f642022",
+    "username": "naniwamasamune",
+    "url": "https://www.instagram.com/naniwamasamune/",
+    "evidence": "https://naniwamasamune.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "b77040cd-abc0-426f-bbbd-0bcfb8da998c",
+    "username": "miyokiku1718",
+    "url": "https://www.instagram.com/miyokiku1718/",
+    "evidence": "https://miyokiku.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "48b7423c-0b23-417b-b171-8065abc89604",
+    "username": "hyakurakumon_",
+    "url": "https://www.instagram.com/hyakurakumon_/",
+    "evidence": "https://www.hyakurakumon-sake.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "7bd58f3b-2fb9-4889-aa69-d381f135c5fa",
+    "username": "choryoshuzo",
+    "url": "https://www.instagram.com/choryoshuzo/",
+    "evidence": "http://www.choryo.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "f82c11a4-2f9d-41cc-8cc4-656138494b24",
+    "username": "chiyozuru_jp",
+    "url": "https://www.instagram.com/chiyozuru_jp/",
+    "evidence": "http://www.chiyozuru.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "640abf19-42d2-4fdb-ab9b-7e31072f56ce",
+    "username": "hayashisyuzou",
+    "url": "https://www.instagram.com/hayashisyuzou/",
+    "evidence": "https://www.hayashisyuzo.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "45181733-08c0-4973-a949-6f2c01a49e32",
+    "username": "himiakebono1872",
+    "url": "https://www.instagram.com/himiakebono1872/",
+    "evidence": "https://www.sakenomy.jp/brewery/K01N016014/",
+    "additionalEvidence": "https://note.com/keikoin/n/nff5c024dabf4",
+    "kind": "Sakenomy"
+  },
+  {
+    "id": "bd1191d3-dd81-477c-8653-9a47fbdc7e23",
+    "username": "hatsumomidi.222",
+    "url": "https://www.instagram.com/hatsumomidi.222/",
+    "evidence": "https://hatsumomidi.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "960170ad-788c-4aed-ac9c-aaf906e67dc9",
+    "username": "yamazaru_nagayamashuzo",
+    "url": "https://www.instagram.com/yamazaru_nagayamashuzo/",
+    "evidence": "https://www.yamanosake.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "839c28e5-2dce-4d36-9607-932300b106c6",
+    "username": "tenbi_choshusake",
+    "url": "https://www.instagram.com/tenbi_choshusake/",
+    "evidence": "https://choshusake.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "b18a70bf-5bea-45ff-8403-49f8cec21250",
+    "username": "azuma_no_fumoto",
+    "url": "https://www.instagram.com/azuma_no_fumoto/",
+    "evidence": "https://azumanofumoto.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "4d91a184-3af2-4666-af12-9b5123c79961",
+    "username": "tsuyuko896",
+    "url": "https://www.instagram.com/tsuyuko896/",
+    "evidence": "https://www.takenotsuyu.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "293a02c4-0ebd-4347-9efe-e7925932a1b3",
+    "username": "kainokaiun.sake",
+    "url": "https://www.instagram.com/kainokaiun.sake/",
+    "evidence": "https://www.kainokaiun.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "e12f1e38-7aac-44bb-963c-48b1b9cc84bc",
+    "username": "taikan_syuzo_official",
+    "url": "https://www.instagram.com/taikan_syuzo_official/",
+    "evidence": "https://www.taikan-y.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "2626347a-7299-46b1-bd87-b8974f2bd9f0",
+    "username": "sake_chiyogiku",
+    "url": "https://www.instagram.com/sake_chiyogiku/",
+    "evidence": "http://chiyogiku.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "0722f2ce-6f5d-4399-87ff-aa001ee912a3",
+    "username": "sake_sansya",
+    "url": "https://www.instagram.com/sake_sansya/",
+    "evidence": "https://www.sansya.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "685a8861-64f7-4bca-b13b-a18464b03e87",
+    "username": "bojo_hiranojozo",
+    "url": "https://www.instagram.com/bojo_hiranojozo/",
+    "evidence": "https://bojo.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "08aa4a10-dd44-4fa1-8926-129421041cc6",
+    "username": "sakuramuromachi_official",
+    "url": "https://www.instagram.com/sakuramuromachi_official/",
+    "evidence": "https://sakuramuromachi.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "4d401087-64d0-4564-8af4-3fc8933be2d6",
+    "username": "yamanari_shuzou",
+    "url": "https://www.instagram.com/yamanari_shuzou/",
+    "evidence": "https://yamanari.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "2f6490ba-847d-479b-ae5d-102b094924e4",
+    "username": "tanakasakebrewery_in_okayama",
+    "url": "https://www.instagram.com/tanakasakebrewery_in_okayama/",
+    "evidence": "https://www.musashinosato.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "fa678d87-39f6-4a95-8d03-2587e2e720de",
+    "username": "suisenshuzo",
+    "url": "https://www.instagram.com/suisenshuzo/",
+    "evidence": "https://suisenshuzo.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "78619610-13dc-47e0-9fea-1c5905924f13",
+    "username": "ichinomiya__iwamiginzan",
+    "url": "https://www.instagram.com/ichinomiya__iwamiginzan/",
+    "evidence": "https://www.ichinomiya-s.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "63e625f3-f6b9-4480-8c57-a426a68140dd",
+    "username": "okuizumo_syuzo",
+    "url": "https://www.instagram.com/okuizumo_syuzo/",
+    "evidence": "https://www.sakenomy.jp/brewery/K01N032009/",
+    "additionalEvidence": "https://okuizumosyuzou.com/",
+    "kind": "Sakenomy"
+  },
+  {
+    "id": "49a51d52-719c-4895-9dbd-edb1bae6d2f9",
+    "username": "nihonkai_shuzo_official",
+    "url": "https://www.instagram.com/nihonkai_shuzo_official/",
+    "evidence": "https://kan-nihonkai.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "2dff75f2-69a7-4809-92d3-aa24aa6af04d",
+    "username": "sakemochida",
+    "url": "https://www.instagram.com/sakemochida/",
+    "evidence": "https://www.sakemochida.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "e37d9894-eb66-4197-9c5e-ae95173f93b0",
+    "username": "okishuzou1972",
+    "url": "https://www.instagram.com/okishuzou1972/",
+    "evidence": "https://okishuzou.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "8d7b4a83-151a-439e-8b1d-5cfe38234f83",
+    "username": "sakurao.official",
+    "url": "https://www.instagram.com/sakurao.official/",
+    "evidence": "https://www.sakuraobd.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "a6a12ce8-e57c-48a7-a477-ad0871b89cb6",
+    "username": "yahatakawa",
+    "url": "https://www.instagram.com/yahatakawa/",
+    "evidence": "https://www.yahatagawa.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "70b3ed0e-3518-4859-a0bd-2f1f9bde7f82",
+    "username": "otafuku.sake",
+    "url": "https://www.instagram.com/otafuku.sake/",
+    "evidence": "https://www.tsukasyuzou.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "64a4e04a-3cde-4639-bcf9-86b8c37eb4bf",
+    "username": "honshu_1",
+    "url": "https://www.instagram.com/honshu_1/",
+    "evidence": "https://www.honshu-ichi.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "ba7ffa3f-d5f1-4dc0-8f0b-46ec0c781ddf",
+    "username": "sake_hakubotan",
+    "url": "https://www.instagram.com/sake_hakubotan/",
+    "evidence": "https://www.hakubotan.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "9b57f447-9a54-47ed-99f7-b7b1b010bd67",
+    "username": "shuseneikoo",
+    "url": "https://www.instagram.com/shuseneikoo/",
+    "evidence": "http://eikoo.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "48225a49-8c9a-4d10-80eb-cd7d85ed7e04",
+    "username": "yukisuzume_syuzo",
+    "url": "https://www.instagram.com/yukisuzume_syuzo/",
+    "evidence": "https://yukisuzume.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "d84d2076-fa3a-4ae3-82c5-3900e9067c62",
+    "username": "ikujii_harada_syuzo",
+    "url": "https://www.instagram.com/ikujii_harada_syuzo/",
+    "evidence": "https://ikujii.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "ab243df5-74ab-448d-8093-16cb21e2b0e2",
+    "username": "azumaryu_sake",
+    "url": "https://www.instagram.com/azumaryu_sake/",
+    "evidence": "https://www.azumaryu.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "f155f643-a87d-44a3-8d02-5d1b68f3a321",
+    "username": "kikuishi_urano",
+    "url": "https://www.instagram.com/kikuishi_urano/",
+    "evidence": "https://www.kikuishi.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "0cd6367f-4a60-445c-9dd3-61198d4c0868",
+    "username": "ofuku.shuzo",
+    "url": "https://www.instagram.com/ofuku.shuzo/",
+    "evidence": "https://ofuku-shuzo.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "9d30c684-3e64-4817-bb4d-56f371910e09",
+    "username": "kaganoi1650",
+    "url": "https://www.instagram.com/kaganoi1650/",
+    "evidence": "http://kaganoi.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "a12db3a2-a7eb-46dd-946c-756635afbb3e",
+    "username": "chiyo1860",
+    "url": "https://www.instagram.com/chiyo1860/",
+    "evidence": "https://chiyonohikari.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "6de80864-d9d1-4229-8cd1-213b51df28ee",
+    "username": "sake_hakuro",
+    "url": "https://www.instagram.com/sake_hakuro/",
+    "evidence": "https://www.hakuroshuzo.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "6114778d-edd7-45b5-994d-24f010287cec",
+    "username": "noutaka_1643",
+    "url": "https://www.instagram.com/noutaka_1643/",
+    "evidence": "https://noutaka.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "b0793199-dbf7-46fa-b782-d8544bfc1f47",
+    "username": "ishizuka_shuzou",
+    "url": "https://www.instagram.com/ishizuka_shuzou/",
+    "evidence": "https://www.himenoi.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "756cdb97-54ce-442d-b4ba-089690475392",
+    "username": "aoi_brewery",
+    "url": "https://www.instagram.com/aoi_brewery/",
+    "evidence": "https://www.sakenomy.jp/brewery/K01N049014/",
+    "additionalEvidence": "https://wine-nakamura.com/4879/",
+    "kind": "Sakenomy"
+  },
+  {
+    "id": "e71d74e9-ebe9-4dbb-b9b0-28363fdfe6fb",
+    "username": "echigoshuzo",
+    "url": "https://www.instagram.com/echigoshuzo/",
+    "evidence": "https://cs-design.sakura.ne.jp/es_wp_backup/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "f23ff3b2-407a-423d-8317-0555de06abaf",
+    "username": "hasegawa_sekkobai",
+    "url": "https://www.instagram.com/hasegawa_sekkobai/",
+    "evidence": "https://www.sakenomy.jp/brewery/K01N015043/",
+    "additionalEvidence": "https://sekkobai.jp/",
+    "kind": "Sakenomy"
+  },
+  {
+    "id": "f782d156-b105-4a68-ae18-5835f8616ba6",
+    "username": "sake_yukitsubaki",
+    "url": "https://www.instagram.com/sake_yukitsubaki/",
+    "evidence": "https://www.yukitsubaki.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "85310af6-475d-4a8c-bdb1-41e77018ddaa",
+    "username": "takanoi_syuzou",
+    "url": "https://www.instagram.com/takanoi_syuzou/",
+    "evidence": "https://hatsuume.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "ffd81d70-cf5e-4fad-9b77-de0872387bd3",
+    "username": "ayumasamune",
+    "url": "https://www.instagram.com/ayumasamune/",
+    "evidence": "https://www.ayumasamune.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "3ac5bd58-e66e-4781-b30e-7932667c9305",
+    "username": "konohanano_brewery",
+    "url": "https://www.instagram.com/konohanano_brewery/",
+    "evidence": "https://www.sakenomy.jp/brewery/K01N013023/",
+    "additionalEvidence": "https://t-navi.city.taito.lg.jp/features/24",
+    "kind": "Sakenomy"
+  },
+  {
+    "id": "603c8a9d-68c4-45e8-a60c-e7f9125b2f71",
+    "username": "sawahime_official",
+    "url": "https://www.instagram.com/sawahime_official/",
+    "evidence": "https://sawahime.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "ee8b0f4a-9c86-4092-a1b2-35bce62b33cc",
+    "username": "utsunomiya_shuzo",
+    "url": "https://www.instagram.com/utsunomiya_shuzo/",
+    "evidence": "https://shikisakura.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "df03dbd7-01e5-4158-b3cc-44d16cdb8b1a",
+    "username": "kannabikojima",
+    "url": "https://www.instagram.com/kannabikojima/",
+    "evidence": "https://r.goope.jp/kojimashuzou/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "c5bb74e6-cdb8-4a9a-aa18-54bf158be106",
+    "username": "shimazakishuzou",
+    "url": "https://www.instagram.com/shimazakishuzou/",
+    "evidence": "https://azumarikishi.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "01fac2c2-2178-4964-957c-9e0aec2daeb5",
+    "username": "happytaro2017",
+    "url": "https://www.instagram.com/happytaro2017/",
+    "evidence": "https://happytaro.jp/about/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "61dce1ee-3a4c-4b67-be0f-9011803cb670",
+    "username": "shinkaifujimotosyuzo",
+    "url": "https://www.instagram.com/shinkaifujimotosyuzo/",
+    "evidence": "https://www.f-shinkai.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "f75f5c8a-021a-4ac7-905e-8fa0d220ad89",
+    "username": "kamemanshuzo",
+    "url": "https://www.instagram.com/kamemanshuzo/",
+    "evidence": "https://www.sakenomy.jp/brewery/K01N043010/",
+    "additionalEvidence": "https://kuma-link.com/u/admin/42vb7g15x5jk2i",
+    "kind": "Sakenomy"
+  },
+  {
+    "id": "80dc0360-801c-48e4-9c8c-e1a5cae5fd85",
+    "username": "nakamura_shuzou",
+    "url": "https://www.instagram.com/nakamura_shuzou/",
+    "evidence": "https://www.nakamura-shuzou.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "d3a7787e-29e8-41ed-975d-71d8b9d06439",
+    "username": "kuze__official",
+    "url": "https://www.instagram.com/kuze__official/",
+    "evidence": "https://choseimai.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "95327c20-1895-4c07-a365-aefd4a1fb8b8",
+    "username": "manzairaku_official",
+    "url": "https://www.instagram.com/manzairaku_official/",
+    "evidence": "https://manzairaku.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "0ae73391-d224-4d51-a1ae-4dba9b693906",
+    "username": "kaneishuzo",
+    "url": "https://www.instagram.com/kaneishuzo/",
+    "evidence": "https://www.kaneishuzo.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "68e4267d-6fe5-4b8b-abd7-481d3bf06160",
+    "username": "ippongi_sake_official",
+    "url": "https://www.instagram.com/ippongi_sake_official/",
+    "evidence": "https://www.ippongi.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "cc3bd399-175c-4344-9793-86bfc656825f",
+    "username": "fukukomakubota",
+    "url": "https://www.instagram.com/fukukomakubota/",
+    "evidence": "https://www.fukukoma.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "204f4766-e4d9-46fb-8659-bb503aa36f9e",
+    "username": "fukuchitose",
+    "url": "https://www.instagram.com/fukuchitose/",
+    "evidence": "https://www.fukuchitose.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "9004886b-2fe1-440e-aac7-7cd9edf13fb6",
+    "username": "hatakeyamasaketen",
+    "url": "https://www.instagram.com/hatakeyamasaketen/",
+    "evidence": "https://yukikirara.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "5148f4cf-755b-4b58-81ac-2f2bd466b4dd",
+    "username": "isonosawa_syun",
+    "url": "https://www.instagram.com/isonosawa_syun/",
+    "evidence": "https://isonosawa.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "43ea8c43-b658-4221-9468-9422fafb3c82",
+    "username": "katsuyashuzo",
+    "url": "https://www.instagram.com/katsuyashuzo/",
+    "evidence": "https://www.sakenomy.jp/brewery/K01N040012/",
+    "additionalEvidence": "https://kbc.co.jp/wish/article/41951/",
+    "kind": "Sakenomy"
+  },
+  {
+    "id": "d2688a44-1bd7-4419-a0c4-1c29726ba9a7",
+    "username": "kurodabushi96",
+    "url": "https://www.instagram.com/kurodabushi96/",
+    "evidence": "https://www.kurodabusi.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "29f5cf7b-20a8-40a2-9258-a807a5a881bd",
+    "username": "sake_bandai",
+    "url": "https://www.instagram.com/sake_bandai/",
+    "evidence": "https://www.sakenomy.jp/brewery/K01N040008/",
+    "additionalEvidence": "https://www.sakebandai.com/",
+    "kind": "Sakenomy"
+  },
+  {
+    "id": "b10e9ece-020c-4e94-8754-8f1138e6e0a8",
+    "username": "asahikikushuzo",
+    "url": "https://www.instagram.com/asahikikushuzo/",
+    "evidence": "https://www.asahikiku.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "de50d49e-33a5-4791-8829-d5c61a2d3db6",
+    "username": "hakata_100nengura",
+    "url": "https://www.instagram.com/hakata_100nengura/",
+    "evidence": "https://www.ishikura-shuzou.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "c97f7acf-4820-470f-b700-66a14d16c7b0",
+    "username": "haccoba",
+    "url": "https://www.instagram.com/haccoba/",
+    "evidence": "https://haccoba.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "2dab4002-4942-4ab6-ac1a-c7a0c397fff7",
+    "username": "daitengu2017",
+    "url": "https://www.instagram.com/daitengu2017/",
+    "evidence": "https://daitengusyuzo.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "2688bbac-d952-4e83-95ba-a09086d61c0e",
+    "username": "okunomatsu_sake_brewery",
+    "url": "https://www.instagram.com/okunomatsu_sake_brewery/",
+    "evidence": "https://www.okunomatsu.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "f55fe519-eb65-43c9-a5cb-755070bd73fe",
+    "username": "bandaishuzou",
+    "url": "https://www.instagram.com/bandaishuzou/",
+    "evidence": "https://www.bandaishuzou.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "41dd7b13-28c0-4de9-8b3a-1fc5d8d1922f",
+    "username": "sasamasamune1818",
+    "url": "https://www.instagram.com/sasamasamune1818/",
+    "evidence": "https://www.sasamasamune.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "f1625153-58c3-407a-98ac-73b823a17000",
+    "username": "hanaharu_8786",
+    "url": "https://www.instagram.com/hanaharu_8786/",
+    "evidence": "http://hanaharu.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "65355e24-b7f7-4083-8989-5507f879360c",
+    "username": "kaito_otokoyama",
+    "url": "https://www.instagram.com/kaito_otokoyama/",
+    "evidence": "http://otokoyama.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "557f1eb6-f01c-4c8b-a3a9-9cca5454952f",
+    "username": "akitabare_suirakuten",
+    "url": "https://www.instagram.com/akitabare_suirakuten/",
+    "evidence": "https://www.akitabare.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "70661d37-f388-4798-8f6a-a7a00c430af1",
+    "username": "takashimizu.sake",
+    "url": "https://www.instagram.com/takashimizu.sake/",
+    "evidence": "https://www.takashimizu.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "646359e1-a915-4f5b-a191-96ebafd5d6e0",
+    "username": "hideyoshi2121",
+    "url": "https://www.instagram.com/hideyoshi2121/",
+    "evidence": "https://www.hideyoshi.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "8df50af8-cfa9-4bbf-8e31-06aecc37d732",
+    "username": "hinodetsuru",
+    "url": "https://www.instagram.com/hinodetsuru/",
+    "evidence": "https://www.isakasyuzou.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "07bab27c-7d1e-4769-bae8-4c39e8a68147",
+    "username": "matsuzakari_6_okabe",
+    "url": "https://www.instagram.com/matsuzakari_6_okabe/",
+    "evidence": "http://www.matsuzakari.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "39fbd62d-5d8b-4c8a-b0d1-1316f3d30ce1",
+    "username": "meirishurui",
+    "url": "https://www.instagram.com/meirishurui/",
+    "evidence": "https://meirishurui.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "f6b812b7-120c-4458-a263-ec04c35f4d0e",
+    "username": "inaba_shuzo",
+    "url": "https://www.instagram.com/inaba_shuzo/",
+    "evidence": "https://www.minanogawa.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "6b42174f-e383-4ba6-a54b-2c2ae3b5c0e6",
+    "username": "tokumasamune_official",
+    "url": "https://www.instagram.com/tokumasamune_official/",
+    "evidence": "http://www.tokumasamune.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "f980db61-02ba-4f7a-b081-8a839228d0ad",
+    "username": "kinokawa.sake",
+    "url": "https://www.instagram.com/kinokawa.sake/",
+    "evidence": "https://www.kinokawa.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "34c72251-b832-44a3-8a01-cc60137b00fc",
+    "username": "senryushuzo",
+    "url": "https://www.instagram.com/senryushuzo/",
+    "evidence": "https://www.sake-honjin.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "f3dff0b6-10a3-407e-9400-3c564f219ff6",
+    "username": "kiso_no_nakanorisan",
+    "url": "https://www.instagram.com/kiso_no_nakanorisan/",
+    "evidence": "https://nakanorisan.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "91b4584e-914f-4c90-9067-7e3a25fb3adb",
+    "username": "takanami_sake",
+    "url": "https://www.instagram.com/takanami_sake/",
+    "evidence": "https://www.takanami-sake.com/index.html",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "8392fa79-22bb-4b60-aadb-dd24f8614aa4",
+    "username": "shinmeikikuzakari",
+    "url": "https://www.instagram.com/shinmeikikuzakari/",
+    "evidence": "https://www.shinmei-net.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "4023839b-e274-44ff-8bc3-88bb87049c3f",
+    "username": "wakyo_sake",
+    "url": "https://www.instagram.com/wakyo_sake/",
+    "evidence": "https://wakyo-shuzo.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "17ab9a90-c325-4514-ae70-06cdc672ddb5",
+    "username": "iwanamibrewery",
+    "url": "https://www.instagram.com/iwanamibrewery/",
+    "evidence": "https://iwanami-sake.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "b227e9b6-6536-4a88-9a3a-80c186d2b8b4",
+    "username": "ryusuisen_ichinoya",
+    "url": "https://www.instagram.com/ryusuisen_ichinoya/",
+    "evidence": "https://ichinoya.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "3f95233c-14e4-4c8b-b8b1-f18872762ab8",
+    "username": "nishi_iida",
+    "url": "https://www.instagram.com/nishi_iida/",
+    "evidence": "https://sekizen87.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "173db9c9-92f0-4a26-896a-08724bdc93ff",
+    "username": "koten_sake",
+    "url": "https://www.instagram.com/koten_sake/",
+    "evidence": "https://koten-sake.co.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "a2fb744e-a0d9-4f54-9f3e-c39ab1afcd9c",
+    "username": "kikunoi1806",
+    "url": "https://www.instagram.com/kikunoi1806/",
+    "evidence": "https://narumijozoten.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "92a7779c-8e89-4d1c-ad9b-1da06cd456d9",
+    "username": "sake_fujinishiki",
+    "url": "https://www.instagram.com/sake_fujinishiki/",
+    "evidence": "https://www.fujinishiki.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "d6b18fda-8a59-4094-90e3-6a9f56d11c44",
+    "username": "makinoshuzo1743",
+    "url": "https://www.instagram.com/makinoshuzo1743/",
+    "evidence": "https://www.makino-shuzo.com/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "9a453567-7dfa-4a1f-84c6-3e78ddf9e1d1",
+    "username": "kikusui_tosa",
+    "url": "https://www.instagram.com/kikusui_tosa/",
+    "evidence": "https://www.sakenomy.jp/brewery/K01N039004/",
+    "additionalEvidence": "https://tosa-sake.jp/brewery04/",
+    "kind": "Sakenomy"
+  },
+  {
+    "id": "1a478278-b255-4b2a-a846-32ba403e5cba",
+    "username": "umetsu_sake",
+    "url": "https://www.instagram.com/umetsu_sake/",
+    "evidence": "http://umetsu-sake.jp/",
+    "kind": "公式サイト"
+  },
+  {
+    "id": "3dc6a659-90a8-4200-9b3d-3ebcf547fd8f",
+    "username": "suwakura",
+    "url": "https://www.instagram.com/suwakura/",
+    "evidence": "https://suwaizumi.jp/",
+    "kind": "公式サイト"
+  }
+]

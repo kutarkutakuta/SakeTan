@@ -1,0 +1,3261 @@
+{
+  "http://www.suzukasanroku.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.suzukasanroku.com/",
+    "title": "伊藤酒造株式会社"
+  },
+  "https://morikishuzo.co.jp/index.php": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://morikishuzo.co.jp/index.php",
+    "title": "全量純米酒蔵 森喜酒造 株式会社"
+  },
+  "http://www.ogawahonke.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.ogawahonke.com/",
+    "title": "まごころ込めた酒造り｜小川本家｜"
+  },
+  "https://www.mienokanbai.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.mienokanbai.jp/",
+    "title": "丸彦酒造株式会社 / TOPページ"
+  },
+  "http://www.kuromatsu-okina.co.jp/": {
+    "state": "unverified",
+    "reason": "EAI_AGAIN"
+  },
+  "https://miyamasugi.localinfo.jp/": {
+    "state": "not-found",
+    "status": 404,
+    "final": "https://miyamasugi.localinfo.jp/"
+  },
+  "http://www.sawasa.net/": {
+    "state": "unverified",
+    "status": 503,
+    "final": "https://www.sawasa.net/"
+  },
+  "http://joyo-shuzo.co.jp/index.html": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://joyo-shuzo.co.jp/index.html",
+    "title": "城陽酒造｜京都・山城地域の地酒"
+  },
+  "http://www.hakurei.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.hakurei.co.jp/",
+    "title": "ハクレイ酒造 | 京丹後・由良で江戸時代から続く酒蔵"
+  },
+  "https://www.okinazuru.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.okinazuru.co.jp/",
+    "title": "����ð�Ȥ��ϼ����м�¤������ʤ����ʤŤ��"
+  },
+  "http://www.e-sakagura.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://e-sakagura.co.jp/",
+    "title": "石川酒造株式会社"
+  },
+  "https://www.matsuyamasake-kyoto.com/index.html": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.matsuyamasake-kyoto.com/index.html",
+    "title": "十石 じっこく｜松山酒造株式会社"
+  },
+  "http://www.tanzan.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://tanzan.co.jp/",
+    "title": "���Ԏ��򻳾�ή��¢��ð����¤"
+  },
+  "https://hakumaijoh.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://hakumaijoh.com/",
+    "title": "三重松坂の地酒・酒粕スイーツ｜お中元・お歳暮・贈り物に中山酒造株式会社"
+  },
+  "https://kizakura.co.jp/index.html": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kizakura.co.jp/index.html",
+    "title": "黄桜株式会社（キザクラ・KIZAKURA）"
+  },
+  "http://www.tamanohikari.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://tamanohikari.co.jp/",
+    "title": "玉乃光酒造株式会社"
+  },
+  "http://www.wakaebis.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.wakaebis.co.jp/",
+    "title": "若戎酒造"
+  },
+  "https://sake-koimari.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://sake-koimari.jp/",
+    "title": "古伊万里酒造公式サイト"
+  },
+  "https://yasakaturu.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://yasakaturu.co.jp/",
+    "title": "竹野酒造有限会社｜弥栄鶴（YASAKATURU）― 京都・京丹後の日本酒"
+  },
+  "http://www.kinpa.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kinpa.jp/",
+    "title": "ふれあいとときめきの蔵　光武酒造場"
+  },
+  "http://www.iseman.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.iseman.co.jp/",
+    "title": "株式会社伊勢萬 – 伊勢志摩唯一の酒蔵。焼酎、清酒、リキュールなどの製造・販売。"
+  },
+  "http://www.tsukinokatsura.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://tsukinokatsura.co.jp/",
+    "title": "月の桂 – 株式会社増田德兵衞商店 – 月の桂 – 株式会社増田德兵衞商店は、延宝三年（一六七五年）創業の京都伏見の造り酒屋です。"
+  },
+  "http://homepage3.nifty.com/miyanomatu/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "http://kagura1858.com/html/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kagura1858.com/html/",
+    "title": "伊勢の銘酒　神楽酒造　三重県四日市市"
+  },
+  "http://www.matsuuraichi.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.matsuuraichi.com/",
+    "title": "松浦一酒造株式会社"
+  },
+  "http://www.azumacho.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.azumacho.co.jp/",
+    "title": "東長｜瀬頭酒造株式会社｜日本酒 | 佐賀 | 甘口 | 銘酒 | 金賞 | 地酒"
+  },
+  "https://www.tomio-sake.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.tomio-sake.co.jp/",
+    "title": "株式会社北川本家 - 京都・伏見 -"
+  },
+  "http://www.manrei.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.manrei.jp/",
+    "title": "小松酒造株式会社"
+  },
+  "http://www.sachihime.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.sachihime.co.jp/",
+    "title": "幸姫酒造株式会社｜佐賀県鹿島市の酒蔵（1934年創業）"
+  },
+  "https://narutaki.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://narutaki.com/",
+    "title": "鳴滝酒造株式会社 公式ホームページ - 全国新酒鑑評会６年連続金賞受賞蔵"
+  },
+  "https://www.nogomi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.nogomi.co.jp/",
+    "title": "馬場酒造場"
+  },
+  "http://www.hanedashuzo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.hanedashuzo.co.jp/",
+    "title": "羽田酒造"
+  },
+  "http://seppiko.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://seppiko.jp/",
+    "title": "���𑢊������+++���� ��F�R�E���� ������+++"
+  },
+  "http://www.oimatsu.biz/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.oimatsu.biz/",
+    "title": "�ɒO�V���𑢊�����Ђ̃E�F�u�T�C�g�ւ悤����"
+  },
+  "http://daikoku-m.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://daikoku-m.com/",
+    "title": "Index of /"
+  },
+  "http://azumatsuru.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://azumatsuru.com/",
+    "title": "東鶴酒造"
+  },
+  "http://www.eonet.ne.jp/~okamura-sake/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.eonet.ne.jp/~okamura-sake/",
+    "title": "ホーム"
+  },
+  "http://www.fukunishiki.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.fukunishiki.co.jp/",
+    "title": "富久錦"
+  },
+  "https://www.kihotsuru.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://en.kihotsuru.com/",
+    "title": ""
+  },
+  "http://www.hamafukutsuru.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.hamafukutsuru.co.jp/",
+    "title": "小山本家酒造 灘浜福鶴蔵丨HAMAFUKUTSURU丨"
+  },
+  "http://www.okutamba.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://okutamba.co.jp/",
+    "title": "奥丹波 蔵元　山名酒造株式会社"
+  },
+  "http://www.ei-sake.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.ei-sake.jp/",
+    "title": "江井ヶ嶋酒造｜兵庫県明石市にある、日本酒「神鷹」をはじめ、焼酎・ワイン・ウイスキーの総合酒類メーカー"
+  },
+  "http://www.akashi-tai.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.akashi-tai.com/",
+    "title": "Akashi Sake Brewery"
+  },
+  "http://www.miyanoyuki.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.miyanoyuki.co.jp/",
+    "title": "株式会社 宮﨑本店 | 宮の雪・キンミヤ焼酎"
+  },
+  "http://www.okadahonke.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://okadahonke.jp/",
+    "title": "合名会社岡田本家 – 清酒 盛典 醸造元"
+  },
+  "http://www.sakuramasamune.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.sakuramasamune.co.jp/",
+    "title": "sakuramasamune – 寛永二年創醸～清酒を造り続けて400年～　宮水の発見・正宗の元祖・高精白の先駆者・協会一号酵母発祥蔵"
+  },
+  "http://www.kamimusubi.co.jp/top.htm": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kamimusubi.co.jp/top.htm",
+    "title": "�_���𑢃z�[���y�[�W"
+  },
+  "https://www.yaegaki.co.jp/sake/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.yaegaki.co.jp/sake/",
+    "title": "ヤヱガキ酒造株式会社 【姫路の銘酒 八重垣】 |"
+  },
+  "https://ikekumo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://ikekumo.com/",
+    "title": "京都・舞鶴の日本酒蔵「池雲」「加佐一陽」池田酒造 – 京都府舞鶴市で日本酒「池雲」「加佐一陽」を製造している酒造"
+  },
+  "https://www.kikumasamune.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kikumasamune.co.jp/",
+    "title": "菊正宗ホームページ【公式】"
+  },
+  "http://www.miyakobijin.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.miyakobijin.co.jp/",
+    "title": "�W�H���̒n���@�s���l�𑢊�����Ђ̃z�[���y�[�W�@�����@�s���l�i�݂₱�т���j�@���Ɍ��@�W�H���@�@���{���@�݂₱�т���@miyakobijin"
+  },
+  "http://www.hakutaka.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://hakutaka.jp/",
+    "title": "生粋の灘酒 白鷹株式会社-伊勢神宮御料酒/清良醇美の日本酒/宮水の酒/清酒タイガース"
+  },
+  "http://www.soranotsuru.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.soranotsuru.com/",
+    "title": "�����w��̒߁x - ���C�𑢊�����Ёi�ɂ����݂��ゼ���j"
+  },
+  "http://www.miyakotsuru.co.jp/index.html": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://miyakotsuru.co.jp/",
+    "title": "都鶴酒造 | 京都市伏見区の酒蔵"
+  },
+  "http://www.nisekoshuzo.com/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "http://rairaku.jp/index.html": {
+    "state": "not-found",
+    "status": 404,
+    "final": "https://rairaku.jp/index.html"
+  },
+  "https://www.nipponseishu.co.jp/": {
+    "state": "unverified",
+    "reason": "ERR_TLS_CERT_ALTNAME_INVALID"
+  },
+  "http://houmei.wix.com/houmeisyuzou": {
+    "state": "not-found",
+    "status": 404,
+    "final": "https://houmei.wix.com/houmeisyuzou"
+  },
+  "http://www.marimo.or.jp/~honda/cybermkt/mall/usui/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.marimo.or.jp/~honda/cybermkt/mall/usui/",
+    "title": ""
+  },
+  "http://gohhou.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://gohhou.jp/",
+    "title": "郷宝 GOHHOU - 箱蔵"
+  },
+  "http://www.fukutsukasa.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.fukutsukasa.jp/",
+    "title": "釧路の地酒 福司（ふくつかさ） | 福司酒造株式会社"
+  },
+  "http://www.kotsuzumi.co.jp/officialweb/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kotsuzumi.co.jp/",
+    "title": ""
+  },
+  "http://www.konotomo.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://konotomo.jp/",
+    "title": "日本酒・焼酎通販｜兵庫県朝来市｜此の友酒造株式会社｜此の友WEBショップ - 創業元禄3年の老舗酒蔵"
+  },
+  "http://www.teradahonke.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.teradahonke.co.jp/",
+    "title": "株式会社 寺田本家 – 自然酒五人娘 発芽玄米酒むすひ 香取 蔵元"
+  },
+  "http://www.sommelier.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.sommelier.co.jp/",
+    "title": "������¤����� ����ꥨ�ϥ����򾢤δ� | ���ܼ� | ˼�����ϼ�"
+  },
+  "http://www.kinteki.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kinteki.co.jp/",
+    "title": "金滴酒造株式会社 - 金滴の酒"
+  },
+  "https://www.tanakashuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://tanakashuzo.com/",
+    "title": "小樽の造り酒屋　田中酒造株式会社"
+  },
+  "http://www.umeichirin.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.umeichirin.com/",
+    "title": "梅一輪酒造｜千葉県産米で地産地消の酒造り"
+  },
+  "http://www.iwanoi.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.iwanoi.com/",
+    "title": "山廃仕込 岩の井 岩瀬酒造株式会社"
+  },
+  "http://www.kitanonishiki.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.kitanonishiki.com/",
+    "title": "北の錦"
+  },
+  "https://www.wakura-sake.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://wakura-sake.jp/",
+    "title": "ホーム | 千葉房総にある酒蔵 ～ 手造りの旨さを今に伝える ～ 和蔵酒造株式会社"
+  },
+  "http://koshigoi.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.koshigoi.com/",
+    "title": ""
+  },
+  "http://jurakudai.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.jurakudai.com/",
+    "title": "京都洛中・佐々木酒造株式会社のホームページへようこそ"
+  },
+  "https://toyonotsuru-shuzo.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://toyonotsuru-shuzo.jp/",
+    "title": "清酒「大多喜城」醸造元 | 【公式】豊乃鶴酒造株式会社"
+  },
+  "http://www.rashomon-kuramoto.co.jp/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "http://www.kidoizumi.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kidoizumi.jp/",
+    "title": "木戸泉酒造 〜自然醸造による「旨き良き酒」造り〜"
+  },
+  "http://izawa-honke.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://religionfactor.net/editorial-board/",
+    "title": "Skor88 ~ Link Terpercaya Akses Slot & Bola Gacor Terbaru 2025"
+  },
+  "https://fukuiwai.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://fukuiwai.com/",
+    "title": ""
+  },
+  "https://www.kagamiyama.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kagamiyama.jp/",
+    "title": "「鏡山」小江戸川越が誇る幻の銘酒｜小江戸鏡山酒造株式会社"
+  },
+  "http://park3.wakwak.com/~yokozeki/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://park3.wakwak.com/~yokozeki/",
+    "title": "�i���j���֎�"
+  },
+  "http://jumangame.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://jumangame.com/",
+    "title": "日本酒 | 亀田酒造株式会社 | 寿萬亀 | 房総の地酒"
+  },
+  "http://www.yao.co.jp/": {
+    "state": "unverified",
+    "reason": "CERT_HAS_EXPIRED"
+  },
+  "http://www.ishii-syuzo.jp/home.html": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.ishii-syuzo.jp/home.html",
+    "title": "�Έ�� �z�[���y�[�W"
+  },
+  "http://www.nakano-group.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.nakano-group.co.jp/",
+    "title": "中野BC株式会社 – 梅酒・梅果汁 紀州和歌山からお届け致します、中野BC株式会社"
+  },
+  "http://ozakisyuzou.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://ozakisyuzou.jp/",
+    "title": "尾﨑酒造株式会社 | 熊野三山地域唯一の蔵元として、伝統手造りの日本酒を醸す和歌山県新宮市の酒蔵"
+  },
+  "https://kugehonten.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kugehonten.jp/",
+    "title": "�v�Ɩ{�X"
+  },
+  "http://www.chikusen-1702.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.chikusen-1702.com/",
+    "title": "銘酒　「竹泉」 の製造・販売の酒蔵の田治米合名会社は創業元禄十五年、三百年の伝統を誇る老舗。"
+  },
+  "https://kikuizumi.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kikuizumi.jp/",
+    "title": "滝澤酒造株式会社 | 菊泉の蔵元　埼玉県深谷市"
+  },
+  "http://www.satoshuzou.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.satoshuzou.co.jp/",
+    "title": "有限会社佐藤酒造店 || 越生梅林をはじめとする、美味しい地酒・日本酒メーカー"
+  },
+  "http://gosyun-ikeda.jimdo.com/": {
+    "state": "unverified",
+    "reason": "EPROTO"
+  },
+  "http://www.tokun.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.tokun.co.jp/",
+    "title": "東薫酒造株式会社(とうくんしゅぞう)-佐原の地酒"
+  },
+  "http://www.ksky.ne.jp/~gonda/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.gondasyuzou.com/",
+    "title": "権田酒造（日本酒）埼玉県熊谷市の地酒・酒蔵"
+  },
+  "http://www1.kcn.ne.jp/~yozaemon/index.html": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www1.kcn.ne.jp/~yozaemon/index.html",
+    "title": "�ޗǌ�����s�̂������̒n���@�R�߁@���{�𑢓X"
+  },
+  "http://kitashouji.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kitashouji.jp/",
+    "title": "有限会社 北庄司酒造店｜佳い酒を少しずつ｜酒蔵"
+  },
+  "http://www.kitaoka-honten.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kitaoka-honten.com/",
+    "title": "奈良県吉野の酒｜やたがらす北岡本店"
+  },
+  "http://www.kiyotsuru.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kiyotsuru.jp/",
+    "title": "清鶴酒造 銘酒「富田酒」 | 天下に名だたる「香味勝て宜し」の銘酒、富田酒。"
+  },
+  "http://www.kitamurasyuzou.co.jp/": {
+    "state": "unverified",
+    "reason": "UNABLE_TO_VERIFY_LEAF_SIGNATURE"
+  },
+  "https://hojun.jimdofree.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.hojunsake.com/",
+    "title": "新着情報 - 豊潤 株式会社小松酒造場【公式】"
+  },
+  "https://oochi.saiki.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://oochi.saiki.jp/",
+    "title": "大地酒造株式会社"
+  },
+  "http://sake-goshin.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://sake-goshin.com/",
+    "title": "日本酒通販・ギフト 五條酒造通販 | 但馬流 純米大吟醸酒 五神"
+  },
+  "http://www.inahana-syuzou.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.inahana-syuzou.com/",
+    "title": "千葉県一宮町の日本酒蔵元 | 稲花酒造"
+  },
+  "http://www.begin.or.jp/~inadoya/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.begin.or.jp/~inadoya/",
+    "title": "�F���𑢊������"
+  },
+  "http://www.kuninocho.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kuninocho.jp/",
+    "title": "壽酒造株式会社 | 國乃長"
+  },
+  "http://www.choryo.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.choryo.jp/",
+    "title": "奈良の酒蔵　日本酒醸造元　長龍酒造株式会社"
+  },
+  "http://www.hyakurakumon-sake.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.hyakurakumon-sake.com/",
+    "title": "「百楽門」奈良の日本酒蔵元 葛城酒造"
+  },
+  "http://miyokiku.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://miyokiku.com/",
+    "title": "喜多酒造株式会社 歴史と喜びを伝える大和の美酒"
+  },
+  "http://www.kinko-ookura.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kinko-ookura.com/",
+    "title": "大倉本家｜奈良の地酒　金鼓 ･ 大倉 ― 山廃と 自家栽培米ひのひかりと 水もと仕込み｢濁酒｣―"
+  },
+  "https://www.kuncho.net/index.html": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kuncho.net/",
+    "title": "日本酒の伝統を守り革新を続ける大分県日田市の酒蔵クンチョウ酒造"
+  },
+  "http://nara-tanzan.jp/": {
+    "state": "unverified",
+    "status": 403,
+    "final": "http://nara-tanzan.jp/"
+  },
+  "https://taiwagura.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://taiwagura.co.jp/",
+    "title": "大和蔵酒造株式会社 | 雪の松島、蔵の華の大和蔵酒造"
+  },
+  "https://www.yamawa-syuzouten.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.yamawa-syuzouten.co.jp/",
+    "title": ""
+  },
+  "http://www.chuokai-chiba.or.jp/sake/kura/kura41.html": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.chuokai-chiba.or.jp/sake/kura/kura41.html/",
+    "title": "千葉県中小企業団体中央会"
+  },
+  "https://www.hirakoushuzou.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.hirakoushuzou.jp/",
+    "title": ""
+  },
+  "http://nara-toyosawa.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.nara-toyosawa.jp/",
+    "title": "奈良豊澤酒造株式会社"
+  },
+  "https://www.zaoshuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.zaoshuzo.com/",
+    "title": ""
+  },
+  "http://kakuboshi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://kakuboshi.co.jp/",
+    "title": "������Њp�� - �p��"
+  },
+  "https://www.sansyouraku.jp/": {
+    "state": "unverified",
+    "reason": "CERT_HAS_EXPIRED"
+  },
+  "https://koganesawa.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.koganesawa.com/",
+    "title": "TOP│黄金澤｜川敬商店"
+  },
+  "https://www.narimasa.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.narimasa.co.jp/",
+    "title": ""
+  },
+  "https://uchigasaki.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://uchigasaki.com/",
+    "title": "鳳陽〜内ヶ崎酒造店〜 – 創業寛文元年（1661年）宮城県最古の造り蔵"
+  },
+  "http://www.chiyozuru.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.chiyozuru.com/",
+    "title": "千代鶴酒造"
+  },
+  "https://www.kankiko.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kankiko.jp/",
+    "title": "澤田酒造株式会社｜天保元年より伝統を受け継いで清酒醸造を中心に様々な事業を行っています。"
+  },
+  "http://www.mikadomatsu.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.mikadomatsu.com/",
+    "title": "HOME - 松岡醸造株式会社"
+  },
+  "http://www.wakatsuru.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.wakatsuru.co.jp/",
+    "title": "若鶴酒造株式会社 | 富山の若鶴酒造のサイトです。"
+  },
+  "http://www.tamaasahi.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://tamaasahi.jp/",
+    "title": "玉旭酒造"
+  },
+  "http://www.hatsumomidi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://hatsumomidi.co.jp/",
+    "title": "はつもみぢ | トップページ"
+  },
+  "http://shirouo.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://shirouo.jp/",
+    "title": "�n���E���{��ʔ� | �R�������s�̑����y�����𑢊�����ЁE�����z�[���y�[�W�z"
+  },
+  "https://uozushuzo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://uozushuzo.co.jp/",
+    "title": "魚津酒造 富山県魚津市"
+  },
+  "http://www.kazenobon.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kazenobon.co.jp/",
+    "title": "福鶴酒造株式会社"
+  },
+  "http://www.yamagt.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://yamagatahonten.jp/",
+    "title": "home - 酒蔵 山縣本店"
+  },
+  "http://www.horiesakaba.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.horiesakaba.com/",
+    "title": "堀江酒場 | 金雀(きんすずめ) Horie Brewing Co. Ltd."
+  },
+  "http://www.mabotaki.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://mabotaki.co.jp/",
+    "title": "皇国晴酒造"
+  },
+  "https://iwasakishuzou.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://iwasakishuzou.com/",
+    "title": "岩崎酒造株式会社｜山口県萩市の明治創業酒蔵【地酒通販サイト】"
+  },
+  "http://www.kinkan-kuromatsu.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.kinkan-kuromatsu.jp/",
+    "title": "村重酒造 WEBサイトを移行いたしました"
+  },
+  "http://www.santouka.com/index.html": {
+    "state": "not-found",
+    "status": 404,
+    "final": "http://www.santouka.com/index.html"
+  },
+  "http://www.abunotsuru.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.abunotsuru.jp/",
+    "title": "三好｜阿武の鶴酒造"
+  },
+  "http://sawanoizumi.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://sawanoizumi.jp/",
+    "title": "宮城の銘酒「澤乃泉」石越醸造株式会社"
+  },
+  "http://www.wakamusume.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://wakamusume.com/",
+    "title": "わかむすめ 醸造元 新谷酒造株式会社 / TOPページ"
+  },
+  "http://www.kesennuma.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kesennuma.co.jp/",
+    "title": "気仙沼 男山本店｜蒼天伝・美禄・男山｜創業大正元年"
+  },
+  "http://www.hinanet.ne.jp/~aratama/": {
+    "state": "not-found",
+    "status": 404,
+    "final": "http://www.hinanet.ne.jp/~aratama/"
+  },
+  "https://nakashimaya1823.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://nakashimaya1823.jp/",
+    "title": "山口県周南市の酒蔵 | カネナカ 中島屋 寿 生酛造り IWCトロフィー受賞｜株式会社中島屋酒造場"
+  },
+  "https://kenkonichi.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kenkonichi.com/",
+    "title": "乾坤一 – 乾坤一の公式サイト。蔵の街宮城県村田町で造られる乾坤一の商品案内と大沼酒造店のご紹介。"
+  },
+  "https://ec.yachiyo-sake.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://ec.yachiyo-sake.com/",
+    "title": "八千代酒造"
+  },
+  "https://wagauji.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://wagauji.jp/",
+    "title": "吾有事（わがうじ）｜オフィシャルサイト｜奥羽自慢"
+  },
+  "http://kotobukitoraya.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://kotobukitoraya.co.jp/",
+    "title": ""
+  },
+  "https://www.sake-toko.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.sake-toko.co.jp/",
+    "title": "山形県米沢市の日本酒 | 東光 - 小嶋総本店"
+  },
+  "http://hanauyo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://hanauyo.co.jp/",
+    "title": "株式会社小屋酒造｜花羽陽｜創業1593年 郷土に育まれてきた山形県最古の酒蔵"
+  },
+  "http://www.taruhei.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.taruhei.co.jp/",
+    "title": "���đ� �M���𑢊������"
+  },
+  "https://azumanofumoto.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://azumanofumoto.co.jp/",
+    "title": "東の麓酒造"
+  },
+  "http://www.yamanosake.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.yamanosake.com/",
+    "title": "永山酒造"
+  },
+  "https://www.gassan-sake.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.gassan-sake.co.jp/",
+    "title": "山形県の地酒・日本酒　月山酒造｜雪と緑と名水の酒蔵 Gassan Sake Brewery co.,ltd"
+  },
+  "https://ginban.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://ginban.co.jp/",
+    "title": "【公式】銀盤酒造株式会社 – 銀盤酒造株式会社は、富山黒部で百年以上にわたり酒造りを続けてきました。のどごし良く飲み飽きないすっきりした口当たりをお楽しみください。"
+  },
+  "http://www.otokoyama.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.otokoyama.co.jp/",
+    "title": ""
+  },
+  "https://www.kikuisami.co.jp/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "https://higashiyamasake.com/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "https://yamagata-rokkasen.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://yamagata-rokkasen.co.jp/",
+    "title": "やまがたの酒蔵 六歌仙"
+  },
+  "https://dewanoyuki.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://dewanoyuki.jp/",
+    "title": "伝統美酒 出羽ノ雪（でわのゆき/DEWANOYUKI）|（株）渡會本店　日本酒紹介サイト"
+  },
+  "http://www.benten-goto.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.benten-goto.com/",
+    "title": "後藤酒造店 |"
+  },
+  "https://kousaka-shuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kousaka-shuzo.com/",
+    "title": "香坂酒造株式会社"
+  },
+  "https://www.kainokaiun.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kainokaiun.jp/",
+    "title": "富士五湖唯一の造り酒屋　清酒「甲斐の開運」醸造元　井出醸造店へようこそ！"
+  },
+  "http://www.wakanoi.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.wakanoi.jp/",
+    "title": "若乃井酒造 酒 地酒 大吟醸 飯豊山 山形 飯豊"
+  },
+  "http://www.takenotsuyu.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.takenotsuyu.com/",
+    "title": "竹の露酒蔵　白露垂珠 | TakenoTsuyu Sakagura　Hakurosuishu　from Yamagata,JAPAN"
+  },
+  "https://www.soumura.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://soumura.com/",
+    "title": "山形県長井市の日本酒 惣邑(そうむら)｜長沼合名会社"
+  },
+  "https://uyo-ikkon.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://uyo-ikkon.co.jp/",
+    "title": "中沖酒造店｜山形県川西町の日本酒｜羽陽一献"
+  },
+  "http://yamakishuzou.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://yamakishuzou.com/",
+    "title": "八巻酒造店 山梨県北杜市 酒造店 日本酒 地酒 純米大吟醸酒 純米酒"
+  },
+  "http://www.chigonoiwa.com/": {
+    "state": "unverified",
+    "status": 403,
+    "final": "http://www.chigonoiwa.com/"
+  },
+  "http://www.furusawa.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://furusawa.co.jp/",
+    "title": "山形の地酒・日本酒 古澤酒造公式｜澤正宗・紅葉盛"
+  },
+  "http://hanedasyuzo.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://hanedasyuzo.jp/",
+    "title": "羽根田酒造株式会社 – 通販で東北の地酒・日本酒を堪能"
+  },
+  "http://www.tanizakura.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.tanizakura.co.jp/",
+    "title": "谷櫻酒造 - 山梨県北杜市・甲斐の地酒"
+  },
+  "http://www.tenryou.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.tenryou.com/",
+    "title": "日本酒の天領 飛騨の地酒蔵元"
+  },
+  "http://www.taikan-y.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.taikan-y.co.jp/",
+    "title": "太冠酒造株式会社"
+  },
+  "http://www.kusudama.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.kusudama.co.jp/",
+    "title": "日本酒蔵元　飛騨高山「久寿玉」平瀬酒造店"
+  },
+  "http://www.sansya.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.sansya.co.jp/",
+    "title": "地酒通販│飛騨酒蔵 山車"
+  },
+  "http://www.enasan.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://enasan.jp/",
+    "title": "はざま酒造 株式会社 – 中津川から世界へ。お酒を楽しむすべての方に。"
+  },
+  "http://www.touhokuizumi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.touhokuizumi.co.jp/",
+    "title": "東北泉 – 高橋酒造店 | 自然とこだわりが醸す旨い酒あり"
+  },
+  "https://okuhida.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.okuhida.co.jp/",
+    "title": "�����ͼ�¤�������"
+  },
+  "http://www.kujiranami.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kujiranami.jp/",
+    "title": "蔵元　鯨波"
+  },
+  "http://www.miyozakura.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.miyozakura.co.jp/",
+    "title": "御代桜醸造株式会社 岐阜県美濃加茂市の酒蔵"
+  },
+  "https://www.miwashuzo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://miwashuzo.co.jp/",
+    "title": "三輪酒造 －酒は濁れど想いは一点のにごりなし－天保八年創業「白川郷」「道三吟雪花」醸造元"
+  },
+  "http://www.torokko.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.torokko.co.jp/",
+    "title": "Home - 岩村醸造"
+  },
+  "http://www.daruma-masamune.co.jp/": {
+    "state": "unverified",
+    "status": 403,
+    "final": "https://www.daruma-masamune.co.jp/"
+  },
+  "http://www.kuramoto-kosaka.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kuramoto-kosaka.com/",
+    "title": "酒「百春」「さんやほう」蔵元の小坂酒造：岐阜県美濃市"
+  },
+  "http://www.bojo.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://bojo.jp/",
+    "title": "母情｜平野釀造株式会社"
+  },
+  "http://www.sake-sanko.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.sake-sanko.co.jp/",
+    "title": "三光正宗株式会社"
+  },
+  "http://www.minonishiki.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://minonishiki.com/",
+    "title": "美濃の地酒｜渡辺酒造釀"
+  },
+  "http://www.yamauchisyuzou.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://yamauchisyuzou.com/",
+    "title": "山内酒造株式会社 – 小さな造り酒屋がつくる裏木曽の地酒"
+  },
+  "http://www.hakusenshuzou.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.hakusenshuzou.jp/",
+    "title": "本みりんの白扇酒造 福来純「伝統製法」熟成本みりん"
+  },
+  "http://www.tsuyamabeer.co.jp/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "http://www.wakaba-sake.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://wakaba-sake.com/",
+    "title": "地酒「若葉」"
+  },
+  "http://www.fukuchiya.co.jp/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "https://juhachi.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://juhachi.jp/",
+    "title": "【十八盛酒造株式会社】瀬戸内の穏やかな気候のもと岡山米で醸すこだわりの酒"
+  },
+  "http://www.funasaka-shuzo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.funasaka-shuzo.co.jp/",
+    "title": "舩坂酒造店【公式サイト】｜岐阜県・飛騨高山：古い町並みに佇む酒蔵"
+  },
+  "http://www.ginpoo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.ginpoo.co.jp/",
+    "title": "【岡山酒蔵の日本酒】板野酒造場 | 手書き熨斗・奉献酒・名入れ酒"
+  },
+  "http://www.moritasyuzou.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.moritasyuzou.co.jp/",
+    "title": "森田酒造株式会社"
+  },
+  "http://www.musashino-asahara.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.musashino-asahara.jp/",
+    "title": "麻原酒造株式会社｜埼玉の地酒、地ビール、地ワインの醸造元、麻原酒造（越生ブリュワリー）です。"
+  },
+  "https://morino-brewery.jp/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "http://musashi-sake.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://musashi-sake.jp/",
+    "title": "��B���� �a�S�̓�g��"
+  },
+  "http://www.hirakishuzo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://hirakishuzo.co.jp/",
+    "title": "平喜酒造株式会社 | 岡山の清酒『喜平』。伝統の技と最新技術の融合した酒造りを行う、皆様に愛される酒蔵です。"
+  },
+  "https://i-maniwa.com/area/taishonotsuru/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://i-maniwa.com/area/taishonotsuru/",
+    "title": "株式会社　落酒造場"
+  },
+  "http://kikuzakari.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://kikuzakari.jp/",
+    "title": "��v����"
+  },
+  "http://www.washinoo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.washinoo.co.jp/",
+    "title": "������Ё@�킵�̔�"
+  },
+  "http://www.sankan.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.sankan.co.jp/",
+    "title": "料理を主役にする岡山の地酒「三冠酒造」"
+  },
+  "https://www.nihonizumi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.nihonizumi.co.jp/",
+    "title": "日本泉酒造｜岐阜駅徒歩1分の酒蔵で日本酒を愉しむ"
+  },
+  "http://www.akaiwa.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.akaiwa.co.jp/",
+    "title": "岡山の地酒「桃の里」 赤磐酒造株式会社"
+  },
+  "http://www.iwate-meijo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.iwate-meijo.com/",
+    "title": "岩手銘醸株式会社 | 岩手の日本酒「岩手誉」、奥州市前沢の酒蔵"
+  },
+  "http://www.maroon.dti.ne.jp/fukurai/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.maroon.dti.ne.jp/fukurai/",
+    "title": "�i���j�����@�`�t�N���C�A�K�����ĂԂ����`(��茧�v���s�F����)�@"
+  },
+  "http://www.kouso-senju.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kouso-senju.co.jp/",
+    "title": "清酒千寿/【公式】高祖酒造株式会社／岡山牛窓"
+  },
+  "http://www.musashinosato.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.musashinosato.com/",
+    "title": "田中酒造場/岡山県美作市の酒蔵"
+  },
+  "https://www.ginga.or.jp/senkin/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.ginga.or.jp/senkin/",
+    "title": "龍泉 八重桜"
+  },
+  "http://www.kamofuku.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.kamofuku.co.jp/",
+    "title": "���Ε�TOP"
+  },
+  "http://suisenshuzo.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://suisenshuzo.jp/",
+    "title": "酔仙酒造"
+  },
+  "http://www.tsukinowa-iwate.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.tsukinowa-iwate.com/",
+    "title": "月の輪酒造店　TSUKINOWA-IWATE.COM"
+  },
+  "https://establishment-poi-34685.business.site/": {
+    "state": "not-found",
+    "status": 404,
+    "final": "https://establishment-poi-34685.business.site/"
+  },
+  "http://www.kisukisyuzou.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.kisukisyuzou.com/",
+    "title": "木次酒造株式会社"
+  },
+  "http://chiyogiku.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://chiyogiku.co.jp/",
+    "title": "千代菊株式会社 – 千代菊株式会社"
+  },
+  "http://www.iwanoi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.iwanoi.co.jp/",
+    "title": ""
+  },
+  "http://www.kokki.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kokki.jp/",
+    "title": "�R�A�E�����̒n���u����v�i�������j�������𑠄�����𑢂̌����z�[���y�[�W(����=KOKKI)"
+  },
+  "http://www.ichinomiya-s.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.ichinomiya-s.jp/",
+    "title": "一宮酒造有限会社｜島根県のお酒・日本酒 通販【公式】"
+  },
+  "http://www.ikezuki.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://ikezuki.com/",
+    "title": "池月酒造株式会社 公式サイト – うまさ絶品 島根県の地酒。日本酒を愛するあなたに感動をお届けします。"
+  },
+  "http://www.kaishun.co.jp/top.htm": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.kaishun.co.jp/top.htm",
+    "title": "島根の地酒 開春＜若林酒造＞"
+  },
+  "http://www.kamomidori.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://kamomidori.co.jp/",
+    "title": "丸本酒造株式会社"
+  },
+  "https://fusozuru.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://fusozuru.com/",
+    "title": "ホーム | 島根の蔵元「扶桑鶴」"
+  },
+  "http://sakuramuromachi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://sakuramuromachi.co.jp/",
+    "title": "櫻室町 | 室町酒造株式会社"
+  },
+  "http://otokoyama.ftw.jp/": {
+    "state": "unverified",
+    "reason": "EAI_AGAIN"
+  },
+  "http://www.yancha.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.yancha.com/",
+    "title": "岐阜県 飛騨古川の地酒 白真弓・やんちゃ酒『蒲酒造場』"
+  },
+  "http://oigame.co.jp/index.php": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "http://okishuzou.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://okishuzou.com/",
+    "title": "隠岐酒造株式会社 | 隠岐誉など日本酒を中心に隠岐の島で酒造りをしている酒造会社です - 隠岐誉など日本酒を中心に酒造りをしている隠岐酒造株式会社のウェブサイトです。隠岐の島には、環境省選定「名水百選」に選ばれた湧水が二カ所あり、清らかな仕込み水に恵まれています。 冬の日本海を吹き渡るシベリア颪を味方に、最新設備の特定名称酒蔵での徹底した品質管理の中、隠岐酒造は和衷共同を社是として、日本酒と焼酎とリキュールを製造しております。"
+  },
+  "http://www.sakemochida.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.sakemochida.jp/",
+    "title": "酒持田本店"
+  },
+  "http://www.kikunotsukasa.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kikunotsukasa.jp/",
+    "title": "菊の司酒造｜Kikunotsukasa"
+  },
+  "http://www.yahatagawa.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.yahatagawa.co.jp/",
+    "title": "八幡川酒造株式会社"
+  },
+  "http://www.fuchu.or.jp/~zuikan/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "http://hanahato.ocnk.net/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://hanahato.ocnk.net/",
+    "title": "ホッとやすらぐ日本酒、榎酒造の華鳩（ハナハト）日本で初めて（きじょうしゅ）を醸造した広島の蔵元です。"
+  },
+  "http://www.kyokuhou.co.jp/": {
+    "state": "unverified",
+    "status": 403,
+    "final": "http://www.kyokuhou.co.jp/"
+  },
+  "http://www.tsukasyuzou.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.tsukasyuzou.jp/",
+    "title": "柄酒造株式会社"
+  },
+  "http://www.chugoku-jozo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.sakuraobd.co.jp/",
+    "title": "SAKURAO Brewery and Distillery | A little surprising, proposed food"
+  },
+  "http://www.kamoizumi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kamoizumi.co.jp/",
+    "title": "東広島市　西条　こだわりの純米酒　賀茂泉酒造"
+  },
+  "http://www.niji.or.jp/komachi/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.niji.or.jp/komachi/",
+    "title": "������"
+  },
+  "http://wwwd.pikara.ne.jp/asahiwakamatu/index.html": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://wwwd.pikara.ne.jp/asahiwakamatu/index.html",
+    "title": "��HOME - �߉�𑢗L�����\n  �� �ᏼ"
+  },
+  "http://ikumashuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://airinumindia.com/",
+    "title": "FUJI188 : Platform Slot Resmi Deposit 5000 Gampang gacor Hari Ini"
+  },
+  "http://www.motomiya.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.motomiya.jp/",
+    "title": "弐百年蔵　㈱元見屋酒店 | 株式会社元見屋酒店は、清酒『開明・田力・富士白菊』・リキュール『誰そ彼』を醸造・販売する蔵元です。"
+  },
+  "http://www.tsukasagiku.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.tsukasagiku.co.jp/",
+    "title": "司菊酒造　―阿波杜氏が醸す渾身の一滴、米と麹のみで造る純米酒蔵。"
+  },
+  "http://www.sakurauzumaki.co.jp/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "http://www.dogobeer.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.dogobeer.co.jp/",
+    "title": "サイトは移転しました"
+  },
+  "http://www.miwasakura.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://miwasakura.co.jp/",
+    "title": "美和桜酒造有限会社 | 美和桜酒造有限会社"
+  },
+  "http://www.toyonoaki.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.toyonoaki.com/",
+    "title": "島根の酒蔵・日本酒製造｜【公式】米田酒造株式会社"
+  },
+  "http://www.yukisuzume.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://yukisuzume.com/",
+    "title": "雪雀酒造株式会社"
+  },
+  "http://www.hatsuyukihai.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.hatsuyukihai.jp/",
+    "title": "協和酒造株式会社 | 初雪盃 HATSUYUKIHAI 愛媛砥部の地酒"
+  },
+  "https://tenjo-mugen.co.jp/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "http://www.nakanoshuzou.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.nakanoshuzou.jp/",
+    "title": "中埜酒造株式会社｜中埜酒造株式会社の公式サイトです。愛知県知多半島・半田の地酒として知られる日本酒「國盛」やみかんのお酒の「fruilia（フルリア）」などの製品のほか、イベント、工場見学（酒の文化館）を紹介しています。"
+  },
+  "http://www.sukigokoro.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://sukigokoro.co.jp/",
+    "title": "首藤酒造株式会社"
+  },
+  "http://www.hakubotan.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.hakubotan.co.jp/",
+    "title": "白牡丹酒造"
+  },
+  "http://www.yamatogokoro.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.yamatogokoro.co.jp/",
+    "title": "武田酒造｜yamatogokoro.co.jp"
+  },
+  "http://www.kan-nihonkai.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kan-nihonkai.com/",
+    "title": "日本海酒造株式会社"
+  },
+  "http://www.kunpeki.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kunpeki.co.jp/",
+    "title": "大正４年創業の勲碧酒造"
+  },
+  "http://takanoyume.co.jp/": {
+    "state": "unverified",
+    "status": 500,
+    "final": "http://takanoyume.co.jp/"
+  },
+  "http://www.kondousyuzou.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kondousyuzou.com/",
+    "title": "近藤酒造株式会社 - 近藤酒造株式会社|愛媛県新居浜市の明治から続く酒蔵"
+  },
+  "https://shikishima-ito.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://shikishima-ito.com/",
+    "title": "敷嶋"
+  },
+  "http://www.kinshachi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kinshachi.co.jp/",
+    "title": ""
+  },
+  "https://morikawa-shuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://morikawa-shuzo.com/",
+    "title": "「白鴻」「沙羅双樹」　盛川酒造株式会社"
+  },
+  "http://www.kamisugi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.kamisugi.co.jp/",
+    "title": "酒は愛知県安城市の神杉酒造"
+  },
+  "http://www.kaminoi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kaminoi.co.jp/",
+    "title": "神の井【尾張名古屋 大高の地酒】"
+  },
+  "http://www.ikujii.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://ikujii.co.jp/",
+    "title": "原田酒造 - 愛知県東浦町で酒蔵、日本酒製造、生道井、於大の酒造メーカーです"
+  },
+  "https://hakurou.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://hakurou.com/",
+    "title": "清酒白老　澤田酒造株式会社"
+  },
+  "http://www.fukui-syuzo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.fukui-syuzo.co.jp/",
+    "title": "福井酒造（四海王） – 福井酒造株式会社 (愛知県豊橋) オフィシャルサイト"
+  },
+  "http://www.yamahai.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://yamahai.co.jp/",
+    "title": "日本酒・燗酒は名古屋近郊青木酒造株式会社｜山廃仕込「米宗（こめそう）」愛知県愛西市"
+  },
+  "https://www.koshinohakugan.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.koshinohakugan.com/",
+    "title": ""
+  },
+  "http://www.kamenoo.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.kamenoo.jp/",
+    "title": "�v�{���𑢊������"
+  },
+  "http://www.azumaryu.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.azumaryu.co.jp/",
+    "title": "東春酒造株式会社 東龍 | 創業150年 昔ながらの山廃仕込みで醸造する愛知の日本酒酒蔵"
+  },
+  "http://www.tsurumi-jp.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.tsurumi-jp.com/",
+    "title": "鶴見酒造 | 「我山」「山荘」「神鶴」尾張津島の日本酒"
+  },
+  "http://www.ofuku-shuzo.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://ofuku-shuzo.co.jp/",
+    "title": "お福酒造株式会社 | 新潟県長岡市の酒造会社です。お福正宗で知られ速醸酛の発祥蔵でもある。福を招く越後銘酒"
+  },
+  "http://imayotsukasa.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://imayotsukasa.co.jp/",
+    "title": "今代司酒造株式会社"
+  },
+  "http://www.naitojouzou.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.naitojouzou.com/",
+    "title": "190年の伝統を受け継ぐ木曽三川の伏流水を使用した清酒・焼酎の酒蔵・酒造は愛知県稲沢市の内藤醸造株式会社"
+  },
+  "https://katoshuzoten.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://katoshuzoten.com/",
+    "title": "（有）加藤酒造店 – 佐渡の酒「金鶴」醸造元"
+  },
+  "http://www.shiokawa.biz/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.shiokawa.biz/",
+    "title": "塩川酒造株式会社"
+  },
+  "http://www.kiminoi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kiminoi.com/",
+    "title": "�N�̈�� - �V�������̒n�� -"
+  },
+  "https://www.taiyo-sake.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.taiyo-sake.co.jp/",
+    "title": "��m�� ������� | �V���E����̎𑠁@��m��"
+  },
+  "http://www.myokoshuzo.co.jp/": {
+    "state": "unverified",
+    "reason": "ECONNRESET"
+  },
+  "https://yosinogawa.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://yoshi1548.jp/",
+    "title": "吉乃川 | 新潟長岡市にある日本酒の蔵元"
+  },
+  "http://www.sakaroku-syuzo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.sakaroku-syuzo.co.jp/",
+    "title": "京ひな"
+  },
+  "https://www.takarayama-sake.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://takarayama-sake.co.jp/",
+    "title": "宝山FX合同会社 – グローバル市場の羅針盤として。"
+  },
+  "https://www.obata-shuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.obata-shuzo.com/home/",
+    "title": "�u�^��߁v�������b������ �������"
+  },
+  "http://www.matsunoi.net/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.matsunoi.net/",
+    "title": "松乃井酒造場"
+  },
+  "http://www.maitsuru.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://maitsuru.com/",
+    "title": "フロントページ - 恩田酒造"
+  },
+  "https://www.tochikura-syuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.tochikura-syuzo.com/",
+    "title": ""
+  },
+  "https://www.hakucho-sake.com/": {
+    "state": "unverified",
+    "reason": "ECONNRESET"
+  },
+  "http://www.niigata-meijo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.niigata-meijo.com/",
+    "title": "新潟銘醸株式会社 | 新潟・小千谷の酒　長者盛・越の寒中梅・冬将軍"
+  },
+  "http://www.soutenbou.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.soutenbou.jp/",
+    "title": "想天坊｜越後河忠酒造謹製｜河忠酒造株式会社"
+  },
+  "https://www.masukagami.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://masukagami.co.jp/",
+    "title": "新潟　日本酒　萬寿鏡 | 新潟の日本酒、加茂のお酒萬寿鏡"
+  },
+  "https://www.tsukimizunoike.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.tsukimizunoike.co.jp/",
+    "title": "猪又酒造株式会社 ｜ 新潟･糸魚川 品質本位の酒蔵"
+  },
+  "https://www.sakehitosuji.co.jp/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "https://tsunan-sake.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://tsunan-sake.com/",
+    "title": "TOP - 津南醸造株式会社"
+  },
+  "http://www.kaganoi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://kaganoi.co.jp/",
+    "title": "加賀の井酒造株式会社 – 加賀の井酒造株式会社"
+  },
+  "http://yukituru.com/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "https://www.musashino-shuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.musashino-shuzo.com/",
+    "title": "新潟県上越市の日本酒蔵元。地酒の販売、試飲、蔵見学、ネット販売。"
+  },
+  "https://www.jozen.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.jozen.co.jp/",
+    "title": "������¤ �������"
+  },
+  "http://www.ichishima.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.ichishima.jp/",
+    "title": "市島酒造"
+  },
+  "http://www.chiyonohikari.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://chiyonohikari.com/",
+    "title": "千代の光酒造 | アッサンブラージュで世界にただ１つの日本酒を"
+  },
+  "http://shinrai-1716.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.shinrai-1716.com/",
+    "title": "トップページ - 神雷 びんごのぢざけ 三輪酒造株式会社"
+  },
+  "https://www.himenoi.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.himenoi.com/",
+    "title": "姫の井｜石塚酒造株式会社 | 石塚酒造株式会社の公式ホームページ。越後里山の小さな作り酒屋"
+  },
+  "http://www.katafune.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.katafune.jp/",
+    "title": "竹田酒造店｜世界が認めた日本酒「かたふね」新潟の酒蔵"
+  },
+  "http://www.kikusui-sake.com/home/": {
+    "state": "not-found",
+    "status": 404,
+    "final": "https://www.kikusui-sake.com/home/"
+  },
+  "http://www.rihaku.co.jp/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "https://hakuryu-sake.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://hakuryu-sake.com/",
+    "title": "新潟清酒 醸造蔵元 白龍酒造"
+  },
+  "https://nechiotokoyama.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://nechiotokoyama.jp/",
+    "title": "根知男山・Nechi – 合名会社渡辺酒造店"
+  },
+  "http://www.echigotsurukame.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.echigotsurukame.com/",
+    "title": ""
+  },
+  "http://www.echigoshuzojo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://cs-design.sakura.ne.jp/es_wp_backup/",
+    "title": "新潟の地酒を手造りでお届け | 株式会社越後酒造場 | 越後杜氏の手造り蔵"
+  },
+  "http://www.tamazakura.com/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "https://kinshihai.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kinshihai.com/",
+    "title": "金鵄盃酒造（きんしはい） – 新潟の清酒 越後杜氏／村松／金鵄盃｜新潟県五泉市村松にある酒造です。"
+  },
+  "http://www.fukugao.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://fukugao.jp/",
+    "title": "福顔酒造株式会社 | FUKUGAO “SAKE” BREWERY CO., LTD – 真面目な手造り、五感による酒造り、福顔酒造"
+  },
+  "http://tenjinkk.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://tenjinkk.com/",
+    "title": "魚沼酒造株式会社"
+  },
+  "http://www.noutaka.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://noutaka.jp/",
+    "title": "能鷹醸造元　田中酒造株式会社 | 杜氏の技が守り続ける酒づくり"
+  },
+  "https://denemon.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.denemon.com/",
+    "title": "抖音号购买_正规抖音号交易平台_低价抖音号批发/出售交易网"
+  },
+  "http://www.seishu-kasen.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.tamurashuzojo.com/",
+    "title": "田村酒造場 ONLINE SHOP"
+  },
+  "http://www.ayumasamune.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.ayumasamune.com/",
+    "title": "鮎正宗酒造株式会社　- 新潟県妙高市/日本酒の製造 -　　　ホーム"
+  },
+  "http://www.kubiki-shuzo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kubiki-shuzo.co.jp/",
+    "title": "頚城酒造株式会社 | 地酒のつくり手として故郷を未来につなげる酒蔵を私たちは目指します"
+  },
+  "https://r.goope.jp/kojimashuzou": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://r.goope.jp/kojimashuzou/",
+    "title": "かんなびの里 (資)小島酒造店　栃木県塩谷町にある小さな酒蔵"
+  },
+  "http://www.suganadake.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://suganadake.com/",
+    "title": "ポケリット | 風俗嬢のお悩み相談室"
+  },
+  "http://sawahime.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://sawahime.co.jp/",
+    "title": "下野地酒 澤姫｜株式会社 井上清吉商店 – 栃木県宇都宮市の地酒『澤姫』"
+  },
+  "http://www.yukikura.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.yukikura.com/",
+    "title": "玉川酒造 越後ゆきくら館 TAMAGAWA BREWING COMPANY"
+  },
+  "http://sugitasyuzou.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://sugitasyuzou.co.jp/",
+    "title": "杉田酒造株式会社 - 栃木県小山市の日本酒製造"
+  },
+  "https://itp.ne.jp/info/346235291400000899/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "http://www.hatsuume.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://hatsuume.co.jp/",
+    "title": "高の井酒造 – その愉しみのそばに高の井酒造"
+  },
+  "http://azumarikishi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://azumarikishi.co.jp/",
+    "title": "トップページ - 栃木県那須烏山市のどうくつ酒蔵【株式会社島崎酒造】"
+  },
+  "http://asahisakae.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://asahisakae.com/",
+    "title": "相良酒造｜とちぎの地酒「朝日榮(朝日栄)」「東照」「三毳山」天保二年創業の日本酒蔵元"
+  },
+  "https://sohomare.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://sohomare.co.jp/",
+    "title": "惣譽酒造株式会社"
+  },
+  "http://www.matsunokotobuki.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.matsunokotobuki.jp/",
+    "title": "株式会社松井酒造店 | 栃木県塩谷町の下野杜氏が醸す日本酒蔵"
+  },
+  "https://www.kyokuko.net/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kyokuko.net/?lang=en",
+    "title": ""
+  },
+  "https://morito-brewery.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://morito-brewery.com/",
+    "title": "「十一正宗」森戸酒造｜栃木県矢板市"
+  },
+  "http://www.biwa.ne.jp/~asajio/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.biwa.ne.jp/~asajio/",
+    "title": "�𑢂�O�S�O�\\�N�@�󊝐�"
+  },
+  "http://www.nextftp.com/dotcom/sakuragawa/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://nextftp.com/dotcom/sakuragawa/",
+    "title": "�ґP���q���X|����|��|������|�����|����|���ċ��|�{����|�Ԃ���|�ܕS����|����|�Ȗ،�|�^���s|�Ȗ،��^���s"
+  },
+  "http://www.hokkokukaidou.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.hokkokukaidou.com/",
+    "title": ""
+  },
+  "http://www.shikisakura.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://shikisakura.co.jp/",
+    "title": "宇都宮酒造 株式会社（公式ホームページ）"
+  },
+  "https://blog.goo.ne.jp/20150304": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "http://www.biwa-cho.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.biwa-cho.com/",
+    "title": "�r�{�𑢇�"
+  },
+  "https://takeuchishuzo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://takeuchishuzo.co.jp/",
+    "title": "滋賀の竹内酒造株式会社が造る伝統と職人技の一杯をぜひお楽しみください"
+  },
+  "http://www.sakekaika.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.sakekaika.co.jp/",
+    "title": "第一酒造  開華"
+  },
+  "http://www.fujiihonke.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.fujiihonke.jp/",
+    "title": "蔵元 藤居本家"
+  },
+  "https://nishiborisyuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://nishiborisyuzo.com/",
+    "title": "西堀酒造｜若盛 門外不出 醸造元／日光街道小山蒸溜所"
+  },
+  "http://www.chiyonosono.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.chiyonosono.co.jp/",
+    "title": ""
+  },
+  "http://naminooto.com/jp/index.htmln": {
+    "state": "not-found",
+    "status": 404,
+    "final": "https://naminooto.com/jp/index.htmln"
+  },
+  "https://www.hatsusakura.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.hatsusakura.jp/",
+    "title": "佐瀬式搾りにこだわるうまい酒 地酒「初桜」滋賀甲賀市の酒造メーカー安井酒造場"
+  },
+  "https://tentaka.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.tentaka.co.jp/",
+    "title": "天鷹酒造株式会社｜有機日本酒"
+  },
+  "http://www.yachiya-sake.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.yachiya-sake.co.jp/",
+    "title": "�����u����߁v�������@�₿��𑢊�����Ё@�O�c����p�B ����˂̎�"
+  },
+  "https://www.mifuku.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://mifuku.co.jp/",
+    "title": "美冨久酒造株式会社"
+  },
+  "https://www.suzumasamune.com/": {
+    "state": "not-found",
+    "status": 404,
+    "final": "https://www.suzumasamune.com/"
+  },
+  "http://www.mujou.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.mujou.co.jp/",
+    "title": "日本酒.地酒.こだわりの宮本酒造店"
+  },
+  "https://www.notosuehiro.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.notosuehiro.com/",
+    "title": "能登末廣｜中島酒造店 | 奥能登のこだわり酒造"
+  },
+  "http://www.sake-sinsen.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.sake-sinsen.co.jp/",
+    "title": "TOP│東酒造株式会社｜小松の地酒「神泉（しんせん）」"
+  },
+  "http://www.nakamura-shuzou.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.nakamura-shuzou.co.jp/",
+    "title": "金沢の地酒-中村酒造株式会社"
+  },
+  "https://www.manzairaku.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://manzairaku.co.jp/",
+    "title": "石川県の酒蔵【萬歳楽】 | 日本酒・梅酒が有名な、歴史の深い酒蔵です"
+  },
+  "http://choseimai.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://choseimai.co.jp/",
+    "title": "久世酒造店 公式オンラインショップ / ホーム"
+  },
+  "http://f-shinkai.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.f-shinkai.com/",
+    "title": ""
+  },
+  "http://suzukabuto.blog.fc2.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://suzukabuto.blog.fc2.com/",
+    "title": "清酒「寿々兜」を醸す　望月酒造株式会社"
+  },
+  "http://www.hakutousyuzou.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.hakutousyuzou.jp/",
+    "title": "白藤酒造店"
+  },
+  "http://www.notohomare.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.notohomare.com/",
+    "title": ""
+  },
+  "http://www.o-eyama.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.o-eyama.com/",
+    "title": "松波酒造株式会社【大江山】-石川県能登町の日本酒・地酒"
+  },
+  "http://noguchishuzo.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://noguchishuzo.jp/",
+    "title": "売り出し中のドメイン名です"
+  },
+  "https://ikezuki.net/": {
+    "state": "unverified",
+    "reason": "ERR_TLS_CERT_ALTNAME_INVALID"
+  },
+  "http://www.kikuishi.com/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "http://www.tsukui.ne.jp/kubota/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.tsukui.ne.jp/kubota/",
+    "title": "久保田酒造"
+  },
+  "http://www.kounotsukasa.co.jp/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "https://shishinosato.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://shishinosato.com/",
+    "title": "｢獅子の里｣ 加賀・山中温泉の酒蔵｜松浦酒造"
+  },
+  "https://www.koganeishuzou.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.koganeishuzou.com/",
+    "title": "黄金井酒造-神奈川県あつぎの地酒"
+  },
+  "http://www.fukukoma.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.fukukoma.co.jp/",
+    "title": ""
+  },
+  "https://www.taniizumi.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.taniizumi.com/",
+    "title": "日本酒「谷泉」オフィシャルサイト - 株式会社鶴野酒造店"
+  },
+  "http://koshinotaka.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://koshinotaka.jp/",
+    "title": "福井の地酒•日本酒「越の鷹」を作る伊藤酒造"
+  },
+  "https://nishidesake.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://nishidesake.com/",
+    "title": "西出酒造"
+  },
+  "https://setosyuzo.ashigarigo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://setosyuzo.ashigarigo.com/",
+    "title": "瀬戸酒造店"
+  },
+  "http://www.hakusan-takasago.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.hakusan-takasago.jp/",
+    "title": "清酒 高砂 金谷酒造店のホームページ - 清酒 高砂 醸造元　株式会社 金谷酒造店のホームページ"
+  },
+  "http://www.ippongi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.ippongi.co.jp/",
+    "title": "一本義久保本店｜福井、奥越前勝山で日本酒「一本義」「伝心」を醸す酒蔵"
+  },
+  "https://www.genpeishuzo.com/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "http://www.hakoneyama.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.hakoneyama.co.jp/",
+    "title": "井上酒造ウェブサイト"
+  },
+  "https://sake-kansai.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://sake-kansai.com/",
+    "title": "片山酒造 関西・月暈｜福井の酒蔵・日本酒醸造"
+  },
+  "https://www.asukai1716.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.asukai1716.com/",
+    "title": "丹生酒造株式会社 - ｜福井県丹生郡越前町｜日本酒「飛鳥井(あすかい)」"
+  },
+  "http://www.yukikirara.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://yukikirara.co.jp/",
+    "title": "福井県今庄の酒蔵・畠山酒造｜代表銘柄「雪きらら」をはじめとする地酒づくり"
+  },
+  "http://www.maibijin.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.maibijin.com/",
+    "title": "福井・地酒・日本酒・清酒・舞美人醸造元美川酒造場"
+  },
+  "http://echizenmisaki.com/index.php": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://echizenmisaki.com/index.php",
+    "title": "����̨¢��ľ����"
+  },
+  "http://www.itinotani.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.itinotani.co.jp/",
+    "title": "清酒 一乃谷 宇野酒造場"
+  },
+  "http://tsukimaru.com/": {
+    "state": "unverified",
+    "status": 503,
+    "final": "http://tsukimaru.com/"
+  },
+  "https://www.yutaka-shuzou.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.yutaka-shuzou.com/",
+    "title": ""
+  },
+  "http://www.funaki-sake.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.funaki-sake.com/",
+    "title": "福井の地酒　北の庄・若鹿・富成喜を販売～舟木酒造合資会社～"
+  },
+  "http://www.fukuchitose.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.fukuchitose.com/",
+    "title": "福井の日本酒通販・ギフト｜山廃の日本酒蔵「福千歳」田嶋酒造株式会社"
+  },
+  "https://librom.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://librom.jp/",
+    "title": "LIBROM Craft Sake Brewery　(リブロム）"
+  },
+  "http://www.yasumoto-shuzo.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.hakugakusen.jp/",
+    "title": "白岳仙 | 福井県産酒造好適米十割仕込 | 安本酒造"
+  },
+  "http://kumonoi.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://kumonoi.jp/",
+    "title": "株式会社吉田金右衛門商店"
+  },
+  "http://www.morinokura.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.morinokura.co.jp/",
+    "title": "株式会社 杜の蔵　-福岡県久留米市の酒蔵「杜の蔵」のホームページ-"
+  },
+  "http://www.kurodabusi.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kurodabusi.com/",
+    "title": "������Ρ���Τ��¤�������WEB������"
+  },
+  "http://www.hiyokutsuru.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.hiyokutsuru.co.jp/",
+    "title": "比翼鶴酒造株式会社"
+  },
+  "http://kanhokuto.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kanhokuto.com/",
+    "title": "寒北斗酒造株式会社 - 30年後の還暦にも、福岡で一番美味い酒"
+  },
+  "https://www.asahikiku.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.asahikiku.jp/",
+    "title": "福岡・筑後の地酒「旭菊」asahikiku"
+  },
+  "http://kusugiku.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kusugiku.jp/",
+    "title": "林龍平酒造場"
+  },
+  "http://wakatakeya.sakura.ne.jp/wakatakeya_com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://wakatakeya.sakura.ne.jp/wakatakeya_com/",
+    "title": "��|���𑢏�́u�ꌣ���v"
+  },
+  "https://isonosawa.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://isonosawa.com/",
+    "title": "株式会社いそのさわ｜水と時が、酒になる"
+  },
+  "http://www.ogashuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.ogashuzo.com/",
+    "title": "大賀酒造株式会社 – 清酒・玉出泉 福岡県で一番古い酒蔵です"
+  },
+  "http://www.aizunishiki.jp/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "https://senkoma-shuzou.co.jp/aboutus.html": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://senkoma-shuzou.co.jp/aboutus.html",
+    "title": "千駒について [千駒酒造公式サイト]"
+  },
+  "http://ikekame.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://ikekame.com/maintenance.html",
+    "title": "ホームページ一時停止のお知らせ"
+  },
+  "http://ww35.tiki.ne.jp/~iwaki-syuzou/sakaya/sike.html": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://ww35.tiki.ne.jp/~iwaki-syuzou/sakaya/sike.html",
+    "title": "�l�Ǝ𑢓X"
+  },
+  "http://kikubijin.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kikubijin.co.jp/",
+    "title": "[公式] 菊美人酒造｜花を贈るように日本酒を"
+  },
+  "http://karoku-sake.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://karoku-sake.com/",
+    "title": "森山酒造 | 大正の創業より100年、福岡県小郡市内唯一の酒蔵。"
+  },
+  "https://daitengusyuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://daitengusyuzo.com/",
+    "title": "��ŷ���¤ | ʡ������ܼ�ξ�¤������ | ʡ�縩�ܻܵ�ͣ���¢�� |"
+  },
+  "http://www.okunomatsu.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.okunomatsu.co.jp/",
+    "title": ""
+  },
+  "https://www.aizuhomare.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.aizuhomare.jp/",
+    "title": "TOP - ほまれ酒造 - ほまれ酒造"
+  },
+  "http://www.sasaiwai.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.sasaiwai.com/",
+    "title": "笹祝酒造株式会社 | 新潟市で愛される地酒蔵 | 新潟市で愛される地酒蔵・笹祝酒造の紹介"
+  },
+  "https://arinokawa.net/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://arinokawa.net/",
+    "title": "有賀醸造合資会社｜日本酒製造・販売｜生粋左馬｜陣屋｜酒造｜酒造り体験｜虎マッコリ｜福島県白河市"
+  },
+  "http://www.yukikomachi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.yukikomachi.co.jp/",
+    "title": "�u�Ꮼ���v �L����Ё@�n�ӎ𑢖{�X"
+  },
+  "https://www.sake-suehiro.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://sake-suehiro.co.jp/",
+    "title": "末廣酒造株式会社"
+  },
+  "http://www.sasanokawa.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.sasanokawa.co.jp/",
+    "title": "笹の川酒造｜公式ウェブサイト"
+  },
+  "http://senkonari.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://senkonari.com/",
+    "title": "日本酒 千功成（ｾﾝｺｳﾅﾘ）の蔵元 – 福島県二本松市の日本酒｜千功成（ｾﾝｺｳﾅﾘ）の蔵元"
+  },
+  "http://hanaharu.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://hanaharu.co.jp/",
+    "title": "花春酒造オフィシャルサイト"
+  },
+  "http://www.sasamasamune.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.sasamasamune.com/",
+    "title": "笹正宗酒造株式会社｜名入れ日本酒、福島県喜多方市酒蔵"
+  },
+  "http://www.kitano87.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kitano87.jp/",
+    "title": "喜多の華酒造 – 蔵のまち喜多方"
+  },
+  "https://www.tatsuizumi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.tatsuizumi.co.jp/",
+    "title": ""
+  },
+  "https://aizumusume.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://aizumusume.co.jp/",
+    "title": "会津娘 | 髙橋庄作酒造店"
+  },
+  "http://www.kinsuisho.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kinsuisho.com/",
+    "title": "金水晶　四季の蔵 |"
+  },
+  "https://dainagawa.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://dainagawa.co.jp/",
+    "title": "大納川 - だいながわ 秋田県横手市の酒蔵"
+  },
+  "http://www.chiyomidori.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.chiyomidori.com/",
+    "title": "�H�c�̒n���@���� | �L����Љ��c�𑢓X"
+  },
+  "http://otokoyama.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://otokoyama.jp/",
+    "title": "福島県南会津田島の酒蔵 開当男山酒造 - 福島県南会津田島で十四代にわたり日本酒造りを営んでいる開当男山酒造。たゆまぬ努力と寒冷地独特のめぐまれた風土と清らかな水とで独自の酒造技術を生み、味を求めひたすら酒造りに取り組んでおります。"
+  },
+  "http://minenoyuki.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://minenoyuki.com/",
+    "title": "有限会社峰の雪酒造場 - 峰の雪酒造場"
+  },
+  "http://kikusuisyuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kikusuisyuzo.com/",
+    "title": "喜久水酒造\t \n \t\t｜トンネル地下貯蔵庫、醸蒸多知（かむたち）紹介"
+  },
+  "https://www.akitabare.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.akitabare.jp/",
+    "title": "清酒秋田晴　秋田酒造株式会社"
+  },
+  "http://www.fukunotomo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.fukunotomo.com/",
+    "title": "福乃友酒造 - 雪国秋田から「うめぇ」酒っこを全国へ"
+  },
+  "http://jizakemonogatari.net/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://jizakemonogatari.net/",
+    "title": "秋田の美味しい地酒をお届けいたします。お酒へのこだわりを持ったみなさまにお酒の素晴らしさを伝えます | 那波商店"
+  },
+  "https://www.bandaishuzou.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.bandaishuzou.com/",
+    "title": "磐梯酒造株式会社"
+  },
+  "http://tuzyun.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://tuzyun.com/",
+    "title": "通潤酒造 | 熊本・山都町にある日本酒の酒蔵"
+  },
+  "http://www.ranman.co.jp/ranman/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.ranman.co.jp/",
+    "title": "美酒爛漫 | 秋田銘醸株式会社"
+  },
+  "http://www.kawazu-syuzou.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kawazu-syuzou.com/",
+    "title": "熊本の地酒、日本酒や焼酎・無添加石鹸の製造｜河津酒造株式会社"
+  },
+  "http://www.bunbuku.net/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.bunbuku.net/",
+    "title": "分福酒造株式会社"
+  },
+  "http://www.yukitsubaki.co.jp/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "http://www.katsuragawa-sake.co.jp/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "http://www.hideyoshi.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.hideyoshi.co.jp/",
+    "title": "秋田の日本酒　秀よし - 鈴木酒造"
+  },
+  "http://www.funaotaki.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.funaotaki.com/",
+    "title": "船尾瀧（柴崎酒造）"
+  },
+  "https://matsuya-sakebrewery.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://matsuya-sakebrewery.jp/",
+    "title": "松屋酒造株式会社"
+  },
+  "http://www.sadaijin.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.sadaijin.co.jp/",
+    "title": "大利根酒造 尾瀬の地酒 左大臣"
+  },
+  "https://shimaokasyuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://shimaokasyuzo.com/",
+    "title": "【群馬泉】群馬県太田市 島岡酒造 公式サイト |"
+  },
+  "http://www.ippin.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.ippin.co.jp/",
+    "title": "吉久保酒造　一品"
+  },
+  "http://www.manaturu.com/japan/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.manaturu.com/japan/",
+    "title": "MANATURU – nihonsyu"
+  },
+  "http://www.egao-okusimizu.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.egao-okusimizu.com/",
+    "title": "egao okusimizu – 高橋酒造店"
+  },
+  "http://www.echigozakura.com/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "https://seitoku.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://seitoku.co.jp/",
+    "title": "聖徳銘醸株式会社 - 聖徳銘醸株式会社｜甘楽・富岡の地酒蔵"
+  },
+  "http://www.takashimizu.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.takashimizu.co.jp/",
+    "title": "秋田の地酒 – 高清水 –"
+  },
+  "http://www.sakenotaga.co.jp/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "http://www.kimibandai.sake-ten.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.kimibandai.sake-ten.jp/",
+    "title": "�N�ݑ� �c����"
+  },
+  "http://www.ishiokashuzo.co.jp/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "https://shiragiku-sake.jp/": {
+    "state": "unverified",
+    "status": 503,
+    "final": "https://shiragiku-sake.jp/"
+  },
+  "http://www.kujinoyama.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.kujinoyama.com/",
+    "title": ""
+  },
+  "http://isokura.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://isokura.jp/",
+    "title": "磯蔵酒造"
+  },
+  "http://www.minanogawa.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.minanogawa.jp/",
+    "title": "稲葉酒造 - 茨城県つくば市にある、伝統を土台に新しい酒造りに挑戦する酒蔵"
+  },
+  "http://www.meirishurui.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://meirishurui.com/",
+    "title": "明利酒類株式会社 | 茨城県水戸市の酒類総合メーカー"
+  },
+  "http://www.tsumugibijin.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.tsumugibijin.co.jp/",
+    "title": "[紬美人・つむぎ野・BRASSERIE JOZO] 野村醸造株式会社 - 茨城県常総市"
+  },
+  "http://www.kodamajozo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kodamajozo.co.jp/",
+    "title": "ヤマキウ秋田味噌 清酒太平山 小玉醸造株式会社"
+  },
+  "http://www.matsuzakari.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.matsuzakari.co.jp/",
+    "title": "トップページ - 松盛醸造元 - 岡部合名会社"
+  },
+  "https://www.kinokawa.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kinokawa.co.jp/",
+    "title": "株式会社杵の川 | 長崎県諫早市で天保10年より180年の歴史を誇る蔵元です。黎明やしぼりたて生原酒、磨き60などの地酒を製造。蔵見学、試飲、蔵開きイベントなど。"
+  },
+  "http://www.sudohonke.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.sudohonke.co.jp/",
+    "title": "須藤本家株式会社"
+  },
+  "http://www.hitorimusume.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://hitorimusume.co.jp/",
+    "title": "茨城の地酒 一人娘 （株）山中酒造店 | 茨城県常総市にある酒蔵です。大切な一人娘を育てるように愛情込めた酒造り。"
+  },
+  "https://www.sake-honjin.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.sake-honjin.com/",
+    "title": "本陣〜潜龍酒造オンラインショップ〜"
+  },
+  "http://www.nishinomon-yoshinoya.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://nishinomon-yoshinoya.com/",
+    "title": "西之門よしのや / TOPページ"
+  },
+  "https://www.eh-shuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.nhhomehealth.com/home-health-care-resources",
+    "title": "SLOT777 : Link Situs Slot Online Resmi Apk Daftar Slot Gacor Hari Ini Pasti JOKIJP"
+  },
+  "http://www.tokumasamune.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.tokumasamune.com/",
+    "title": "【徳正宗】萩原酒造株式会社 - 茨城の酒 天下の美酒 徳正宗"
+  },
+  "https://www.takanami-sake.com/index.html": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.takanami-sake.com/index.html",
+    "title": "信州の地酒「高波」"
+  },
+  "https://kametaya.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kametaya.co.jp/",
+    "title": "信州松本の酒蔵 亀田屋酒造店｜日本酒 アルプス正宗・亀乃世"
+  },
+  "http://www.wakamidori.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.wakamidori.com/",
+    "title": "トップぺージ | 株式会社 今井酒造店|長野市の地酒"
+  },
+  "http://www.nagaihonke.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.nagaihonke.co.jp/",
+    "title": "群馬県の株式会社永井本家。日本酒の酒造。地酒 銘酒 利根錦の醸造元。作り方。"
+  },
+  "http://www.yokobue.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.yokobue.co.jp/",
+    "title": "横笛 伊東酒造株式会社｜信州長野の地酒～大銘酒 横笛～のお酒をお届けします"
+  },
+  "http://www.miyamazakura.com/shop/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "https://hokuan.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://hokuan.co.jp/",
+    "title": "北安大國 ｜北アルプスと清流の恵み 真心で包む 北安醸造株式会社"
+  },
+  "https://www.senjyo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.senjyo.co.jp/",
+    "title": "株式会社仙醸 |日本酒、どぶろく、甘酒のおいしさを追求しています。"
+  },
+  "http://www.wadaryu.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://wadaryu.com/",
+    "title": "和田龍酒造｜信州上田・北国街道の造り酒屋"
+  },
+  "http://www.tenryohomare.co.jp/index.html": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.tenryohomare.co.jp/index.html",
+    "title": "バラ酒の天領誉－北信州の地酒と薔薇の花を漬け込んだバラ酒プリティエンジェルなど"
+  },
+  "http://www.isakasyuzou.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.isakasyuzou.co.jp/",
+    "title": "井坂酒造店"
+  },
+  "https://www.mcci.or.jp/www/yoikana/": {
+    "state": "not-found",
+    "status": 404,
+    "final": "https://www.mcci.or.jp/www/yoikana/"
+  },
+  "http://www.misuzunishiki.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.misuzunishiki.co.jp/",
+    "title": "������Д��V�𑢏�"
+  },
+  "http://www.asamadake.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.asamadake.com/",
+    "title": ""
+  },
+  "http://www.miyajima.net/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.miyajima.net/",
+    "title": "�M�B�̎� | �M�Z��"
+  },
+  "http://www.ninki.co.jp/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "https://shigaizumi.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://shigaizumi.jp/",
+    "title": "信州の地酒 志賀泉酒造株式会社"
+  },
+  "https://iwanami-sake.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://iwanami-sake.com/",
+    "title": "岩波酒造合資会社 | 150年愛される、信州・松本の美禄。"
+  },
+  "http://www.nakanorisan.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://nakanorisan.com/",
+    "title": "中善酒造店 | 長野・木曽谷の地酒製造・販売"
+  },
+  "http://www.yumegokoro.com/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "http://www.yauemon.co.jp/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "http://www.fukumuryo.co.jp/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "http://www.nanawarai.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.nanawarai.co.jp/",
+    "title": "七笑酒造株式会社｜信州木曽の地酒　銘酒「七笑」"
+  },
+  "https://sites.google.com/view/hatuuguisu?fbclid=IwAR12kO_Vbg4qvdOrS4aKZmUdF0UIpUsq_-tevIKjgVEsA7OJwmy6x2HJoSU": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://sites.google.com/view/hatuuguisu?fbclid=IwAR12kO_Vbg4qvdOrS4aKZmUdF0UIpUsq_-tevIKjgVEsA7OJwmy6x2HJoSU",
+    "title": "長野県の清酒「初鶯」焼酎「天雪」 木内醸造株式会社"
+  },
+  "http://www.takeshige-honke.co.jp/": {
+    "state": "not-found",
+    "status": 404,
+    "final": "https://takeshige-honke.jp/archive/"
+  },
+  "http://www.tamamura-honten.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.tamamura-honten.co.jp/",
+    "title": "��¼��Ź"
+  },
+  "https://kasuga-shuzo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kasuga-shuzo.co.jp/",
+    "title": "春日酒造"
+  },
+  "http://www.appale.ne.jp/~misuzu/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.appale.ne.jp/~misuzu/",
+    "title": "信州の地酒 美寿々酒造（株）"
+  },
+  "http://www.imanisiki.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.imanisiki.co.jp/",
+    "title": ""
+  },
+  "http://www.kadoguchi.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kadoguchi.jp/",
+    "title": "奥信濃の地酒　北光正宗　角口酒造店"
+  },
+  "https://www.keiryu.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.keiryu.jp/",
+    "title": "遠藤酒造場 公式オンラインショップ【日本酒 通販】 全国へ旨い日本酒を通販"
+  },
+  "http://www.kitsukura.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://kitsukura.co.jp/",
+    "title": "信州佐久 橘倉酒造"
+  },
+  "http://www.shusen.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://shusen.jp/",
+    "title": "������Ў�瑠��`�M�B�̎𑠁`�쒆���E�����E�j���@"
+  },
+  "http://www.kanchiku.com/": {
+    "state": "unverified",
+    "reason": "redirect-limit"
+  },
+  "http://www.obasute.co.jp/index.html": {
+    "state": "not-found",
+    "status": 404,
+    "final": "http://www.obasute.co.jp/index.html"
+  },
+  "http://www.sake-fukugen.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.sake-fukugen.com/",
+    "title": "福源酒造株式会社 – 創業宝歴八年"
+  },
+  "https://www.tsukiyoshino.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://en.tsukiyoshino.com/",
+    "title": ""
+  },
+  "http://www.matsuwo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.matsuwo.co.jp/",
+    "title": "信州の銘酒 松尾 MATSUWO：株式会社 高橋助作酒造店"
+  },
+  "http://www.reijin.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.reijin.com/",
+    "title": "麗人酒造株式会社"
+  },
+  "http://www.matsubaya-honten.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://matsubaya-honten.co.jp/",
+    "title": "松葉屋本店　北信流ニュース"
+  },
+  "http://honkin.net/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://honkin.net/",
+    "title": "酒ぬのや本金 – 信州・長野県諏訪の日本酒「本金」「太一」酒造元"
+  },
+  "https://matsu-midori.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://matsu-midori.com/",
+    "title": "松緑酒造"
+  },
+  "http://www.morishou.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.morishou.co.jp/",
+    "title": "盛田庄兵衛｜「朔田」「七力」「駒泉」「作田」を醸す青森の酒蔵"
+  },
+  "http://www.sasanohomare.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.sasanohomare.co.jp/",
+    "title": "笹井酒造 - 城下町松本のさけ 笹の誉 醸造元 笹井酒造株式会社｜長野県松本市の酒蔵"
+  },
+  "https://www.kurosawa.biz/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kurosawa.biz/",
+    "title": "黒澤酒造株式会社"
+  },
+  "https://narumijozoten.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://narumijozoten.com/",
+    "title": "鳴海醸造店 | 青森の地酒 日本酒"
+  },
+  "http://www.koten-sake.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://koten-sake.co.jp/",
+    "title": "信州諏訪の酒 - 髙天酒造株式会社"
+  },
+  "http://www.e-senju.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.e-senju.co.jp/",
+    "title": "千寿酒造株式会社 トップページ"
+  },
+  "http://sayogoromo.jimdo.com/": {
+    "state": "unverified",
+    "reason": "EPROTO"
+  },
+  "http://hamamatsushuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://hamamatsushuzo.com/",
+    "title": "出世城-浜松酒造株式会社（静岡県浜松市）"
+  },
+  "http://www.fujimasa-sake.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.fujimasa-sake.com/",
+    "title": "富士正酒造株式会社｜富士山に一番近い酒蔵｜静岡県富士宮市"
+  },
+  "http://www.asama-sakagura.co.jp/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "https://hananomai.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://hananomai.co.jp/",
+    "title": "花の舞酒造株式会社 静岡の地酒"
+  },
+  "https://www.momokawa.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.momokawa.co.jp/",
+    "title": "桃川株式会社 | 南部杜氏自醸清酒鑑評会　全国唯一 連続75回受賞"
+  },
+  "http://www.hananoi.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://hananoi.jp/",
+    "title": ""
+  },
+  "http://www.fujinishiki.com/page/item/index.html": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.fujinishiki.com/",
+    "title": "静岡観光・富士山の湧水で造る日本酒・地酒 ｜ 【公式】富士錦酒造株式会社"
+  },
+  "http://www.yushin-brewer.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.yushin-brewer.com/",
+    "title": "ライスパワーの勇心酒造"
+  },
+  "http://www.hakuinmasamune.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.hakuinmasamune.com/",
+    "title": "高嶋酒造株式会社 | 白隠正宗醸造"
+  },
+  "http://www.makino-shuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.makino-shuzo.com/",
+    "title": "牧野酒造合資会社"
+  },
+  "http://www.shizuoka-sake.jp/report/cent/suruga_data.html": {
+    "state": "not-found",
+    "status": 404,
+    "final": "https://www.shizuoka-sake.jp/report/cent/suruga_data.html"
+  },
+  "https://www.morikuni.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.morikuni.jp/",
+    "title": "�����Ʀ���ͣ��μ�¢�þ�Ʀ���¤��MORIKUNI��"
+  },
+  "http://www.shizuoka-sake.jp/report/cent/haginishiki_1.html?fbclid=IwAR16qIhHf241Rl-BYcT2R-ip4RyTFCP0yRAwOgz0hjfLqnc57zJT8GepZeI": {
+    "state": "not-found",
+    "status": 404,
+    "final": "https://www.shizuoka-sake.jp/report/cent/haginishiki_1.html?fbclid=IwAR16qIhHf241Rl-BYcT2R-ip4RyTFCP0yRAwOgz0hjfLqnc57zJT8GepZeI"
+  },
+  "http://www.tosatsuru.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://tosatsuru.co.jp/",
+    "title": "土佐鶴酒造公式サイト"
+  },
+  "https://niyodogawa.site/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "http://tottori-sake.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://tottori-sake.com/",
+    "title": "このドメインはお名前.comで取得されています。"
+  },
+  "http://shimanto-fujimusume.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://shimanto-fujimusume.com/",
+    "title": "四万十の酒蔵 藤娘 | オンラインストア"
+  },
+  "http://umetsu-sake.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://umetsu-sake.jp/",
+    "title": "梅津酒造／鳥取のおいしいお酒＿日本酒、焼酎、梅酒／お酒は米と米麹だけ／"
+  },
+  "https://akitora-sake.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://akitora-sake.com/",
+    "title": "高知の地酒、日本酒「安芸虎」｜有光酒造場【公式】"
+  },
+  "http://www.toyonoume.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.toyonoume.com/",
+    "title": "高木酒造株式会社"
+  },
+  "http://www.fukura-syuzou.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.fukura-syuzou.com/",
+    "title": "無題ドキュメント"
+  },
+  "http://g-beer.jp/kumezakura/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://g-beer.jp/kumezakura/",
+    "title": "久米桜酒造"
+  },
+  "https://fukugokoro.com/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "https://eikun.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://eikun.co.jp/",
+    "title": "英君酒造"
+  },
+  "http://www.yuki-sake.com/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "http://www.mutemuka.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://mutemuka.com/",
+    "title": "株式会社 無手無冠 -高知四万十の酒造会社-"
+  },
+  "http://www.suwaizumi.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://suwaizumi.jp/",
+    "title": "日本酒蔵元 - 諏訪泉｜諏訪酒造は安政６年（1859年）創業、鳥取県智頭町の酒造会社"
+  },
+  "http://www.aokishuzou.com/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "http://www.fuji-takasago.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://fuji-takasago.com/",
+    "title": "富士高砂酒造株式会社 – 富士高砂酒造株式会社、富士山麓の美酒、創業天保弐年、仕込み水の富士山伏流水（軟水）の素質により口当りの優しく少し甘味のある酒質、代々「能登杜氏」による「山廃仕込」「再仕込」等の味口造りです。"
+  },
+  "http://www.motooi.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.motooi.com/",
+    "title": "長野の地酒 本老の松 | 東飯田酒造店"
+  },
+  "http://www.ebara-shuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://ebara-shuzo.com/",
+    "title": "酒「伯陽長」醸造元｜株式会社江原酒造本店｜日本酒製造｜「伯陽長（はくようちょう）」各種｜「琴浦（ことうら）」｜「福永（ふくなが）」｜清酒｜販売｜鳥取"
+  },
+  "https://www.ilaka.co.jp/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  },
+  "https://www.rakuten.co.jp/kinmei/info.html": {
+    "state": "not-found",
+    "status": 404,
+    "final": "https://www.rakuten.co.jp/kinmei/info.html"
+  },
+  "http://www.ozakishuzo.com/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "http://www.hokosugi.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.hokosugi.com/",
+    "title": "鉾杉 河武醸造株式会社｜トップページ"
+  },
+  "https://sake-shirakiku.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://sake-shirakiku.jp/",
+    "title": "白杉酒造：食べるお米だけで造る酒蔵シラキク（shirakiku）"
+  },
+  "http://www.hanazakari.co.jp/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "https://kuramoto-sake.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kuramoto-sake.com/",
+    "title": "倉本酒造株式会社 – 地酒・日本酒｜奈良県奈良市都祁の造り酒屋"
+  },
+  "http://www.yahiko-shuzo.jp/": {
+    "state": "dns-unresolved",
+    "reason": "ENOTFOUND"
+  },
+  "http://www.ji-beer.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.ji-beer.co.jp/",
+    "title": "細川酒造株式会社｜蔵元直送・有機原料100％のオーガニック地ビール・100％純米酒の地酒「上げ馬」の通販"
+  },
+  "http://www.ususakura.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.ususakura.jp/",
+    "title": "���{�𑢏�"
+  },
+  "https://ikeura-shuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://ikeura-shuzo.com/",
+    "title": "池浦酒造株式会社│新潟地酒　日本酒　和楽互尊(わらくごそん)"
+  },
+  "https://r.goope.jp/sr-38-3821510022": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://r.goope.jp/sr-38-3821510022/",
+    "title": "清酒　小冨士　　島田酒造株式会社"
+  },
+  "http://www.shimizusyuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://www.shimizusyuzo.com/",
+    "title": "相模原市の清水酒造-伝統の酒造り-｜清水酒造 株式会社"
+  },
+  "https://www.sakunohana.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.sakunohana.jp/",
+    "title": "佐久の花"
+  },
+  "https://www.kaneishuzo.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.kaneishuzo.co.jp/",
+    "title": "金井酒造店（カネイシュゾウテン）- 神奈川県秦野市の日本酒酒蔵 | 通販"
+  },
+  "http://www.honshu-ichi.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.honshu-ichi.com/",
+    "title": "本洲一 醸造元｜梅田酒造場"
+  },
+  "http://kiyoizumigawa.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kiyoizumigawa.com/",
+    "title": "命の水を醸す｜清泉川 株式会社オードヴィ庄内【公式】"
+  },
+  "http://shizuokahirakishuzo.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://shizuokahirakishuzo.com/",
+    "title": "喜平 -静岡蔵謹醸- | 静岡平喜酒造株式会社"
+  },
+  "http://www.kin-kame.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kin-kame.co.jp/",
+    "title": "岡村本家 | 滋賀県豊郷町にある創業160年の近江地酒金亀・大星の酒蔵"
+  },
+  "http://www.naniwamasamune.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://naniwamasamune.com/",
+    "title": "大阪最古の酒蔵 浪花酒造｜浪花正宗公式・日本酒通販・酒蔵見学"
+  },
+  "http://kikusuisake.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://kikusuisake.co.jp/",
+    "title": "信州の地酒 喜久水酒造｜南信州 飯田市唯一の酒蔵 - 水と出会い、人が育てた「ここにしかない酒」を造る。地域と共に歩む「地酒」としての在り方を追求する南信州 下伊那唯一の酒蔵、喜久水酒造株式会社。"
+  },
+  "http://chikubu-sakura.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://chikubu-sakura.com/",
+    "title": "吉田酒造公式HP"
+  },
+  "https://sakaemasu.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.shimizuyasyuzo.co.jp/",
+    "title": "清水屋酒造"
+  },
+  "http://www.azumamine.com/": {
+    "state": "responded",
+    "status": 200,
+    "final": "http://azumamine.com/",
+    "title": "岩手県紫波郡の造り酒屋 吾妻嶺酒造店 - 南部杜氏発祥の地、紫波町の日本酒蔵 吾妻嶺酒造店のホームページです。販売店や新商品の情報や通販のご案内をしております。"
+  },
+  "http://www.suishinsake.co.jp/": {
+    "state": "responded",
+    "status": 200,
+    "final": "https://www.suishinsake.co.jp/",
+    "title": "醉心の蔵元 醉心山根本店"
+  },
+  "http://yoshinotomo.jp/": {
+    "state": "unverified",
+    "reason": "ABORT_ERR"
+  }
+}
