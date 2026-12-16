@@ -39,6 +39,8 @@ export default {
       return Response.redirect(new URL(`/shops/${legacyBrand[1]}`, url), 308);
     if (url.pathname === "/admin/brand-requests")
       return Response.redirect(new URL("/brands", url), 308);
+    if (url.pathname === "/contribute" || url.pathname === "/contribute/")
+      return Response.redirect(new URL("/help#contribute", url), 308);
 
     if (url.pathname === "/robots.txt" || url.pathname === "/sitemap.xml")
       return env.ASSETS.fetch(request);

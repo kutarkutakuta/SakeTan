@@ -296,6 +296,9 @@ nav {
   text-decoration: underline;
   text-underline-offset: 6px;
 }
+.header-directory-links .header-directory-menu-icon {
+  display: none;
+}
 @media (min-width: 801px) and (max-width: 1200px) {
   .header .logo-subtitle {
     display: none;
@@ -344,21 +347,65 @@ nav {
 .header-menu-details[open] .header-menu-close-icon {
   display: block;
 }
+.header-menu-panel {
+  z-index: 2;
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #e2d5c5;
+  border-radius: 16px;
+  background: #fffdf9;
+  box-shadow:
+    0 2px 6px #33231912,
+    0 14px 34px #33231926;
+}
 .header-menu-section > a {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  padding: 8px 10px;
-  border-radius: 9px;
-  color: var(--text);
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  color: #342a24;
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.5;
 }
-.header-menu-section > a:not(.button):is(:hover, [aria-current="page"]) {
+.header-menu-section > a:not(.button) > svg {
+  box-sizing: content-box;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 7px;
+  border-radius: 9px;
+  background: #f3ebe2;
+  color: #784d3d;
+}
+.header-menu-section > a:not(.button)::after {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  margin-inline-start: auto;
+  border-block-start: 1px solid currentColor;
+  border-inline-end: 1px solid currentColor;
+  color: #836a5a;
+  content: "";
+  transform: rotate(45deg);
+}
+.header-menu-section > a:not(.button):is(:hover, :focus-visible, [aria-current="page"]) {
   background: var(--tint);
-  color: var(--primary);
+  color: #84382d;
+}
+.header-menu-section > a:not(.button)[aria-current="page"] {
+  font-weight: 500;
+}
+.header-menu-section > a:not(.button):is(:hover, :focus-visible, [aria-current="page"]) > svg {
+  background: #ecd7ce;
+  color: inherit;
+}
+.header-menu-section > a:focus-visible {
+  outline: 2px solid #8d3e2b;
+  outline-offset: -2px;
 }
 .header-menu-section > a.button {
   justify-content: center;
@@ -370,7 +417,7 @@ nav {
   gap: 2px;
 }
 .header-menu-section + .header-menu-section {
-  padding-top: 6px;
+  padding-top: 8px;
   border-top: 1px solid var(--line);
 }
 .mobile-header-account .header-auth-link.button {
@@ -390,20 +437,14 @@ nav {
   }
   .header-menu-panel {
     position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    z-index: 2;
-    min-width: 168px;
-    padding: 6px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface);
-    box-shadow: 0 8px 24px #25252226;
+    top: calc(100% + 8px);
+    inset-inline-end: 0;
+    width: 248px;
   }
   .header-menu-section.header-menu-mobile-only {
     display: none;
   }
-  .header-menu-section + .header-menu-section {
+  .header-menu-mobile-only + .header-menu-section {
     padding-top: 0;
     border-top: 0;
   }
@@ -1901,6 +1942,34 @@ nav {
   margin-bottom: 16px;
   font-size: 24px;
 }
+.info-section[id],
+.info-section > h2[id] {
+  scroll-margin-top: 20px;
+}
+.help-section-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.help-section-links > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.help-section-links > a > svg {
+  flex: none;
+  color: var(--primary);
+}
+.help-section-links > a:is(:hover, :focus-visible) {
+  background: var(--tint);
+}
 .info-section-intro {
   margin-top: -8px;
   margin-bottom: 20px;
@@ -2008,9 +2077,6 @@ nav {
   border-color: #e4c98e;
   background: #fff8e9;
 }
-.help-callout-contact {
-  grid-column: 1 / -1;
-}
 .help-callout-heading,
 .help-access-heading {
   display: flex;
@@ -2094,14 +2160,6 @@ nav {
   padding-top: 18px;
   border-top: 1px solid var(--line);
 }
-.help-contact {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  color: var(--muted);
-  font-size: 16px;
-}
 .privacy-link-row a {
   display: inline-flex;
   align-items: center;
@@ -2110,14 +2168,6 @@ nav {
   font-size: 15px;
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-.privacy-link-row .help-contact a {
-  gap: 6px;
-  font-size: 16px;
-}
-
-.help-contact a svg {
-  transform: translateY(1px);
 }
 .privacy-link-row a:hover {
   color: var(--primary);
@@ -2138,6 +2188,11 @@ nav {
   margin-bottom: 10px;
   font-size: 21px;
 }
+.help-contribute-sections h3 {
+  margin-bottom: 10px;
+  font-size: 18px;
+  line-height: 1.55;
+}
 .policy-section p,
 .policy-section li {
   color: #4d4b46;
@@ -2155,6 +2210,11 @@ nav {
 }
 .policy-section li + li {
   margin-top: 6px;
+}
+.policy-section a {
+  color: #84382d;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .actions {
   display: flex;
@@ -5409,20 +5469,24 @@ a.directory-page-number:hover {
   }
   .header-menu-panel {
     position: fixed;
-    top: 56px;
-    right: 0;
-    z-index: 2;
-    display: grid;
+    top: 64px;
+    inset-inline-end: 12px;
     width: min(360px, calc(100vw - 24px));
-    max-height: calc(100dvh - 56px);
-    gap: 6px;
-    padding: 10px 12px;
+    max-height: calc(100dvh - 76px);
     overflow-y: auto;
-    border: 1px solid var(--line);
-    border-top: 0;
-    border-radius: 0 0 0 16px;
-    background: white;
-    box-shadow: 0 18px 42px rgba(45, 35, 25, 0.18);
+  }
+  .header-menu-directories {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .header-menu-directories > a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 7px 4px;
+  }
+  .header-menu-directories > a::after {
+    display: none;
   }
   .explore-grid {
     position: relative;

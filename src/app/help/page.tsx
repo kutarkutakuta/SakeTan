@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandIllustration } from "@/components/brand-illustration";
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
   CircleAlert,
@@ -13,11 +14,20 @@ import {
   UserRound,
 } from "lucide-react";
 
+const sectionLinks = [
+  ["important-title", "はじめに"],
+  ["marker-colors-title", "地図のマーカー"],
+  ["brand-ranking-title", "銘柄の色と並び順"],
+  ["usage-title", "ログインと使い方"],
+  ["contribute", "酒屋・酒蔵の皆さまへ"],
+  ["contact", "お問い合わせ"],
+] as const;
+
 export const metadata: Metadata = {
   alternates: { canonical: "/help" },
-  title: "ヘルプ",
+  title: "このサイトについて",
   description:
-    "さけのありかの特徴、掲載情報についての注意点、ログインの有無で利用できる機能をご案内します。",
+    "さけのありかの使い方と、酒屋・酒蔵からの情報提供、掲載内容の訂正・掲載停止をご案内します。",
 };
 
 export default function HelpPage() {
@@ -43,6 +53,15 @@ export default function HelpPage() {
         </div>
         <BrandIllustration />
       </section>
+
+      <nav className="help-section-links" aria-label="ページ内メニュー">
+        {sectionLinks.map(([id, label]) => (
+          <a key={id} href={`#${id}`}>
+            {label}
+            <ArrowDown size={16} aria-hidden="true" />
+          </a>
+        ))}
+      </nav>
 
       <section className="info-section" aria-labelledby="important-title">
         <h2 id="important-title">はじめに知ってほしいこと</h2>
@@ -97,17 +116,6 @@ export default function HelpPage() {
             </p>
           </article>
 
-          <article className="help-callout help-callout-contact">
-            <div className="help-callout-heading">
-              <Instagram size={22} aria-hidden="true" />
-              <h3>掲載内容の修正・削除について</h3>
-            </div>
-            <p>
-              店舗関係者の方で、店舗情報やInstagramのプロフィール画像の非表示、掲載内容の修正・削除をご希望の場合は、ページ下部のお問い合わせ窓口まで店名を添えてご連絡ください。
-              <br />
-              内容を確認のうえ、速やかに対応します。
-            </p>
-          </article>
         </div>
       </section>
 
@@ -280,10 +288,61 @@ export default function HelpPage() {
         </div>
       </section>
 
-      <div className="privacy-link-row">
-        <p className="help-contact">
-          お問い合わせ
+      <section
+        id="contribute"
+        className="info-section"
+        aria-labelledby="contribute-title"
+      >
+        <h2 id="contribute-title">酒屋・酒蔵の皆さまへ</h2>
+        <p className="info-section-intro">
+          さけのありかでは、情報提供を歓迎しております。お寄せいただいた情報は、内容を確認のうえ掲載に反映します。
+        </p>
+        <div className="policy-sections help-contribute-sections">
+          <section className="card policy-section">
+            <h3>お寄せいただきたい情報</h3>
+            <ul>
+              <li>
+                <strong>取扱銘柄・代表銘柄</strong>
+                {" "}店舗ごとの取扱銘柄や酒蔵の代表銘柄
+              </li>
+              <li>
+                <strong>特約店・正規取扱店</strong>
+                {" "}店名・支店名・所在地や、公式の取扱店一覧
+              </li>
+              <li>
+                <strong>店舗・酒蔵の情報</strong>
+                {" "}公式サイト・通販サイト・SNSのURL
+              </li>
+              <li>
+                <strong>掲載用のロゴ画像</strong>
+                {" "}掲載可能な画像のURL
+              </li>
+            </ul>
+            <p>取扱銘柄や取扱店が載っているページ・PDFのURLだけでもお送りいただけます。</p>
+          </section>
+          <section className="card policy-section">
+            <h3>掲載内容の訂正・掲載停止</h3>
+            <p>
+              店舗・酒蔵ページの掲載停止や、画像・リンクなど一部の取り下げも受け付けています。
+              該当ページのURLとご希望の対応をお知らせください。
+              掲載停止のご依頼では、店舗・酒蔵とのご関係を確認のうえ対応します。
+            </p>
+          </section>
+        </div>
+      </section>
+
+      <section
+        id="contact"
+        className="info-section"
+        aria-labelledby="contact-title"
+      >
+        <h2 id="contact-title">お問い合わせ</h2>
+        <p className="info-section-intro">
+          InstagramのDMでご連絡ください。情報提供や掲載に関するご依頼は、店舗名または酒蔵名、所在地、ご用件を添えてお送りください。
+        </p>
+        <div className="actions">
           <a
+            className="button"
             href="https://www.instagram.com/sakenoarika/"
             target="_blank"
             rel="noopener noreferrer"
@@ -291,7 +350,9 @@ export default function HelpPage() {
             <Instagram size={18} aria-hidden="true" />
             Instagram @sakenoarika
           </a>
-        </p>
+        </div>
+      </section>
+      <div className="privacy-link-row">
         <Link href="/privacy">
           プライバシーポリシー
           <ArrowRight size={18} aria-hidden="true" />

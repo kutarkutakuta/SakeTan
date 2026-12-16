@@ -4,12 +4,16 @@ import { useEffect, useState, type FocusEvent, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  CircleQuestionMark,
+  Factory,
   History,
+  Info,
   Map,
   Menu,
   Plus,
   Settings,
+  ShieldCheck,
+  Store,
+  Wine,
   X,
 } from "lucide-react";
 import { HeaderAuth, type HeaderViewer } from "@/components/header-auth";
@@ -17,9 +21,9 @@ import { fetchJson } from "@/lib/client";
 import { masterRegistrationHref } from "@/lib/master-navigation";
 
 const directoryLinks = [
-  { href: "/shops", label: "酒屋" },
-  { href: "/brands", label: "銘柄" },
-  { href: "/breweries", label: "酒蔵" },
+  { href: "/shops", label: "酒屋", icon: Store },
+  { href: "/brands", label: "銘柄", icon: Wine },
+  { href: "/breweries", label: "酒蔵", icon: Factory },
 ] as const;
 
 function HistoryLink() {
@@ -53,7 +57,7 @@ function DirectoryLinks() {
         <Map size={19} aria-hidden="true" />
         <span>地図</span>
       </Link>
-      {directoryLinks.map(({ href, label }) => (
+      {directoryLinks.map(({ href, label, icon: Icon }) => (
         <Link
           key={href}
           href={href}
@@ -63,7 +67,12 @@ function DirectoryLinks() {
               : undefined
           }
         >
-          {label}
+          <Icon
+            className="header-directory-menu-icon"
+            size={19}
+            aria-hidden="true"
+          />
+          <span>{label}</span>
         </Link>
       ))}
     </>
@@ -133,14 +142,24 @@ export function HeaderNavigation() {
         </summary>
         <span className="header-menu-backdrop" aria-hidden="true" />
         <div className="header-menu-panel">
-          <div className="header-menu-section header-menu-mobile-only">
+          <div className="header-menu-section header-menu-mobile-only header-menu-directories">
             <DirectoryLinks />
           </div>
           <div className="header-menu-section">
             <HistoryLink />
-            <Link href="/help">
-              <CircleQuestionMark size={19} aria-hidden="true" />
-              ヘルプ
+            <Link
+              href="/help"
+              aria-current={pathname === "/help" ? "page" : undefined}
+            >
+              <Info size={19} aria-hidden="true" />
+              このサイトについて
+            </Link>
+            <Link
+              href="/privacy"
+              aria-current={pathname === "/privacy" ? "page" : undefined}
+            >
+              <ShieldCheck size={19} aria-hidden="true" />
+              プライバシーポリシー
             </Link>
           </div>
           {viewer?.admin && (

@@ -1,6 +1,15 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    return [
+      {
+        source: "/contribute",
+        destination: "/help#contribute",
+        permanent: true,
+      },
+    ];
+  },
   async rewrites() {
     if (process.env.NODE_ENV !== "development") return [];
     // next dev does not run the Cloudflare router. Use the same browser-driven
