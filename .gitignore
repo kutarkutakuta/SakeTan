@@ -10,6 +10,7 @@ public/sitemap.xml
 *.tsbuildinfo
 .sites-runtime/
 test-results/
+/tmp/
 data/sakeno/raw/
 data/sakeno/parsed/
 data/sakeno/reports/

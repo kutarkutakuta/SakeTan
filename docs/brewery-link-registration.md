@@ -2,11 +2,13 @@
 
 ## 次回の再開地点
 
-Sakenomyの酒蔵1,642ページを取得して照合し、660蔵に公式サイト530件、Facebook 469件、X 207件、Instagram 234件を登録した。次回は `tmp/sakenomy-breweries/comparison.json` の照合保留と、DBの未登録項目から確認する。登録結果は `tmp/sakenomy-breweries/report.md` を参照。
+追加調査では、Instagram未登録で公式サイトがあった297蔵のトップ・会社案内などを確認し、Sakenomyや酒造組合の資料と合わせて16蔵にリンクを追加した。追加は公式サイト11件、Facebook 9件、X 5件、Instagram 13件。未登録分の個別検索は人気順で進める。確認済みのページはローカルの `tmp/sakenomy-breweries/night-subpages-0.json` にある。[登録結果](link-registration-reports/brewery-links-overnight.md) [最終追加分](link-registration-reports/brewery-links-overnight-final.md)
 
-続けて公式サイトとSakenomyのInstagram候補を照合し、125蔵にInstagramを追加した。候補ページにInstagramがあった20蔵のうち19蔵を登録し、国稀酒造は同じアカウントの既存登録があるため保留。公式サイトの確認結果と登録一覧は `tmp/sakenomy-breweries/instagram-website-checks.json` と `tmp/sakenomy-breweries/instagram-report.md` を参照。
+Sakenomyの酒蔵1,642ページを取得して照合し、660蔵に公式サイト530件、Facebook 469件、X 207件、Instagram 234件を登録した。次回はローカルの `tmp/sakenomy-breweries/comparison.json` の照合保留と、DBの未登録項目から確認する。[登録結果](link-registration-reports/sakenomy-brewery-links.md)
 
-旧字体、別表記、旧社名と蔵元の現行サイトを再照合し、62蔵に公式サイト62件、Facebook 43件、X 16件、Instagram 22件を追加した。Sakenomyに旧アカウントが掲載されている場合は、蔵元の公式サイトで案内されている現行アカウントを使った。登録一覧は `tmp/sakenomy-breweries/followup-links-report.md` を参照。
+続けて公式サイトとSakenomyのInstagram候補を照合し、125蔵にInstagramを追加した。候補ページにInstagramがあった20蔵のうち19蔵を登録し、国稀酒造は同じアカウントの既存登録があるため保留。公式サイトの確認結果はローカルの `tmp/sakenomy-breweries/instagram-website-checks.json` にある。[登録結果](link-registration-reports/sakenomy-brewery-instagram.md)
+
+旧字体、別表記、旧社名と蔵元の現行サイトを再照合し、62蔵に公式サイト62件、Facebook 43件、X 16件、Instagram 22件を追加した。Sakenomyに旧アカウントが掲載されている場合は、蔵元の公式サイトで案内されている現行アカウントを使った。[登録結果](link-registration-reports/brewery-links-followup.md)
 
 Instagram未登録の酒蔵の調査から再開する。全国人気順位100位までの未登録蔵と、地域ランキング付きの未登録蔵は一度確認した。全国順位を優先し、全国順位のない蔵は地域順位、同順位なら取扱店舗数の多い順で確認する。未調査の蔵を優先し、確認済みの候補は新しい情報が出たときに見直す。
 
