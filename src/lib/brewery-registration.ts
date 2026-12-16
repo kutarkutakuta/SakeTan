@@ -1,5 +1,6 @@
 import { mutate } from "./client";
-import { masterSchemas } from "./validation";
+import { instagramUsername } from "./instagram-brand-review";
+import { masterSchemas, placeIconUrl } from "./validation";
 import type { Brewery } from "./types";
 
 type BreweryRegistration = {
@@ -8,8 +9,12 @@ type BreweryRegistration = {
   prefecture: string;
   websiteUrl: string;
   socialUrls?: string[];
+  iconUrl?: string;
 };
-type SaveBrewery = (body: unknown) => Promise<{ id: string }>;
+type SaveBrewery = (
+  body: unknown,
+  source?: "instagram-profile",
+) => Promise<{ id: string }>;
 
 export async function registerBrewery(
   input: BreweryRegistration,
@@ -29,12 +34,27 @@ export async function registerBrewery(
       parsed.error.issues.find(({ path }) => path[0] === "social_urls")
         ?.message ?? "酒蔵名・かな・公式サイトの入力内容を確認してください",
     );
-  const result = await save({
-    kind: "master",
-    type: "brewery",
-    id: null,
-    data: parsed.data,
-    reason: null,
-  });
-  return { id: result.id, ...parsed.data, is_active: true };
+  const iconUrl = placeIconUrl.safeParse(input.iconUrl);
+  if (!iconUrl.success) throw new Error("HTTPSの画像URLを指定してください");
+  const icon = iconUrl.data
+    ? { image_url: iconUrl.data, use_image_url: true }
+    : undefined;
+  const hasInstagram = parsed.data.social_urls?.some(instagramUsername);
+  const result = await save(
+    {
+      kind: "master",
+      type: "brewery",
+      id: null,
+      data: parsed.data,
+      reason: null,
+      ...(icon ? { breweryIconUrl: icon.image_url } : {}),
+    },
+    hasInstagram ? "instagram-profile" : undefined,
+  );
+  return {
+    id: result.id,
+    ...parsed.data,
+    is_active: true,
+    ...(icon ? { icon } : {}),
+  };
 }

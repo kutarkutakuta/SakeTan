@@ -4,7 +4,7 @@ import { prefectures } from "./brand-index";
 import { socialPlatform, socialLinkSlots } from "./social-links";
 const optionalText = z.string().trim().max(150).nullable();
 const prefecture = z.enum(prefectures);
-const placeIconUrl = z
+export const placeIconUrl = z
   .string()
   .trim()
   .max(2048)

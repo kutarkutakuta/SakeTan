@@ -1500,6 +1500,47 @@ test("shop brand previews return the total with only the requested top rows", as
     [shop, otherBrand],
   );
 });
+test("shop and brewery registration save custom icons atomically", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const image = "https://example.com/new-place.png";
+    const newShop = {
+      name: "新規アイコン検証酒店",
+      name_kana: "しんきあいこんけんしょうさけてん",
+      prefecture: "東京都",
+      city: "千代田区",
+      latitude: 35.68,
+      longitude: 139.76,
+    };
+    const newBrewery = { name: "新規アイコン検証酒造" };
+    await asUser(admin);
+    for (const [type, data, table] of [
+      ["shop", newShop, "shops"],
+      ["brewery", newBrewery, "breweries"],
+    ] as const) {
+      const sql = `select public.save_${type}_with_icon(null,$1,null,$2)`;
+      await db.exec("savepoint invalid_new_icon");
+      await assert.rejects(db.query(sql, [data, "http://example.com/logo.png"]), /check constraint/);
+      await db.exec("rollback to savepoint invalid_new_icon");
+      assert.equal(
+        await scalar<number>(`select count(*)::int from public.${table} where name=$1`, [
+          data.name,
+        ]),
+        0,
+      );
+      const id = await scalar(sql, [data, image]);
+      assert.equal(
+        await scalar(`select image_url from public.${type}_icons where ${type}_id=$1 and use_image_url`, [
+          id,
+        ]),
+        image,
+      );
+    }
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
 test("shop URL icons follow the public setting and can switch back to Instagram", async () => {
   await db.exec("reset role; begin");
   try {

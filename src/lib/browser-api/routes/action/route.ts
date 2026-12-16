@@ -140,14 +140,11 @@ export async function handleAction(
       p.breweryIconUrl !== undefined || p.shopIconUrl !== undefined;
     if (iconChange) {
       if (
-        !p.id ||
         (p.breweryIconUrl !== undefined && p.type !== "brewery") ||
         (p.shopIconUrl !== undefined && p.type !== "shop")
       )
         return Response.json(
-          {
-            error: "アイコンの変更には登録済みの酒屋または酒蔵を指定してください",
-          },
+          { error: "アイコンを設定する酒屋または酒蔵を指定してください" },
           { status: 400 },
         );
       const isShop = p.type === "shop";

@@ -94,3 +94,27 @@ test("brewery social links are classified by hostname and validated before regis
     /同じSNSのURLは1件/,
   );
 });
+
+test("inline registration saves a custom icon and requests Instagram retrieval", async () => {
+  const image = "https://example.test/logo.png";
+  const input = {
+    name: "酒造",
+    nameKana: "",
+    prefecture: "",
+    websiteUrl: "",
+    iconUrl: ` ${image} `,
+    socialUrls: ["https://www.instagram.com/brewery/"],
+  };
+  const brewery = await registerBrewery(input, async (body, source) => {
+    assert.equal(source, "instagram-profile");
+    assert.equal((body as { breweryIconUrl: string }).breweryIconUrl, image);
+    return { id };
+  });
+  assert.deepEqual(brewery.icon, { image_url: image, use_image_url: true });
+  await assert.rejects(
+    registerBrewery({ ...input, iconUrl: "" }, async () =>
+      assert.fail("an empty image URL must not be saved"),
+    ),
+    /HTTPSの画像URL/,
+  );
+});

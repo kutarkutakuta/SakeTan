@@ -50,7 +50,7 @@ export function MasterForm({
   const websiteField =
     type === "brewery" ? "website_url" : "official_website_url";
   const showIcon =
-    type !== "brand" && Boolean(id) && admin && initial.is_active !== false;
+    type !== "brand" && admin && initial.is_active !== false;
   const icon = (initial as { icon?: PlaceIcon | null }).icon;
   const pendingBrand =
     type === "brand" &&

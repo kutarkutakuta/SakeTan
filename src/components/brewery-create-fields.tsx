@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { SocialLinkFields } from "./social-link-fields";
 import { PrefectureRadioGroup } from "./prefecture-radio-group";
+import { PlaceIconFields } from "./place-icon-fields";
 import { registerBrewery } from "@/lib/brewery-registration";
 import { errorMessage } from "@/lib/client";
 import type { Brewery } from "@/lib/types";
@@ -34,6 +35,9 @@ export function BreweryCreateFields({
         nameKana,
         prefecture,
         websiteUrl,
+        iconUrl: fieldsRef.current?.querySelector<HTMLInputElement>(
+          'input[name="place_icon_url"]',
+        )?.value,
         socialUrls: Array.from(
           fieldsRef.current?.querySelectorAll<HTMLInputElement>(
             'input[name="social_urls"]',
@@ -98,6 +102,7 @@ export function BreweryCreateFields({
         />
       </label>
       <SocialLinkFields />
+      <PlaceIconFields label="酒蔵アイコン" />
       {error && (
         <p className="notice error" role="alert">
           {error}
