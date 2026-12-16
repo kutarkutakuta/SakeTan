@@ -11,8 +11,8 @@ export function TokkuriIcon({ size }: { size: number }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="M9 3h6v2h-1v4c0 1.5.7 2.5 2.1 3.9a5.5 5.5 0 0 1 1.9 4.2c0 2.6-2.1 3.9-6 3.9s-6-1.3-6-3.9a5.5 5.5 0 0 1 1.9-4.2C9.3 11.5 10 10.5 10 9V5H9z" />
-      <path d="M8.5 16.5h7" />
+      <path d="M5 3h8l-2 3v1.5c0 2.8 3.5 4.4 3.5 8.5v3a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-3C3.5 11.9 7 10.3 7 7.5V6Z" />
+      <path d="M16.5 16.5H22l-1.2 3.1a2 2 0 0 1-1.9 1.4h-1.4" />
     </svg>
   );
 }

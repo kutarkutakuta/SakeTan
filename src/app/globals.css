@@ -5517,6 +5517,18 @@ a.directory-page-number:hover {
   .header-menu-directories > a::after {
     display: none;
   }
+  .header-menu-directories > a > svg.header-directory-menu-icon {
+    --card-art-background: transparent;
+    --card-art-shadow: transparent;
+    --card-art-outline: #5c3d2d;
+    --card-art-outline-width: 2.2;
+    --card-art-accent: #a04836;
+    --place-art-roof: #866552;
+    --place-art-sugidama: #5f673c;
+    width: 24px;
+    height: 24px;
+    padding: 4px;
+  }
   .explore-grid {
     position: relative;
     display: grid;

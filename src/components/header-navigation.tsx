@@ -1,31 +1,57 @@
 "use client";
 
-import { useEffect, useState, type FocusEvent, type MouseEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type FocusEvent,
+  type MouseEvent,
+} from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bell,
-  Factory,
+  CircleQuestionMark,
   History,
-  Info,
   Map,
   Menu,
   Plus,
   Settings,
   ShieldCheck,
-  Store,
-  Wine,
   X,
 } from "lucide-react";
 import { HeaderAuth, type HeaderViewer } from "@/components/header-auth";
+import { BrandBottleArt } from "@/components/brand-card-art";
+import { PlaceCardArt } from "@/components/place-card-art";
 import { latestAnnouncementTime } from "@/lib/announcements";
 import { fetchJson } from "@/lib/client";
 import { masterRegistrationHref } from "@/lib/master-navigation";
 
 const directoryLinks = [
-  { href: "/shops", label: "酒屋", icon: Store },
-  { href: "/brands", label: "銘柄", icon: Wine },
-  { href: "/breweries", label: "酒蔵", icon: Factory },
+  {
+    href: "/shops",
+    label: "酒屋",
+    icon: (
+      <PlaceCardArt
+        type="shop"
+        className="header-directory-menu-icon"
+      />
+    ),
+  },
+  {
+    href: "/brands",
+    label: "銘柄",
+    icon: <BrandBottleArt className="header-directory-menu-icon" />,
+  },
+  {
+    href: "/breweries",
+    label: "酒蔵",
+    icon: (
+      <PlaceCardArt
+        type="brewery"
+        className="header-directory-menu-icon"
+      />
+    ),
+  },
 ] as const;
 
 const seenAnnouncementKey = "saketan:announcements:seen";
@@ -99,7 +125,7 @@ function DirectoryLinks() {
         <Map size={19} aria-hidden="true" />
         <span>地図</span>
       </Link>
-      {directoryLinks.map(({ href, label, icon: Icon }) => (
+      {directoryLinks.map(({ href, label, icon }) => (
         <Link
           key={href}
           href={href}
@@ -109,11 +135,7 @@ function DirectoryLinks() {
               : undefined
           }
         >
-          <Icon
-            className="header-directory-menu-icon"
-            size={19}
-            aria-hidden="true"
-          />
+          {icon}
           <span>{label}</span>
         </Link>
       ))}
@@ -196,7 +218,7 @@ export function HeaderNavigation() {
               href="/help"
               aria-current={pathname === "/help" ? "page" : undefined}
             >
-              <Info size={19} aria-hidden="true" />
+              <CircleQuestionMark size={19} aria-hidden="true" />
               このサイトについて
             </Link>
             <Link
