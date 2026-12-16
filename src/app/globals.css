@@ -5995,7 +5995,7 @@ a.directory-page-number:hover {
   }
 }
 
-.place-url-art .instagram-profile-thumbnail img {
+.place-url-art :is(.instagram-profile-thumbnail, .instagram-profile-preview) img {
   object-fit: contain;
 }
 .place-icon-settings {

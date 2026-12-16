@@ -85,6 +85,12 @@ export type ShopBrand = {
 };
 export type ShopBrandStatus = "available" | "unavailable" | "incorrect";
 
+export type InstagramProfileStatus =
+  | "saved"
+  | "no-image"
+  | "rate-limited"
+  | "unavailable";
+
 export type PostShop = Pick<
   Shop,
   | "id"

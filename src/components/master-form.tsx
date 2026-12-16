@@ -247,10 +247,20 @@ export function MasterForm({
         },
         hasInstagram ? "instagram-profile" : undefined,
       );
+      const savedMessage = id
+        ? `${entityLabels[type]}の変更を保存しました`
+        : `${entityLabels[type]}を登録しました`;
+      const profileStatus = result.instagramProfileStatus;
+      const profileMessage = profileStatus
+        ? {
+            saved: "Instagramアイコンを取得しました",
+            "no-image": "Instagramからアイコン画像が返りませんでした",
+            "rate-limited": "Instagramの利用制限によりアイコンを取得できませんでした",
+            unavailable: "Instagramアイコンを取得できませんでした",
+          }[profileStatus]
+        : null;
       showToast(
-        id
-          ? `${entityLabels[type]}の変更を保存しました`
-          : `${entityLabels[type]}を登録しました`,
+        profileMessage ? `${savedMessage}。 ${profileMessage}` : savedMessage,
       );
       finishSave(result.id);
     } catch (e) {

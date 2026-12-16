@@ -1,4 +1,5 @@
 import { browserApi } from "@/lib/browser-api";
+import type { InstagramProfileStatus } from "@/lib/types";
 
 type ApiError = { error?: unknown };
 
@@ -76,7 +77,10 @@ export async function mutate<T = string>(
   body: unknown,
   source?: "instagram" | "instagram-profile",
 ) {
-  const result = await fetchJson<{ id: T }>(
+  const result = await fetchJson<{
+    id: T;
+    instagramProfileStatus?: InstagramProfileStatus;
+  }>(
     source === "instagram"
       ? "/api/instagram/recent-posts"
       : source === "instagram-profile"

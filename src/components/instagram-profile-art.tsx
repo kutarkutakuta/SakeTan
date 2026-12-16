@@ -20,85 +20,54 @@ export function InstagramProfileArt({
   eager?: boolean;
   interactive?: boolean;
 }) {
-  const profile =
-    account?.is_active !== false
-      ? account?.social_urls?.map(instagramUsername).find(Boolean)
-      : null;
+  if (!account || account.is_active === false) return fallback;
+  const customImage = account.icon?.use_image_url ? account.icon.image_url : null;
+  const profile = customImage
+    ? null
+    : account.social_urls?.map(instagramUsername).find(Boolean);
   const image =
-    profile && account?.instagram_profile?.username === profile
+    customImage ??
+    (profile && account.instagram_profile?.username === profile
       ? instagramProfileImageUrl(account.instagram_profile.image_url)
-      : null;
-  if (account?.is_active !== false && account?.icon?.use_image_url) {
-    const url = account.icon.image_url;
-    return (
-      <PlaceUrlArt key={url} image={url} eager={eager} fallback={fallback} />
-    );
-  }
-  if (!image || !account) return fallback;
+      : null);
+  if (!image) return fallback;
   return (
     <ProfileImage
       key={image}
       image={image}
-      name={account.name}
+      description={
+        customImage
+          ? `${account.name}のアイコン画像`
+          : `${account.name}のInstagramプロフィール画像`
+      }
       eager={eager}
       interactive={interactive}
       fallback={fallback}
+      customImage={Boolean(customImage)}
     />
-  );
-}
-
-function PlaceUrlArt({
-  image,
-  eager,
-  fallback,
-}: {
-  image: string;
-  eager: boolean;
-  fallback: ReactNode;
-}) {
-  const [loaded, setLoaded] = useState(false);
-  return (
-    <span
-      className="brand-card-art place-card-art instagram-profile-art place-url-art"
-      data-loaded={loaded}
-    >
-      {fallback}
-      <span className="instagram-profile-thumbnail">
-        <Image
-          unoptimized
-          src={image}
-          width={36}
-          height={36}
-          alt=""
-          loading={eager ? "eager" : "lazy"}
-          referrerPolicy="no-referrer"
-          onLoad={() => setLoaded(true)}
-          onError={() => setLoaded(false)}
-        />
-      </span>
-    </span>
   );
 }
 
 function ProfileImage({
   image,
-  name,
+  description,
   eager,
   interactive,
   fallback,
+  customImage,
 }: {
   image: string;
-  name: string;
+  description: string;
   eager: boolean;
   interactive: boolean;
   fallback: ReactNode;
+  customImage: boolean;
 }) {
   const [loaded, setLoaded] = useState(false);
   const previewId = useId();
   const anchorName = `--instagram-profile-${previewId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const previewRef = useRef<HTMLSpanElement>(null);
   const pinned = useRef(false);
-  const description = `${name}のInstagramプロフィール画像`;
   const thumbnail = (
     <Image
       unoptimized
@@ -115,7 +84,10 @@ function ProfileImage({
 
   return (
     <span
-      className="brand-card-art place-card-art instagram-profile-art"
+      className={
+        "brand-card-art place-card-art instagram-profile-art" +
+        (customImage ? " place-url-art" : "")
+      }
       data-loaded={loaded}
       onPointerEnter={(event) => {
         if (
