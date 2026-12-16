@@ -52,6 +52,7 @@ for (const route of [
   "detail-shell",
   "account",
   "admin",
+  "announcements",
   "brands",
   "breweries",
   "shops",

@@ -136,6 +136,11 @@ export const actionSchema = z.discriminatedUnion("kind", [
     is_deleted: z.boolean(),
   }),
   z.object({
+    kind: z.literal("admin_remove_shop_brand"),
+    shop_id: z.uuid(),
+    brand_id: z.uuid(),
+  }),
+  z.object({
     kind: z.literal("shop_brand_status"),
     shop_id: z.uuid(),
     brand_id: z.uuid(),

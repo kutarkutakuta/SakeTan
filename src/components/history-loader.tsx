@@ -27,6 +27,7 @@ const statusNames: Record<string, string> = {
   available: "取扱あり",
   unavailable: "現在は取扱なし",
   incorrect: "誤った取扱情報",
+  removed: "取扱登録を削除",
   pending: "申請中",
   approved: "登録済み",
   rejected: "却下",

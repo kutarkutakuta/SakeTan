@@ -18,7 +18,7 @@ type PostData = {
   shop: PostShop;
   shopRelations: PostShopRelation[];
   copyAllowed: boolean;
-  brandInfoToggleAllowed: boolean;
+  admin: boolean;
 };
 
 export function PostPageLoader() {
@@ -73,18 +73,25 @@ export function PostPageLoader() {
     return () => controller.abort();
   }, [load]);
 
-  function updateRelationStatus(brandId: string, status: ShopBrandStatus) {
-    setData((current) =>
-      current && current.shop.id === shopId
-        ? {
-            ...current,
-            relationStatuses: new Map(current.relationStatuses).set(
-              brandId,
-              status,
+  function updateRelationStatus(
+    brandId: string,
+    status: ShopBrandStatus | null,
+  ) {
+    setData((current) => {
+      if (!current || current.shop.id !== shopId) return current;
+      const relationStatuses = new Map(current.relationStatuses);
+      if (status) relationStatuses.set(brandId, status);
+      else relationStatuses.delete(brandId);
+      return {
+        ...current,
+        relationStatuses,
+        shopRelations: status
+          ? current.shopRelations
+          : current.shopRelations.filter(
+              (relation) => relation.brand_id !== brandId,
             ),
-          }
-        : current,
-    );
+      };
+    });
   }
 
   function updateBrandInfoRequest(shopId: string, enabled: boolean) {
@@ -139,7 +146,7 @@ export function PostPageLoader() {
             onRelationStatusChange={updateRelationStatus}
             onReloadRelations={load}
             copyAllowed={data.copyAllowed}
-            brandInfoToggleAllowed={data.brandInfoToggleAllowed}
+            admin={data.admin}
             onBrandInfoRequestChange={updateBrandInfoRequest}
           />
         ))}

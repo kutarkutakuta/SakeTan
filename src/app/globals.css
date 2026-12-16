@@ -237,11 +237,10 @@ nav {
   gap: 22px;
   font-size: 14px;
 }
-.header-navigation,
-.header-desktop-links {
+.header-navigation {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 8px;
 }
 .header .header-auth-link.button,
 .header .header-menu-trigger {
@@ -263,7 +262,8 @@ nav {
   color: #8d3e2b;
 }
 .header .header-auth-link:focus-visible,
-.header .header-menu-trigger:focus-visible {
+.header .header-menu-trigger:focus-visible,
+.header .header-announcement-link:focus-visible {
   outline: 2px solid #8d3e2b;
   outline-offset: 3px;
 }
@@ -303,7 +303,6 @@ nav {
   .header .logo-subtitle {
     display: none;
   }
-  .header-desktop-links,
   .header-directory-links {
     gap: 12px;
   }
@@ -322,13 +321,16 @@ nav {
 .header-menu-close-icon {
   display: none;
 }
-.header-menu-trigger {
+.header-menu-trigger,
+.header-announcement-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 44px;
   height: 44px;
   min-height: 44px;
+}
+.header-menu-trigger {
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -336,6 +338,26 @@ nav {
   color: var(--text);
   cursor: pointer;
   list-style: none;
+}
+.header-announcement-link {
+  position: relative;
+  flex: none;
+  border-radius: 6px;
+  color: var(--text);
+  transition: color 160ms ease;
+}
+.header-announcement-link:is(:hover, :focus-visible, [aria-current="page"], [data-unread="true"]) {
+  color: var(--primary);
+}
+.header-announcement-link[data-unread="true"]::after {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--primary);
+  content: "";
 }
 .header-menu-details[open] .header-menu-trigger {
   border-color: var(--primary);
@@ -2187,6 +2209,12 @@ nav {
 .policy-section h2 {
   margin-bottom: 10px;
   font-size: 21px;
+}
+.announcement-card > time {
+  display: block;
+  margin-bottom: 6px;
+  color: #6b5d52;
+  font-size: 14px;
 }
 .help-contribute-sections h3 {
   margin-bottom: 10px;
@@ -5455,7 +5483,8 @@ a.directory-page-number:hover {
   .header-navigation {
     gap: 4px;
   }
-  .header-desktop-links {
+  .header-directory-links,
+  .header-desktop-auth {
     display: none;
   }
   .header-menu-backdrop {

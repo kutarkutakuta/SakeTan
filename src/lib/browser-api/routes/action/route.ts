@@ -67,6 +67,11 @@ export async function handleAction(
       p_status: p.status,
       p_reason: p.reason,
     });
+  else if (p.kind === "admin_remove_shop_brand")
+    result = await db.rpc("admin_remove_shop_brand", {
+      p_shop_id: p.shop_id,
+      p_brand_id: p.brand_id,
+    });
   else if (p.kind === "shop_brand_copy")
     result = await db.rpc("copy_shop_brands", {
       p_source_shop_id: p.source_shop_id,

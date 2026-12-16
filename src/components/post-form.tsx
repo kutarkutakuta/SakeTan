@@ -77,16 +77,19 @@ export function PostForm({
   onRelationStatusChange,
   onReloadRelations,
   copyAllowed,
-  brandInfoToggleAllowed,
+  admin,
   onBrandInfoRequestChange,
 }: {
   shop: PostShop;
   shopRelations: PostShopRelation[];
   relationStatuses: ReadonlyMap<string, ShopBrandStatus>;
-  onRelationStatusChange: (brandId: string, status: ShopBrandStatus) => void;
+  onRelationStatusChange: (
+    brandId: string,
+    status: ShopBrandStatus | null,
+  ) => void;
   onReloadRelations: () => Promise<void>;
   copyAllowed: boolean;
-  brandInfoToggleAllowed: boolean;
+  admin: boolean;
   onBrandInfoRequestChange: (shopId: string, enabled: boolean) => void;
 }) {
   const { showToast } = useToast();
@@ -350,25 +353,39 @@ export function PostForm({
     }
   }
 
-  async function changeStatus(brand: Brand, nextStatus: ShopBrandStatus) {
+  async function changeStatus(
+    brand: Brand,
+    nextStatus: ShopBrandStatus | "remove",
+  ) {
     const previous = relationStatuses.get(brand.id);
     if (!previous || previous === nextStatus || working.has(brand.id)) return;
+    if (
+      nextStatus === "remove" &&
+      (!admin || !window.confirm(`「${brand.name}」の取扱登録を削除しますか？`))
+    )
+      return;
     setWorking((current) => new Set(current).add(brand.id));
     try {
-      await mutate({
-        kind: "shop_brand_status",
-        shop_id: shop.id,
-        brand_id: brand.id,
-        status: nextStatus,
-        reason: null,
-      });
-      onRelationStatusChange(brand.id, nextStatus);
-      showToast(`${brand.name}を「${statusLabels[nextStatus]}」に変更しました`);
+      const target = { shop_id: shop.id, brand_id: brand.id };
+      if (nextStatus === "remove") {
+        await mutate({ kind: "admin_remove_shop_brand", ...target });
+        onRelationStatusChange(brand.id, null);
+        showToast(`「${brand.name}」の取扱登録を削除しました`);
+      } else {
+        await mutate({
+          kind: "shop_brand_status",
+          ...target,
+          status: nextStatus,
+          reason: null,
+        });
+        onRelationStatusChange(brand.id, nextStatus);
+        showToast(`${brand.name}を「${statusLabels[nextStatus]}」に変更しました`);
+      }
     } catch (reason) {
       showToast(
         reason instanceof Error
           ? reason.message
-          : "取扱状況を変更できませんでした",
+          : "取扱登録を更新できませんでした",
         "error",
       );
     } finally {
@@ -485,7 +502,7 @@ export function PostForm({
             コメントする
           </button>
         </div>
-        {(copyAllowed || brandInfoToggleAllowed) && (
+        {(copyAllowed || admin) && (
           <details
             ref={actionMenuRef}
             className="shop-page-menu"
@@ -507,7 +524,7 @@ export function PostForm({
               <Ellipsis size={20} aria-hidden="true" />
             </summary>
             <div className="shop-page-menu-panel">
-              {brandInfoToggleAllowed && (
+              {admin && (
                 <label className="shop-page-menu-check">
                   <input
                     type="checkbox"
@@ -685,13 +702,18 @@ export function PostForm({
                         onChange={(event) =>
                           void changeStatus(
                             brand,
-                            event.target.value as ShopBrandStatus,
+                            event.currentTarget.value as
+                              | ShopBrandStatus
+                              | "remove",
                           )
                         }
                       >
                         <option value="available">取扱あり</option>
                         <option value="unavailable">現在は取扱なし</option>
                         <option value="incorrect">誤った取扱情報</option>
+                        {admin && (
+                          <option value="remove">取扱登録を削除…</option>
+                        )}
                       </select>
                     </label>
                   ) : (

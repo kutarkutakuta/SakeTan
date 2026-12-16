@@ -30,6 +30,7 @@ export async function GET(
         "id,shop_id,brand_id,is_active,status,first_seen_at,last_seen_at,brands!inner(is_active)",
       )
       .eq("shop_id", id.data)
+      .neq("status", "removed")
       .eq("brands.is_active", true),
     currentUser(),
     db.rpc("is_admin"),
@@ -47,7 +48,7 @@ export async function GET(
       shop: shopResult.data,
       shopRelations: relationsResult.data ?? [],
       copyAllowed: Boolean(user && !user.is_anonymous),
-      brandInfoToggleAllowed: adminResult.data === true,
+      admin: adminResult.data === true,
     },
     { headers: { "Cache-Control": "private, no-store" } },
   );

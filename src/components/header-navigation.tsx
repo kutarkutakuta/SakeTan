@@ -4,6 +4,7 @@ import { useEffect, useState, type FocusEvent, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Bell,
   Factory,
   History,
   Info,
@@ -17,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { HeaderAuth, type HeaderViewer } from "@/components/header-auth";
+import { latestAnnouncementTime } from "@/lib/announcements";
 import { fetchJson } from "@/lib/client";
 import { masterRegistrationHref } from "@/lib/master-navigation";
 
@@ -25,6 +27,46 @@ const directoryLinks = [
   { href: "/brands", label: "銘柄", icon: Wine },
   { href: "/breweries", label: "酒蔵", icon: Factory },
 ] as const;
+
+const seenAnnouncementKey = "saketan:announcements:seen";
+
+function AnnouncementLink({ current }: { current: boolean }) {
+  const [hasUpdate, setHasUpdate] = useState(false);
+
+  useEffect(() => {
+    if (!latestAnnouncementTime) return;
+    try {
+      const storage = window.localStorage;
+      const lastSeen = Number(storage.getItem(seenAnnouncementKey)) || 0;
+      if (current && lastSeen < latestAnnouncementTime)
+        storage.setItem(seenAnnouncementKey, String(latestAnnouncementTime));
+      setHasUpdate(!current && lastSeen < latestAnnouncementTime);
+    } catch {
+      setHasUpdate(false);
+    }
+    function onStorage(event: StorageEvent) {
+      if (event.key === seenAnnouncementKey || event.key === null)
+        setHasUpdate(!current && Number(event.newValue) < latestAnnouncementTime);
+    }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [current]);
+
+  const unread = !current && hasUpdate;
+  const label = unread ? "お知らせ（新着あり）" : "お知らせ";
+  return (
+    <Link
+      href="/announcements"
+      className="header-announcement-link"
+      aria-label={label}
+      title={label}
+      aria-current={current ? "page" : undefined}
+      data-unread={unread}
+    >
+      <Bell size={20} aria-hidden="true" />
+    </Link>
+  );
+}
 
 function HistoryLink() {
   const pathname = usePathname();
@@ -113,10 +155,13 @@ export function HeaderNavigation() {
 
   return (
     <nav className="header-navigation" aria-label="メインメニュー">
-      <div className="header-desktop-links">
-        <div className="header-directory-links">
-          <DirectoryLinks />
-        </div>
+      <div className="header-directory-links">
+        <DirectoryLinks />
+      </div>
+
+      <AnnouncementLink current={pathname === "/announcements"} />
+
+      <div className="header-desktop-auth">
         <HeaderAuth viewer={viewer} />
       </div>
 

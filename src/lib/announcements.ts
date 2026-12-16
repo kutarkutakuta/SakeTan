@@ -1,0 +1,57 @@
+type Announcement = {
+  id: string;
+  publishedAt: string;
+  updatedAt?: string;
+  title: string;
+  body: string;
+  link?: { href: string; label: string };
+};
+
+export const announcements: readonly Announcement[] = [
+  {
+    id: "information-submissions",
+    publishedAt: "2026-12-16T00:00:00+09:00",
+    title: "酒屋・酒蔵の情報提供を受け付けています",
+    body: "取扱銘柄や特約店の情報、掲載内容の訂正・掲載停止のご相談を、InstagramのDMで受け付けています。",
+    link: { href: "/help#contribute", label: "情報提供のご案内" },
+  },
+  {
+    id: "history-by-date",
+    publishedAt: "2026-12-15T00:00:00+09:00",
+    title: "更新履歴を日付ごとに見られるようになりました",
+    body: "更新履歴を日付ごとにまとめました。気になる項目を開くと変更内容を確認でき、酒屋・酒蔵・銘柄の名前から各ページへ移動できます。",
+    link: { href: "/history", label: "更新履歴を見る" },
+  },
+  {
+    id: "directory-sorting",
+    publishedAt: "2026-12-15T00:00:00+09:00",
+    title: "銘柄・酒蔵を人気順で探しやすくしました",
+    body: "銘柄一覧では「人気順」、酒蔵一覧では「人気銘柄順」で表示できます。銘柄の順位が同じ場合やランク外の場合は、取扱店舗数が多い順に並びます。パソコンの一覧では、ページ番号から離れたページにも移動しやすくしました。",
+    link: { href: "/breweries", label: "酒蔵一覧を見る" },
+  },
+  {
+    id: "account-deletion",
+    publishedAt: "2026-12-15T00:00:00+09:00",
+    title: "アカウントを自分で削除できるようになりました",
+    body: "アカウント画面から削除できます。公開済みのコメントは、削除するか匿名で残すかを選べます。",
+  },
+  {
+    id: "instagram-brand-discovery",
+    publishedAt: "2026-12-14T00:00:00+09:00",
+    title: "酒屋のInstagram投稿から銘柄を探せます",
+    body: "対応するInstagramアカウントが登録されている酒屋では、「取扱銘柄の編集」から公開投稿に登場する銘柄の候補を確認し、該当の投稿を開けます。",
+  },
+  {
+    id: "shop-brewery-links",
+    publishedAt: "2026-12-10T00:00:00+09:00",
+    title: "酒屋・酒蔵の公式サイトやSNSを開きやすくしました",
+    body: "公式サイトやSNSの登録がある酒屋・酒蔵では、詳細ページなどのアイコンから各サイトに移動できます。通販サイトが登録されている酒屋では、通販へのリンクも表示します。",
+    link: { href: "/shops", label: "酒屋一覧を見る" },
+  },
+];
+
+export const latestAnnouncementTime = announcements.reduce(
+  (latest, { publishedAt, updatedAt }) =>
+    Math.max(latest, Date.parse(updatedAt ?? publishedAt)),
+  0,
+);

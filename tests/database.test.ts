@@ -2378,6 +2378,62 @@ test("any authenticated session can set the three shop-brand statuses", async ()
   ]);
 });
 
+test("only administrators can remove shop brands while preserving their audit trail", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const target = [shop, otherBrand];
+    const status = () =>
+      scalar("select status from public.shop_brands where shop_id=$1 and brand_id=$2", target);
+    const remove = () =>
+      scalar("select public.admin_remove_shop_brand($1,$2)", target);
+    await asUser(alice);
+    const observation = await scalar(
+      "select public.post_sighting($1,$2,'2026-01-02','店頭で確認')",
+      target,
+    );
+    const previousVersion = await scalar(
+      "select id from public.change_histories where entity_type='shop_brand' and entity_id=(select shop_brand_id from public.sightings where id=$1) and after_data->>'status'='available' limit 1",
+      [observation],
+    );
+    await db.exec("savepoint shop_brand_removal_permission");
+    await assert.rejects(remove(), /管理者のみ/);
+    await db.exec("rollback to savepoint shop_brand_removal_permission");
+    assert.equal(await status(), "available");
+
+    await asUser(admin);
+    const relation = await remove();
+    assert.equal(await remove(), relation);
+    assert.equal(await status(), "removed");
+    assert.equal(
+      await scalar<boolean>("select is_active from public.shop_brands where id=$1", [relation]),
+      false,
+    );
+    assert.equal(
+      await scalar("select shop_brand_id from public.sightings where id=$1", [observation]),
+      relation,
+    );
+    assert.equal(
+      await scalar<number>(
+        "select count(*)::int from public.change_histories where entity_id=$1 and after_data->>'status'='removed'",
+        [relation],
+      ),
+      1,
+    );
+
+    await db.query("select public.restore_history($1)", [previousVersion]);
+    assert.equal(await status(), "available");
+    await remove();
+    await asUser(alice);
+    assert.equal(
+      await scalar("select public.set_shop_brand_status($1,$2,'available')", target),
+      relation,
+    );
+    assert.equal(await status(), "available");
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
 test("signed-in users can copy available brands without overwriting target data", async () => {
   await db.exec("reset role");
   const copyBrandOne = await scalar(
