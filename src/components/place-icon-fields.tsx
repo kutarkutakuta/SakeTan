@@ -1,22 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import type { Brewery } from "@/lib/types";
+import type { PlaceIcon } from "@/lib/types";
 
-export function BreweryIconFields({ icon }: { icon: Brewery["icon"] }) {
+export function PlaceIconFields({
+  icon,
+  label,
+}: {
+  icon?: PlaceIcon | null;
+  label: string;
+}) {
   const [source, setSource] = useState(
     icon?.use_image_url ? "url" : "instagram",
   );
   const [imageUrl, setImageUrl] = useState(icon?.image_url ?? "");
 
   return (
-    <fieldset className="brewery-icon-settings">
-      <legend>酒蔵アイコン</legend>
-      <div className="brewery-icon-form">
+    <fieldset className="place-icon-settings">
+      <legend>{label}</legend>
+      <div className="place-icon-form">
         <label>
           設定方法
           <select
-            name="brewery_icon_source"
+            name="place_icon_source"
             value={source}
             onChange={(event) => setSource(event.target.value)}
           >
@@ -28,7 +34,7 @@ export function BreweryIconFields({ icon }: { icon: Brewery["icon"] }) {
           <label>
             画像URL
             <input
-              name="brewery_icon_url"
+              name="place_icon_url"
               type="url"
               required
               maxLength={2048}

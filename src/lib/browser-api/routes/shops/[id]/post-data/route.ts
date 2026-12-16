@@ -16,11 +16,11 @@ export async function GET(
       { status: 503 },
     );
 
-  const [shopResult, relationsResult, user] = await Promise.all([
+  const [shopResult, relationsResult, user, adminResult] = await Promise.all([
     db
       .from("shops")
       .select(
-        "id,name,prefecture,city,is_active,official_website_url,online_shop_url,social_urls",
+        "id,name,prefecture,city,is_active,official_website_url,online_shop_url,social_urls,seeking_brand_info",
       )
       .eq("id", id.data)
       .maybeSingle(),
@@ -32,6 +32,7 @@ export async function GET(
       .eq("shop_id", id.data)
       .eq("brands.is_active", true),
     currentUser(),
+    db.rpc("is_admin"),
   ]);
   if (shopResult.error || relationsResult.error)
     return Response.json(
@@ -46,6 +47,7 @@ export async function GET(
       shop: shopResult.data,
       shopRelations: relationsResult.data ?? [],
       copyAllowed: Boolean(user && !user.is_anonymous),
+      brandInfoToggleAllowed: adminResult.data === true,
     },
     { headers: { "Cache-Control": "private, no-store" } },
   );

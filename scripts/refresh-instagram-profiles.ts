@@ -3,7 +3,7 @@ import postgres from "postgres";
 import { instagramUsername } from "../src/lib/instagram-brand-review";
 import { loadInstagramProfile } from "../src/lib/instagram-profile-lookup";
 
-const usageLimit = 70;
+const defaultUsageLimit = 70;
 const profileSources = {
   shop: { table: "shops", profiles: "shop_instagram_profiles", key: "shop_id" },
   brewery: {
@@ -27,17 +27,33 @@ type ProfileRow = {
 async function main() {
   const args = process.argv.slice(2);
   const missingBreweries = args.includes("--missing-breweries");
+  const missingShops = args.includes("--missing-shops");
+  const missingKind = missingBreweries
+    ? "brewery"
+    : missingShops
+      ? "shop"
+      : null;
   const dryRun = args.includes("--dry-run");
   const retryNoImage = args.includes("--retry-no-image");
+  const usageLimit = args.includes("--up-to-meta-limit")
+    ? 100
+    : defaultUsageLimit;
   if (
     args.some(
       (arg) =>
-        !["--missing-breweries", "--dry-run", "--retry-no-image"].includes(arg),
+        ![
+          "--missing-breweries",
+          "--missing-shops",
+          "--dry-run",
+          "--retry-no-image",
+          "--up-to-meta-limit",
+        ].includes(arg),
     ) ||
-    (retryNoImage && !missingBreweries)
+    (missingBreweries && missingShops) ||
+    (retryNoImage && !missingKind)
   ) {
     throw new Error(
-      "Usage: refresh-instagram-profiles [--missing-breweries [--retry-no-image]] [--dry-run]",
+      "Usage: refresh-instagram-profiles [--missing-shops|--missing-breweries [--retry-no-image]] [--up-to-meta-limit] [--dry-run]",
     );
   }
   const {
@@ -64,8 +80,8 @@ async function main() {
     if (missingBreweries && !schema.brewery_profiles_available) {
       throw new Error("The brewery Instagram profile table is missing.");
     }
-    const kinds: ProfileSource[] = missingBreweries
-      ? ["brewery"]
+    const kinds: ProfileSource[] = missingKind
+      ? [missingKind]
       : schema.brewery_profiles_available
         ? ["shop", "brewery"]
         : ["shop"];
@@ -93,7 +109,7 @@ async function main() {
     for (const row of rows) {
       const username = row.social_urls.map(instagramUsername).find(Boolean);
       if (!username) continue;
-      if (missingBreweries) {
+      if (missingKind) {
         const sameAccount = row.saved_username === username;
         if (sameAccount && row.image_url) continue;
         missing++;
@@ -107,21 +123,21 @@ async function main() {
     }
     const pending = [...groups].filter(
       ([username, records]) =>
-        missingBreweries ||
+        missingKind !== null ||
         records.some(
           (record) =>
             !record.checked_today || record.saved_username !== username,
         ),
     );
-    const job = missingBreweries
-      ? "missing-brewery-instagram-icons"
+    const job = missingKind
+      ? `missing-${missingKind}-instagram-icons`
       : "instagram-profiles";
-    if (missingBreweries || dryRun) {
+    if (missingKind || dryRun) {
       console.log(
         JSON.stringify({
           job,
           dryRun,
-          ...(missingBreweries ? { missing, recentNoImage } : {}),
+          ...(missingKind ? { missing, recentNoImage } : {}),
           pendingAccounts: pending.length,
         }),
       );
@@ -160,7 +176,7 @@ async function main() {
             on conflict(${tx(key)}) do update
             set username=excluded.username,image_url=excluded.image_url,checked_at=excluded.checked_at
             ${
-              missingBreweries
+              missingKind
                 ? tx`where public.${tx(profiles)}.image_url is null
                 or public.${tx(profiles)}.username is distinct from excluded.username`
                 : tx``
@@ -174,7 +190,7 @@ async function main() {
       checked += 1;
       saved += result.image ? updated : 0;
       noImage += result.image ? 0 : updated;
-      if (missingBreweries && checked % 25 === 0) {
+      if (missingKind && checked % 25 === 0) {
         console.log(
           JSON.stringify({
             job,

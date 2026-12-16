@@ -6,7 +6,10 @@ export function ShopCardArt({
   shop,
   eager = false,
 }: {
-  shop: Pick<Shop, "name" | "social_urls" | "is_active" | "instagram_profile">;
+  shop: Pick<
+    Shop,
+    "name" | "social_urls" | "is_active" | "instagram_profile" | "icon"
+  >;
   eager?: boolean;
 }) {
   return (

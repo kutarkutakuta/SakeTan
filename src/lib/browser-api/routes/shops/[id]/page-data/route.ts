@@ -1,6 +1,7 @@
 import {
   shopInstagramProfileFields,
   withBreweryProfile,
+  withShopIcon,
 } from "@/lib/shop-instagram-profile";
 import { z } from "zod";
 import { supabase } from "@/lib/supabase/browser";
@@ -20,13 +21,10 @@ export async function GET(
     );
 
   const [shopResult, relationsResult, commentCountResult] = await Promise.all([
-    db
-      .from("shops")
-      .select(
-        `id,name,name_kana,prefecture,city,google_place_id,official_website_url,online_shop_url,social_urls,is_active,seeking_brand_info,${shopInstagramProfileFields}`,
-      )
-      .eq("id", id.data)
-      .maybeSingle(),
+    withShopIcon(
+      `id,name,name_kana,prefecture,city,google_place_id,official_website_url,online_shop_url,social_urls,is_active,seeking_brand_info,${shopInstagramProfileFields}`,
+      (fields) => db.from("shops").select(fields).eq("id", id.data).maybeSingle(),
+    ),
     withBreweryProfile((fields) =>
       db
         .from("shop_brands")

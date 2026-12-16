@@ -11,6 +11,7 @@ import { LoginRequired } from "@/components/login-required";
 import { MasterForm } from "@/components/master-form";
 import { errorMessage } from "@/lib/client";
 import { shopEditorFields } from "@/lib/shop-api";
+import { withShopIcon } from "@/lib/shop-instagram-profile";
 import { authorization, configured, supabase } from "@/lib/supabase/browser";
 
 type ShopEditorState =
@@ -54,12 +55,14 @@ export function ShopEditDialog({
         setState({ status: "login" });
         return;
       }
-      const { data, error } = await db
-        .from("shops")
-        .select(shopEditorFields)
-        .eq("id", shopId)
-        .abortSignal(controller.signal)
-        .maybeSingle();
+      const { data, error } = await withShopIcon(shopEditorFields, (fields) =>
+        db
+          .from("shops")
+          .select(fields)
+          .eq("id", shopId)
+          .abortSignal(controller.signal)
+          .maybeSingle(),
+      );
       if (controller.signal.aborted) return;
       if (error || !data)
         throw new Error("店舗の登録情報を取得できませんでした");

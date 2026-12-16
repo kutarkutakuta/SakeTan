@@ -18,6 +18,7 @@ type PostData = {
   shop: PostShop;
   shopRelations: PostShopRelation[];
   copyAllowed: boolean;
+  brandInfoToggleAllowed: boolean;
 };
 
 export function PostPageLoader() {
@@ -86,6 +87,14 @@ export function PostPageLoader() {
     );
   }
 
+  function updateBrandInfoRequest(shopId: string, enabled: boolean) {
+    setData((current) =>
+      current?.shop.id === shopId
+        ? { ...current, shop: { ...current.shop, seeking_brand_info: enabled } }
+        : current,
+    );
+  }
+
   if (missing) return <HomeRedirect />;
   if (!shopId)
     return (
@@ -130,6 +139,8 @@ export function PostPageLoader() {
             onRelationStatusChange={updateRelationStatus}
             onReloadRelations={load}
             copyAllowed={data.copyAllowed}
+            brandInfoToggleAllowed={data.brandInfoToggleAllowed}
+            onBrandInfoRequestChange={updateBrandInfoRequest}
           />
         ))}
     </main>

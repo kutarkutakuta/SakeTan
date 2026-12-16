@@ -1,6 +1,15 @@
 export const shopInstagramProfileFields =
   "instagram_profile:shop_instagram_profiles(username,image_url)";
 
+export async function withShopIcon<
+  T extends PromiseLike<{ error: { code: string } | null }>,
+>(fields: string, query: (fields: string) => T): Promise<Awaited<T>> {
+  const result = await query(
+    `${fields},icon:shop_icons(image_url,use_image_url)`,
+  );
+  return result.error?.code === "PGRST200" ? await query(fields) : result;
+}
+
 const breweryCardFields = "id,name,name_kana,prefecture,social_urls,is_active";
 
 export async function withBreweryProfile<

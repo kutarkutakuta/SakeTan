@@ -1789,7 +1789,7 @@ nav {
   background: var(--surface);
   box-shadow: 0 4px 14px #25252226;
 }
-.shop-page-menu-panel :is(a, button) {
+.shop-page-menu-panel :is(a, button, .shop-page-menu-check) {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1800,8 +1800,16 @@ nav {
   font-size: 14px;
   white-space: nowrap;
 }
-.shop-page-menu-panel :is(a, button):is(:hover, :focus-visible) {
+.shop-page-menu-panel :is(a, button, .shop-page-menu-check):is(:hover, :focus-within) {
   background: var(--tint);
+}
+.shop-page-menu-check {
+  cursor: pointer;
+}
+.shop-page-menu-check input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--primary);
 }
 .page-head {
   display: flex;
@@ -5882,27 +5890,27 @@ a.directory-page-number:hover {
   }
 }
 
-.brewery-url-art .instagram-profile-thumbnail img {
+.place-url-art .instagram-profile-thumbnail img {
   object-fit: contain;
 }
-.brewery-icon-settings {
+.place-icon-settings {
   min-width: 0;
   margin: 0;
   padding: 8px 12px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
 }
-.brewery-icon-settings legend {
+.place-icon-settings legend {
   padding-inline: 4px;
   font-weight: 600;
 }
-.brewery-icon-form {
+.place-icon-form {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: 8px;
 }
-.brewery-icon-form label {
+.place-icon-form label {
   display: grid;
   gap: 4px;
   flex: 1 1 240px;

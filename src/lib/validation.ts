@@ -4,6 +4,24 @@ import { prefectures } from "./brand-index";
 import { socialPlatform, socialLinkSlots } from "./social-links";
 const optionalText = z.string().trim().max(150).nullable();
 const prefecture = z.enum(prefectures);
+const placeIconUrl = z
+  .string()
+  .trim()
+  .max(2048)
+  .url()
+  .refine((value) => {
+    if (!URL.canParse(value)) return false;
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      url.href.length <= 2048
+    );
+  }, "HTTPSの画像URLを指定してください")
+  .transform((value) => new URL(value).href)
+  .nullable()
+  .optional();
 export const websiteUrlSchema = z.union([
   z
     .url()
@@ -90,6 +108,11 @@ export const observedDate = z.iso
   );
 export const actionSchema = z.discriminatedUnion("kind", [
   z.object({
+    kind: z.literal("shop_brand_info"),
+    shop_id: z.uuid(),
+    seeking_brand_info: z.boolean(),
+  }),
+  z.object({
     kind: z.literal("brand_application_approve"),
     brand_id: z.uuid(),
     data: masterSchemas.brand.extend({
@@ -155,24 +178,8 @@ export const actionSchema = z.discriminatedUnion("kind", [
     type: z.enum(["shop", "brand", "brewery"]),
     id: z.uuid().nullable(),
     data: z.record(z.string(), z.unknown()),
-    breweryIconUrl: z
-      .string()
-      .trim()
-      .max(2048)
-      .url()
-      .refine((value) => {
-        if (!URL.canParse(value)) return false;
-        const url = new URL(value);
-        return (
-          url.protocol === "https:" &&
-          !url.username &&
-          !url.password &&
-          url.href.length <= 2048
-        );
-      }, "HTTPSの画像URLを指定してください")
-      .transform((value) => new URL(value).href)
-      .nullable()
-      .optional(),
+    breweryIconUrl: placeIconUrl,
+    shopIconUrl: placeIconUrl,
     reason: z.string().trim().max(500).nullable(),
   }),
   z.object({

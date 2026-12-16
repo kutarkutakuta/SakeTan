@@ -1,4 +1,7 @@
-import { shopInstagramProfileFields } from "@/lib/shop-instagram-profile";
+import {
+  shopInstagramProfileFields,
+  withShopIcon,
+} from "@/lib/shop-instagram-profile";
 import { supabase } from "@/lib/supabase/browser";
 
 function optionalNumber(
@@ -52,37 +55,41 @@ export async function GET(request: Request) {
   }
 
   async function searchShops() {
+    const fields = `*,${shopInstagramProfileFields}`;
     if (requestedShopLimit === null) {
-      const result = await client
-        .rpc("search_shops", { p_query: q })
-        .select(`*,${shopInstagramProfileFields}`)
-        .limit(201);
+      const result = await withShopIcon(fields, (selection) =>
+        client.rpc("search_shops", { p_query: q }).select(selection).limit(201),
+      );
       return {
         ...result,
         data: result.data?.slice(0, 200) ?? null,
         hasMore: (result.data?.length ?? 0) > 200,
       };
     }
-    let result = await client
-      .rpc(
-        namesOnly ? "search_shop_name_candidates" : "search_shop_candidates",
-        {
-          p_query: q,
-          p_latitude: latitude,
-          p_longitude: longitude,
-          p_limit: requestedShopLimit + 1,
-          p_offset: requestedShopOffset,
-        },
-      )
-      .select(`*,${shopInstagramProfileFields}`);
+    let result = await withShopIcon(fields, (selection) =>
+      client
+        .rpc(
+          namesOnly ? "search_shop_name_candidates" : "search_shop_candidates",
+          {
+            p_query: q,
+            p_latitude: latitude,
+            p_longitude: longitude,
+            p_limit: requestedShopLimit + 1,
+            p_offset: requestedShopOffset,
+          },
+        )
+        .select(selection),
+    );
     // Before the name-only RPC has been deployed, the map RPC also searches shop names only.
     if (namesOnly && result.error?.code === "PGRST202") {
-      result = await client
-        .rpc("search_shops", { p_query: q })
-        .select(`*,${shopInstagramProfileFields}`)
-        .order("name")
-        .order("id")
-        .range(requestedShopOffset, requestedShopOffset + requestedShopLimit);
+      result = await withShopIcon(fields, (selection) =>
+        client
+          .rpc("search_shops", { p_query: q })
+          .select(selection)
+          .order("name")
+          .order("id")
+          .range(requestedShopOffset, requestedShopOffset + requestedShopLimit),
+      );
     }
     return {
       ...result,
@@ -109,10 +116,7 @@ export async function GET(request: Request) {
         )
       : Response.json({ brands: [], shops: data, shopsHasMore: hasMore });
   }
-  const [b, s] = await Promise.all([
-    searchBrands(),
-    searchShops(),
-  ]);
+  const [b, s] = await Promise.all([searchBrands(), searchShops()]);
   if (b.error || s.error)
     return Response.json(
       { error: "検索できませんでした。しばらくしてからお試しください。" },

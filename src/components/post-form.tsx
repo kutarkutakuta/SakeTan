@@ -7,7 +7,7 @@ import {
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
-  Copy,
+  Ellipsis,
   FilePenLine,
   Instagram,
   MessageSquareText,
@@ -77,6 +77,8 @@ export function PostForm({
   onRelationStatusChange,
   onReloadRelations,
   copyAllowed,
+  brandInfoToggleAllowed,
+  onBrandInfoRequestChange,
 }: {
   shop: PostShop;
   shopRelations: PostShopRelation[];
@@ -84,6 +86,8 @@ export function PostForm({
   onRelationStatusChange: (brandId: string, status: ShopBrandStatus) => void;
   onReloadRelations: () => Promise<void>;
   copyAllowed: boolean;
+  brandInfoToggleAllowed: boolean;
+  onBrandInfoRequestChange: (shopId: string, enabled: boolean) => void;
 }) {
   const { showToast } = useToast();
   const [query, setQuery] = useState("");
@@ -122,7 +126,8 @@ export function PostForm({
   const [requestError, setRequestError] = useState("");
   const [copyDirection, setCopyDirection] =
     useState<ShopBrandCopyDirection | null>(null);
-  const copyMenuRef = useRef<HTMLDetailsElement>(null);
+  const [brandInfoSaving, setBrandInfoSaving] = useState(false);
+  const actionMenuRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -270,12 +275,34 @@ export function PostForm({
   }
 
   function chooseCopyDirection(direction: ShopBrandCopyDirection) {
-    const menu = copyMenuRef.current;
+    const menu = actionMenuRef.current;
     if (menu) {
       menu.querySelector("summary")?.focus();
       menu.open = false;
     }
     setCopyDirection(direction);
+  }
+
+  async function changeBrandInfoRequest(enabled: boolean) {
+    setBrandInfoSaving(true);
+    try {
+      await mutate({
+        kind: "shop_brand_info",
+        shop_id: shop.id,
+        seeking_brand_info: enabled,
+      });
+      onBrandInfoRequestChange(shop.id, enabled);
+      showToast(
+        enabled ? "銘柄情報求むを表示しました" : "銘柄情報求むを解除しました",
+      );
+    } catch (reason) {
+      showToast(
+        errorMessage(reason, "銘柄情報求むを変更できませんでした"),
+        "error",
+      );
+    } finally {
+      setBrandInfoSaving(false);
+    }
   }
 
   function changeQuery(value: string) {
@@ -458,9 +485,9 @@ export function PostForm({
             コメントする
           </button>
         </div>
-        {copyAllowed && (
+        {(copyAllowed || brandInfoToggleAllowed) && (
           <details
-            ref={copyMenuRef}
+            ref={actionMenuRef}
             className="shop-page-menu"
             onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget))
@@ -475,28 +502,43 @@ export function PostForm({
           >
             <summary
               className="shop-page-menu-trigger"
-              title="他店舗とのコピー"
+              aria-label="取扱銘柄の編集メニュー"
             >
-              <Copy size={19} aria-hidden="true" />
-              <span className="sr-only">他店舗とのコピー</span>
+              <Ellipsis size={20} aria-hidden="true" />
             </summary>
             <div className="shop-page-menu-panel">
-              <button
-                type="button"
-                disabled={working.size > 0 || requestBusy}
-                aria-haspopup="dialog"
-                onClick={() => chooseCopyDirection("from")}
-              >
-                他店舗からコピー
-              </button>
-              {availableCount > 0 && (
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  onClick={() => chooseCopyDirection("to")}
-                >
-                  他店舗へコピー
-                </button>
+              {brandInfoToggleAllowed && (
+                <label className="shop-page-menu-check">
+                  <input
+                    type="checkbox"
+                    checked={shop.seeking_brand_info === true}
+                    disabled={brandInfoSaving}
+                    onChange={(event) =>
+                      void changeBrandInfoRequest(event.currentTarget.checked)
+                    }
+                  />
+                  銘柄情報求む
+                </label>
+              )}
+              {copyAllowed && (
+                <>
+                  <button
+                    type="button"
+                    disabled={working.size > 0 || requestBusy}
+                    aria-haspopup="dialog"
+                    onClick={() => chooseCopyDirection("from")}
+                  >
+                    他店舗からコピー
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!availableCount || working.size > 0 || requestBusy}
+                    aria-haspopup="dialog"
+                    onClick={() => chooseCopyDirection("to")}
+                  >
+                    他店舗へコピー
+                  </button>
+                </>
               )}
             </div>
           </details>

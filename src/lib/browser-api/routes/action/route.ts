@@ -72,6 +72,13 @@ export async function handleAction(
       p_source_shop_id: p.source_shop_id,
       p_target_shop_ids: p.target_shop_ids,
     });
+  else if (p.kind === "shop_brand_info")
+    result = await db.rpc("save_master", {
+      p_type: "shop",
+      p_id: p.shop_id,
+      p_data: { seeking_brand_info: p.seeking_brand_info },
+      p_reason: null,
+    });
   else if (p.kind === "brand_application")
     result = await db.rpc("submit_brand_application_v2", {
       p_name: p.name,
@@ -129,18 +136,30 @@ export async function handleAction(
         { error: valid.error.issues[0]?.message ?? "入力内容をご確認ください" },
         { status: 400 },
       );
-    if (p.breweryIconUrl !== undefined) {
-      if (p.type !== "brewery" || !p.id)
+    const iconChange =
+      p.breweryIconUrl !== undefined || p.shopIconUrl !== undefined;
+    if (iconChange) {
+      if (
+        !p.id ||
+        (p.breweryIconUrl !== undefined && p.type !== "brewery") ||
+        (p.shopIconUrl !== undefined && p.type !== "shop")
+      )
         return Response.json(
-          { error: "酒蔵アイコンの変更には登録済みの酒蔵を指定してください" },
+          {
+            error: "アイコンの変更には登録済みの酒屋または酒蔵を指定してください",
+          },
           { status: 400 },
         );
-      result = await db.rpc("save_brewery_with_icon", {
-        p_id: p.id,
-        p_data: valid.data,
-        p_reason: p.reason,
-        p_image_url: p.breweryIconUrl,
-      });
+      const isShop = p.type === "shop";
+      result = await db.rpc(
+        isShop ? "save_shop_with_icon" : "save_brewery_with_icon",
+        {
+          p_id: p.id,
+          p_data: valid.data,
+          p_reason: p.reason,
+          p_image_url: isShop ? p.shopIconUrl : p.breweryIconUrl,
+        },
+      );
     } else {
       result = await db.rpc("save_master", {
         p_type: p.type,

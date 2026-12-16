@@ -1500,6 +1500,66 @@ test("shop brand previews return the total with only the requested top rows", as
     [shop, otherBrand],
   );
 });
+test("shop URL icons follow the public setting and can switch back to Instagram", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const url = "https://example.com/shop.png";
+    const instagram = "https://scontent.cdninstagram.com/shop.jpg";
+    const saveIcon = (image: string | null) =>
+      scalar("select public.save_shop_with_icon($1,$2,null,$3)", [
+        shop,
+        { name: "アイコン検証酒店" },
+        image,
+      ]);
+    const directoryEntry = async () =>
+      (
+        await db.query<{
+          name: string;
+          icon: { image_url: string; use_image_url: boolean } | null;
+          instagram_profile: { image_url: string } | null;
+        }>("select name,icon,instagram_profile from public.shop_directory() where id=$1", [
+          shop,
+        ])
+      ).rows[0];
+    await db.query(
+      "insert into public.shop_instagram_profiles(shop_id,username,image_url) values($1,'test_shop',$2) on conflict (shop_id) do update set image_url=excluded.image_url",
+      [shop, instagram],
+    );
+    await asUser(alice);
+    await db.exec("savepoint shop_icon_permission");
+    await assert.rejects(saveIcon(url), /admin required/);
+    await db.exec("rollback to savepoint shop_icon_permission");
+
+    await asUser(admin);
+    await db.exec("update public.instagram_profile_settings set show_publicly=false");
+    assert.equal(await saveIcon(url), shop);
+    assert.deepEqual((await directoryEntry()).icon, {
+      image_url: url,
+      use_image_url: true,
+    });
+    await asUser(null);
+    assert.equal((await directoryEntry()).icon, null);
+    await asUser(admin);
+    await db.exec("update public.instagram_profile_settings set show_publicly=true");
+    await asUser(null);
+    assert.equal((await directoryEntry()).name, "アイコン検証酒店");
+    assert.equal((await directoryEntry()).icon?.image_url, url);
+
+    await asUser(admin);
+    assert.equal(await saveIcon(null), shop);
+    assert.deepEqual((await directoryEntry()).icon, {
+      image_url: url,
+      use_image_url: false,
+    });
+    await asUser(null);
+    const entry = await directoryEntry();
+    assert.equal(entry.icon, null);
+    assert.equal(entry.instagram_profile?.image_url, instagram);
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
 test("brewery URL icons follow the public setting and remain visible to admins", async () => {
   await db.exec("reset role");
   await db.exec("begin");

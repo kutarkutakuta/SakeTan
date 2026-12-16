@@ -1,4 +1,5 @@
 export type InstagramProfile = { username: string; image_url: string | null };
+export type PlaceIcon = { image_url: string; use_image_url: boolean };
 
 export type Brewery = {
   id: string;
@@ -8,7 +9,7 @@ export type Brewery = {
   website_url?: string | null;
   social_urls?: string[];
   instagram_profile?: InstagramProfile | null;
-  icon?: { image_url: string; use_image_url: boolean } | null;
+  icon?: PlaceIcon | null;
   is_active?: boolean;
   created_at?: string;
 };
@@ -52,6 +53,7 @@ export type Shop = {
   online_shop_url?: string | null;
   social_urls?: string[];
   instagram_profile?: InstagramProfile | null;
+  icon?: PlaceIcon | null;
   source?: string | null;
   source_id?: string | null;
   source_url?: string | null;
@@ -93,6 +95,7 @@ export type PostShop = Pick<
   | "official_website_url"
   | "online_shop_url"
   | "social_urls"
+  | "seeking_brand_info"
 >;
 export type PostShopRelation = Pick<
   ShopBrand,

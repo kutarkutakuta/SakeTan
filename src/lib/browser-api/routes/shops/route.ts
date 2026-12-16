@@ -1,7 +1,10 @@
 import { supabase } from "@/lib/supabase/browser";
 import { z } from "zod";
 import { mapShopLimit } from "@/lib/shop-api";
-import { shopInstagramProfileFields } from "@/lib/shop-instagram-profile";
+import {
+  shopInstagramProfileFields,
+  withShopIcon,
+} from "@/lib/shop-instagram-profile";
 import type { Shop } from "@/lib/types";
 const schema = z.object({
   brand_id: z.uuid().optional(),
@@ -31,19 +34,22 @@ export async function GET(request: Request) {
     Object.entries(filters).map(([k, v]) => ["p_" + k, v]),
   );
   try {
-    const query = db
-      .rpc("search_shops", params, { count: "exact" })
-      .select(
-        `id,name,name_kana,prefecture,city,latitude,longitude,google_place_id,geocode_source,geocoded_at,is_active,seeking_brand_info,official_website_url,online_shop_url,social_urls,${shopInstagramProfileFields}`,
-      );
-    if (prefecture) query.eq("prefecture", prefecture);
-    if (city?.endsWith("市")) query.like("city", `${city}%`);
-    else if (city) query.eq("city", city);
-    const { data, error, count } = await query
-      .order("name")
-      .order("id")
-      .limit(mapShopLimit)
-      .abortSignal(request.signal);
+    const { data, error, count } = await withShopIcon(
+      `id,name,name_kana,prefecture,city,latitude,longitude,google_place_id,geocode_source,geocoded_at,is_active,seeking_brand_info,official_website_url,online_shop_url,social_urls,${shopInstagramProfileFields}`,
+      (fields) => {
+        const query = db
+          .rpc("search_shops", params, { count: "exact" })
+          .select(fields);
+        if (prefecture) query.eq("prefecture", prefecture);
+        if (city?.endsWith("市")) query.like("city", `${city}%`);
+        else if (city) query.eq("city", city);
+        return query
+          .order("name")
+          .order("id")
+          .limit(mapShopLimit)
+          .abortSignal(request.signal);
+      },
+    );
     if (error) throw error;
     const shops = (data ?? []) as unknown as Shop[];
     return Response.json({ shops, total: count ?? shops.length });

@@ -8,11 +8,11 @@ import { directoryPaths } from "@/lib/directory-index";
 import { masterDetailHref, masterDetailPath } from "@/lib/master-navigation";
 import { instagramUsername } from "@/lib/instagram-brand-review";
 import { socialUrls } from "@/lib/social-links";
-import type { Brewery, EntityType } from "@/lib/types";
+import type { Brewery, EntityType, PlaceIcon } from "@/lib/types";
 import { LocationPicker } from "@/components/location-picker";
 import { PrefectureRadioGroup } from "@/components/prefecture-radio-group";
 import { BreweryCreateFields } from "@/components/brewery-create-fields";
-import { BreweryIconFields } from "@/components/brewery-icon-fields";
+import { PlaceIconFields } from "@/components/place-icon-fields";
 import { SocialLinkFields } from "@/components/social-link-fields";
 import { useToast } from "@/components/toast-provider";
 const entityLabels = { shop: "酒屋", brand: "銘柄", brewery: "酒蔵" };
@@ -49,9 +49,9 @@ export function MasterForm({
   const compactClass = compact ? " master-form-compact" : "";
   const websiteField =
     type === "brewery" ? "website_url" : "official_website_url";
-  const showBreweryIcon =
-    type === "brewery" && Boolean(id) && admin && initial.is_active !== false;
-  const breweryIcon = (initial as Partial<Brewery>).icon;
+  const showIcon =
+    type !== "brand" && Boolean(id) && admin && initial.is_active !== false;
+  const icon = (initial as { icon?: PlaceIcon | null }).icon;
   const pendingBrand =
     type === "brand" &&
     initial.registration_status === "pending" &&
@@ -213,8 +213,6 @@ export function MasterForm({
       }
       if (type === "shop") {
         data.online_shop_url = nullable("online_shop_url");
-        if (admin)
-          data.seeking_brand_info = f.get("seeking_brand_info") === "on";
         const latitude = text("latitude");
         const longitude = text("longitude");
         if (!latitude || !longitude)
@@ -233,10 +231,8 @@ export function MasterForm({
         }
       }
       const iconUrl =
-        text("brewery_icon_source") === "url" ? text("brewery_icon_url") : null;
-      const savedIconUrl = breweryIcon?.use_image_url
-        ? breweryIcon.image_url
-        : null;
+        text("place_icon_source") === "url" ? text("place_icon_url") : null;
+      const savedIconUrl = icon?.use_image_url ? icon.image_url : null;
       const hasInstagram = socialUrls(data.social_urls).some(instagramUsername);
       const result = await mutate(
         {
@@ -245,8 +241,8 @@ export function MasterForm({
           id,
           data,
           reason: nullable("reason"),
-          ...(showBreweryIcon && iconUrl !== savedIconUrl
-            ? { breweryIconUrl: iconUrl }
+          ...(showIcon && iconUrl !== savedIconUrl
+            ? { [type === "shop" ? "shopIconUrl" : "breweryIconUrl"]: iconUrl }
             : {}),
         },
         hasInstagram ? "instagram-profile" : undefined,
@@ -570,23 +566,13 @@ export function MasterForm({
             </label>
           )}
           <SocialLinkFields initial={initial.social_urls} />
-          {showBreweryIcon && <BreweryIconFields icon={breweryIcon} />}
-        </>
-      )}
-      {type === "shop" && admin && (
-        <div>
-          <label className="check-label">
-            <input
-              type="checkbox"
-              name="seeking_brand_info"
-              defaultChecked={initial.seeking_brand_info === true}
+          {showIcon && (
+            <PlaceIconFields
+              icon={icon}
+              label={`${entityLabels[type]}アイコン`}
             />
-            銘柄情報求む
-          </label>
-          <p className="hint">
-            取扱銘柄の情報が不足している店舗に表示します。情報が充実したらチェックを外してください。
-          </p>
-        </div>
+          )}
+        </>
       )}
       {id && (
         <>

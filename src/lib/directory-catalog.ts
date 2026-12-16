@@ -6,6 +6,7 @@ import type { EntityType, Shop } from "./types";
 import {
   shopInstagramProfileFields,
   withBreweryProfile,
+  withShopIcon,
 } from "./shop-instagram-profile";
 
 type ShopDirectory = { items: Shop[]; counts: Record<string, number> };
@@ -166,7 +167,7 @@ export async function loadDirectoryCatalog<T extends EntityType>(
   while (!signal.aborted) {
     const fields = catalog.fields;
     const { data, error } = await (typeof fields === "string"
-      ? pageQuery(fields)
+      ? withShopIcon(fields, pageQuery)
       : withBreweryProfile((breweryFields) =>
           pageQuery(fields(breweryFields)),
         ));

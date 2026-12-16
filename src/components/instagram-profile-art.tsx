@@ -31,7 +31,7 @@ export function InstagramProfileArt({
   if (account?.is_active !== false && account?.icon?.use_image_url) {
     const url = account.icon.image_url;
     return (
-      <BreweryUrlArt key={url} image={url} eager={eager} fallback={fallback} />
+      <PlaceUrlArt key={url} image={url} eager={eager} fallback={fallback} />
     );
   }
   if (!image || !account) return fallback;
@@ -47,7 +47,7 @@ export function InstagramProfileArt({
   );
 }
 
-function BreweryUrlArt({
+function PlaceUrlArt({
   image,
   eager,
   fallback,
@@ -59,7 +59,7 @@ function BreweryUrlArt({
   const [loaded, setLoaded] = useState(false);
   return (
     <span
-      className="brand-card-art place-card-art instagram-profile-art brewery-url-art"
+      className="brand-card-art place-card-art instagram-profile-art place-url-art"
       data-loaded={loaded}
     >
       {fallback}
