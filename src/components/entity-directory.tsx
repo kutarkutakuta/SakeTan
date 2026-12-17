@@ -8,6 +8,7 @@ import { DirectoryCard } from "./directory-card";
 import {
   useDirectoryBrandFilter,
   useDirectoryBrandSuggestions,
+  useDirectoryBreweryBrandSearch,
   useDirectoryCatalog,
   useDirectoryRelatedData,
 } from "./use-directory-data";
@@ -33,7 +34,7 @@ import {
   type DirectorySort,
 } from "@/lib/directory-index";
 import { mapReturnPath } from "@/lib/map-view";
-import type { Brand, EntityType } from "@/lib/types";
+import type { Brand, Brewery, EntityType } from "@/lib/types";
 
 const shopBrandInfoOptions = [
   ["all", "すべて"],
@@ -69,12 +70,19 @@ export function EntityDirectory({ type }: { type: EntityType }) {
     error,
     retry,
   } = useDirectoryCatalog(type);
-  const brandFilter = useDirectoryBrandFilter(filters.brandId);
-  const brandSuggestions = useDirectoryBrandSuggestions(
+  const brandFilter = useDirectoryBrandFilter(filters.brandId, type);
+  const shopBrandSuggestions = useDirectoryBrandSuggestions(
     type === "shop" ? filters.query : undefined,
   );
-  const directoryLoading = loading || brandFilter.loading;
-  const directoryError = error || brandFilter.error;
+  const breweryBrandSearch = useDirectoryBreweryBrandSearch(
+    type === "brewery" ? filters.query : undefined,
+    type === "brewery" ? (items as Brewery[]) : undefined,
+  );
+  const brandSuggestions =
+    type === "brewery" ? breweryBrandSearch : shopBrandSuggestions;
+  const directoryLoading =
+    loading || brandFilter.loading || breweryBrandSearch.loading;
+  const directoryError = error || brandFilter.error || breweryBrandSearch.error;
   const label = directoryLabels[type];
   const pathname = directoryPaths[type];
 
@@ -87,8 +95,19 @@ export function EntityDirectory({ type }: { type: EntityType }) {
         brandFilter.shopIds,
         shopBrandCounts,
         breweryCounts,
+        breweryBrandSearch.breweryIds,
+        brandFilter.breweryId,
       ),
-    [type, items, filters, brandFilter.shopIds, shopBrandCounts, breweryCounts],
+    [
+      type,
+      items,
+      filters,
+      brandFilter.shopIds,
+      shopBrandCounts,
+      breweryCounts,
+      breweryBrandSearch.breweryIds,
+      brandFilter.breweryId,
+    ],
   );
   const relatedData = useDirectoryRelatedData(
     type,
@@ -205,25 +224,25 @@ export function EntityDirectory({ type }: { type: EntityType }) {
     });
   }
 
+  if (type === "shop" && filters.seekingBrandInfo) {
+    chips.push({
+      label: "銘柄情報求む",
+      removeLabel: "銘柄情報求むの絞り込みを解除",
+      onRemove: () => updateFilters({ seekingBrandInfo: false }),
+    });
+  }
+  if (filters.brandId) {
+    const name =
+      chosenBrand?.id === filters.brandId
+        ? chosenBrand.name
+        : (brandFilter.name ?? "銘柄");
+    chips.push({
+      label: name,
+      removeLabel: name + "の銘柄フィルタを解除",
+      onRemove: () => updateFilters({ brandId: undefined }),
+    });
+  }
   if (type === "shop") {
-    if (filters.seekingBrandInfo) {
-      chips.push({
-        label: "銘柄情報求む",
-        removeLabel: "銘柄情報求むの絞り込みを解除",
-        onRemove: () => updateFilters({ seekingBrandInfo: false }),
-      });
-    }
-    if (filters.brandId) {
-      const name =
-        chosenBrand?.id === filters.brandId
-          ? chosenBrand.name
-          : (brandFilter.name ?? "取扱銘柄");
-      chips.push({
-        label: name,
-        removeLabel: name + "の銘柄フィルタを解除",
-        onRemove: () => updateFilters({ brandId: undefined }),
-      });
-    }
     if (filters.region) {
       const regionLabel = filters.region.city ?? filters.region.prefecture;
       chips.push({
@@ -249,7 +268,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
             ? "銘柄名・酒蔵名・かなで検索"
             : type === "shop"
               ? "銘柄名・酒蔵名・酒屋名で検索"
-              : `${label}名・かなで検索`
+              : "酒蔵名・銘柄名・かなで検索"
         }
         searchInputProps={{
           maxLength: 150,
@@ -313,7 +332,14 @@ export function EntityDirectory({ type }: { type: EntityType }) {
                       prefectures: new Set(),
                     }),
                 }
-              : undefined
+              : {
+                  chips,
+                  onClear: () =>
+                    updateFilters({
+                      brandId: undefined,
+                      prefectures: new Set(),
+                    }),
+                }
         }
         showPrefectureOptions={type !== "shop"}
         searchSuggestions={
@@ -342,7 +368,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
                 />
               ))}
             </>
-          ) : type === "shop" ? null : undefined
+          ) : type !== "brand" ? null : undefined
         }
         searchActions={
           type === "shop" && (
@@ -379,7 +405,13 @@ export function EntityDirectory({ type }: { type: EntityType }) {
           <button
             className="button small ghost"
             type="button"
-            onClick={error ? retry : brandFilter.retry}
+            onClick={
+              error
+                ? retry
+                : brandFilter.error
+                  ? brandFilter.retry
+                  : breweryBrandSearch.retry
+            }
           >
             再読み込み
           </button>

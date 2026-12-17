@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { BrandIllustration } from "@/components/brand-illustration";
+import { HelpAccountLink } from "@/components/help-account-link";
 import {
   ArrowDown,
   ArrowLeft,
@@ -238,25 +240,19 @@ export default function HelpPage() {
             <ul>
               <li>
                 <strong>酒屋・銘柄を探す</strong>
-                <span>名前や現在地、地図のエリアから検索できます。</span>
+                <span>名前や現在地から、近くの酒屋や取扱銘柄を探せます。</span>
               </li>
               <li>
                 <strong>取扱情報を見る・更新する</strong>
-                <span>
-                  酒屋の取扱銘柄を確認し、「取扱あり」「現在は取扱なし」「誤った取扱情報」を登録できます。
-                </span>
+                <span>酒屋の取扱銘柄を確認し、取扱状況を更新できます。</span>
               </li>
               <li>
-                <strong>見つけた情報を共有する</strong>
-                <span>
-                  訪問時の様子や取扱銘柄について、「匿名」でコメントできます。匿名セッションごとに、同じ酒屋には30秒に1件、サイト全体では10分に5件まで投稿できます。
-                </span>
+                <strong>匿名でコメントする</strong>
+                <span>お店を訪ねたときの様子や、見かけた銘柄を共有できます。</span>
               </li>
               <li>
-                <strong>新規銘柄を申請する</strong>
-                <span>
-                  見つからない銘柄は酒蔵名と一緒に登録を申請できます。
-                </span>
+                <strong>新しい銘柄の登録を申請する</strong>
+                <span>一覧にない銘柄は、酒蔵名を添えて申請できます。</span>
               </li>
             </ul>
           </article>
@@ -284,6 +280,9 @@ export default function HelpPage() {
                 </span>
               </li>
             </ul>
+            <div className="help-account-actions">
+              <HelpAccountLink />
+            </div>
           </article>
         </div>
       </section>
@@ -318,7 +317,9 @@ export default function HelpPage() {
                 {" "}掲載可能な画像のURL
               </li>
             </ul>
-            <p>取扱銘柄や取扱店が載っているページ・PDFのURLだけでもお送りいただけます。</p>
+            <p>
+              ページのURLやPDFの共有リンク、写真・スクリーンショットをDMでお送りください。
+            </p>
           </section>
           <section className="card policy-section">
             <h3>掲載内容の訂正・掲載停止</h3>
@@ -328,6 +329,9 @@ export default function HelpPage() {
               掲載停止のご依頼では、店舗・酒蔵とのご関係を確認のうえ対応します。
             </p>
           </section>
+          <div className="help-contribute-photo">
+            <Image src="/help-sake-shelf.webp" alt="" fill unoptimized />
+          </div>
         </div>
       </section>
 
@@ -342,13 +346,22 @@ export default function HelpPage() {
         </p>
         <div className="actions">
           <a
-            className="button"
+            className="button help-contact-dm"
+            href="https://ig.me/m/sakenoarika"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Instagram size={18} aria-hidden="true" />
+            InstagramでDMを送る
+          </a>
+          <a
+            className="button help-contact-profile"
             href="https://www.instagram.com/sakenoarika/"
             target="_blank"
             rel="noopener noreferrer"
           >
             <Instagram size={18} aria-hidden="true" />
-            Instagram @sakenoarika
+            Instagramを開く
           </a>
         </div>
       </section>

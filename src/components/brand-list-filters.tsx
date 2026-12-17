@@ -192,11 +192,12 @@ export function BrandListFilters<Sort extends string>({
                 <h3>銘柄候補</h3>
                 <button
                   type="button"
-                  className="shop-copy-close"
+                  className="directory-brand-suggestions-close"
                   onClick={closeSuggestions}
                   aria-label="銘柄候補を閉じる"
                 >
-                  <X size={18} aria-hidden="true" />
+                  <X size={16} aria-hidden="true" />
+                  閉じる
                 </button>
               </div>
               {searchSuggestions}

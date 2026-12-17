@@ -63,7 +63,7 @@ export function directoryFilters(
   );
   const city = params.get("region_city")?.trim();
   const brandId =
-    type === "shop"
+    type !== "brand"
       ? z.uuid().safeParse(params.get("brand_id")).data
       : undefined;
   return {
@@ -110,8 +110,9 @@ export function directorySearchParams(
     params.set("prefectures", [...filters.prefectures].join(","));
   if (filters.sort !== directoryDefaultSort[type])
     params.set("sort", filters.sort);
+  if (type !== "brand" && filters.brandId)
+    params.set("brand_id", filters.brandId);
   if (type === "shop") {
-    if (filters.brandId) params.set("brand_id", filters.brandId);
     if (filters.seekingBrandInfo) params.set("seeking_brand_info", "1");
     setMapRegionParams(params, filters.region);
   }
@@ -132,19 +133,44 @@ const prefectureOrder = new Map<string, number>(
 );
 const normalize = (value: string) =>
   normalizeKanaSearchText(value.normalize("NFKC").trim().toLocaleLowerCase());
+const normalizeBrandKana = (value: string) =>
+  normalize(
+    value
+      .normalize("NFKC")
+      .replace(/[ァ-ヶ]/gu, (letter) =>
+        String.fromCharCode(letter.charCodeAt(0) - 0x60),
+      ),
+  );
 
 function matchesDirectoryName(
   item: Pick<DirectoryItem, "name" | "name_kana">,
   query: string,
+  normalizeValue = normalize,
 ) {
   return [item.name, item.name_kana].some(
-    (value) => value && normalize(value).includes(query),
+    (value) => value && normalizeValue(value).includes(query),
   );
 }
 
 export function directoryMatchingBrands(brands: Brand[], query: string) {
   return query.trim()
     ? brands.filter((brand) => matchesBrandQuery(brand, query))
+    : [];
+}
+
+export type BrewerySearchBrand = Pick<Brand, "name" | "name_kana"> & {
+  brewery_id: string;
+};
+
+export function directoryBreweryBrandMatches<T extends BrewerySearchBrand>(
+  brands: T[],
+  query: string,
+) {
+  const normalized = normalizeBrandKana(query);
+  return normalized
+    ? brands.filter((brand) =>
+        matchesDirectoryName(brand, normalized, normalizeBrandKana),
+      )
     : [];
 }
 
@@ -164,9 +190,17 @@ export function directoryPage(
   carryingShopIds?: ReadonlySet<string>,
   shopBrandCounts?: Readonly<Record<string, number>>,
   breweryShopCounts?: Readonly<Record<string, number>>,
+  matchingBreweryIds?: ReadonlySet<string>,
+  selectedBrandBreweryId?: string,
 ) {
   const query = normalize(filters.query);
   const matching = items.filter((item) => {
+    if (
+      type === "brewery" &&
+      filters.brandId &&
+      item.id !== selectedBrandBreweryId
+    )
+      return false;
     if (type === "shop") {
       if (filters.seekingBrandInfo && !(item as Shop).seeking_brand_info)
         return false;
@@ -196,7 +230,10 @@ export function directoryPage(
         matchesBrandQuery(brand, filters.query)
       );
     }
-    return matchesDirectoryName(item, query);
+    return (
+      matchesDirectoryName(item, query) ||
+      (type === "brewery" && matchingBreweryIds?.has(item.id))
+    );
   });
   const sort = filters.sort;
   const bestBrands = new Map<string, Brand>();

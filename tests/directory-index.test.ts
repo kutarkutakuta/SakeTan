@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  directoryBreweryBrandMatches,
   directoryFilters,
   directoryMatchingBrands,
   directoryPage,
@@ -8,6 +9,71 @@ import {
   type DirectoryItemByType,
 } from "../src/lib/directory-index";
 import type { Brand, Brewery, Shop } from "../src/lib/types";
+
+test("brewery search matches unranked brand names and kana within the selected prefecture", () => {
+  const breweries: Brewery[] = [
+    { id: "a", name: "甲酒造", name_kana: null, prefecture: "東京都" },
+    { id: "b", name: "乙酒造", name_kana: null, prefecture: "埼玉県" },
+  ];
+  const brands = [
+    { brewery_id: "a", name: "春霞", name_kana: "はるかすみ" },
+    { brewery_id: "b", name: "春霞", name_kana: "はるかすみ" },
+  ];
+  for (const query of ["春霞", "ハルカスミ"]) {
+    const filters = directoryFilters(
+      new URLSearchParams({ q: query, prefectures: "東京都" }),
+      "brewery",
+    );
+    const ids = new Set(
+      directoryBreweryBrandMatches(brands, query).map(
+        (brand) => brand.brewery_id,
+      ),
+    );
+    const result = directoryPage(
+      "brewery",
+      breweries,
+      filters,
+      undefined,
+      undefined,
+      undefined,
+      ids,
+    );
+    assert.deepEqual(
+      result.items.map(({ id }) => id),
+      ["a"],
+    );
+  }
+});
+
+test("choosing a brewery brand preserves its ID in the URL and selects its specific brewery", () => {
+  const brandId = "901ecc9a-373e-4f6e-92db-5fa420db150d";
+  const breweries: Brewery[] = [
+    { id: "a", name: "甲酒造", name_kana: null, prefecture: "東京都" },
+    { id: "b", name: "乙酒造", name_kana: null, prefecture: "東京都" },
+  ];
+  const filters = directoryFilters(
+    new URLSearchParams({ brand_id: brandId }),
+    "brewery",
+  );
+  assert.equal(
+    directorySearchParams(filters, "brewery").get("brand_id"),
+    brandId,
+  );
+  const result = directoryPage(
+    "brewery",
+    breweries,
+    filters,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    "b",
+  );
+  assert.deepEqual(
+    result.items.map(({ id }) => id),
+    ["b"],
+  );
+});
 
 function brand(index: number, fields: Partial<Brand> = {}): Brand {
   return {
@@ -481,8 +547,10 @@ test("unranked brands sort by carrying shops after ranked brands", () => {
   ];
   const filters = directoryFilters(new URLSearchParams(), "brand");
   assert.deepEqual(
-    directoryPage("brand", items, filters, undefined, { "1": 5, "2": 10 })
-      .items.map(({ id }) => id),
+    directoryPage("brand", items, filters, undefined, {
+      "1": 5,
+      "2": 10,
+    }).items.map(({ id }) => id),
     ["4", "3", "2", "1"],
   );
 });

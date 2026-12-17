@@ -1,8 +1,12 @@
 import { fetchJson, getMutationRevision } from "@/lib/client";
 import { supabase } from "@/lib/supabase/browser";
 import { loadRankingTieCounts } from "./brand-shops";
-import { directoryLabels, type DirectoryItemByType } from "./directory-index";
-import type { EntityType, Shop } from "./types";
+import {
+  directoryLabels,
+  type BrewerySearchBrand,
+  type DirectoryItemByType,
+} from "./directory-index";
+import type { Brand, EntityType, Shop } from "./types";
 import {
   shopInstagramProfileFields,
   withBreweryProfile,
@@ -46,7 +50,9 @@ export async function loadRankedDirectory(
 
   const [items, { data, error }] = await Promise.all([
     loadDirectoryCatalog(type, signal),
-    db.rpc("directory_ranking_shop_counts", { p_type: type }).abortSignal(signal),
+    db
+      .rpc("directory_ranking_shop_counts", { p_type: type })
+      .abortSignal(signal),
   ]);
   signal.throwIfAborted();
   if (!error) {
@@ -129,6 +135,40 @@ const catalogs = {
     fields: `id,name,name_kana,prefecture,city,is_active,created_at,official_website_url,online_shop_url,social_urls,seeking_brand_info,${shopInstagramProfileFields}`,
   },
 } as const;
+
+export async function loadBrewerySearchBrands(signal: AbortSignal) {
+  const db = await supabase();
+  if (!db) throw new Error("銘柄検索の接続先が設定されていません");
+
+  const brands: (BrewerySearchBrand &
+    Pick<Brand, "id" | "registration_status">)[] = [];
+  const limit = 1000;
+  let after: string | undefined;
+  for (;;) {
+    let query = db
+      .from("brands")
+      .select("id,name,name_kana,brewery_id,registration_status")
+      .eq("is_active", true)
+      .in("registration_status", ["pending", "approved"])
+      .not("brewery_id", "is", null)
+      .order("id")
+      .limit(limit)
+      .abortSignal(signal);
+    if (after) query = query.gt("id", after);
+    const { data, error } = await query;
+    signal.throwIfAborted();
+    if (error)
+      throw new Error("銘柄検索データを取得できませんでした", { cause: error });
+
+    const page = data ?? [];
+    for (const brand of page) {
+      if (brand.brewery_id)
+        brands.push({ ...brand, brewery_id: brand.brewery_id });
+    }
+    if (page.length < limit) return brands;
+    after = page[page.length - 1].id;
+  }
+}
 
 export async function loadDirectoryCatalog<T extends EntityType>(
   type: T,
