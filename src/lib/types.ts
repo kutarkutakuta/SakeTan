@@ -18,6 +18,7 @@ export type Brand = {
   name: string;
   name_kana: string | null;
   brewery_id: string | null;
+  carrying_shop_count?: number;
   external_url?: string | null;
   brewery_name?: string | null;
   prefecture?: string | null;

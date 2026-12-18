@@ -36,23 +36,33 @@ export function PlaceCardArt({
       >
         {type === "brewery" ? (
           <>
-            <path d="M9 25h30v23H9Z" fill="#fffdf7" />
-            <path d="M5 26 24 10l19 16Z" fill="var(--place-art-roof, #b6aa9b)" />
-            <path d="m9 26 15-12 15 12" fill="none" stroke="#fff8ed" />
-            <path d="M6 28h36" />
-            <path d="M22 20h4v4h-4Z" fill="#efe3d0" />
-            <path d="M23 33h11v15H23Z" fill="#e4d3b8" />
-            <path d="M26 34v13m4-13v13" fill="none" />
-            <path d="M14 29v5" fill="none" />
-            <circle
-              cx="14"
-              cy="37"
-              r="3.5"
-              fill="var(--place-art-sugidama, #9b9d78)"
-              stroke="#848562"
+            <path d="M24 2c-3 3-1 6 0 9m0 2v6" fill="none" stroke="#795f46" />
+            <path
+              d="M4 14 22 6l5 4-16 10Z"
+              fill="#ad8e71"
+              stroke="#775e49"
             />
-            <path d="m12 37 2-1 2 1" fill="none" stroke="#edefdf" />
-            <path d="M10 45h9" fill="none" stroke="#d8cbb9" />
+            <path
+              d="m22 6 20 8 2 5-17-9Z"
+              fill="#bca286"
+              stroke="#775e49"
+            />
+            <path d="m6 15 16-7m8 2 11 5" fill="none" stroke="#dfc8a9" />
+            <path d="m22 6 5 4-3 3" fill="none" stroke="#775e49" />
+            <path
+              d="M24 18c3-1 5 0 7 1l2 1 2 3 2 1 1 4v3l-1 2v3l-2 3-3 2-2 1-3 1-3-1-3 1-3-1-3-2-3-2-1-3-1-3v-3l1-3 1-3 3-3 3-1 3-1Z"
+              fill="#84765b"
+              stroke="#66583f"
+              strokeWidth="1.1"
+            />
+            <path
+              d="m16 26 1-1m5-2 1 1m9 1 1 1m-14 7 1-1m8-3 1 1m4 5-1 1m-9 3 1-1m-8-1 1 1"
+              fill="none"
+              stroke="#6c604a"
+              strokeWidth="0.8"
+            />
+            <path d="M24 43v5" fill="none" stroke="#795f46" />
+            <path d="m21 47 6 0-1 7-6-1Z" fill="#d5be94" stroke="#8e7356" />
           </>
         ) : (
           <>

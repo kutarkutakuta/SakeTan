@@ -4426,6 +4426,22 @@ body:has(.shop-brand-filter-dialog[open]) {
 .brewery-brand-list a {
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
+.brewery-brand-list :is(.master-related-card-name, .master-related-card-meta) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brewery-brand-card-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.brewery-brand-card-end > svg {
+  color: #85675d;
+}
 .brewery-brand-list .brand-card-art {
   width: 28px;
   height: 33px;
@@ -5575,8 +5591,6 @@ a.directory-page-number:hover {
     --card-art-outline: #5c3d2d;
     --card-art-outline-width: 2.2;
     --card-art-accent: #a04836;
-    --place-art-roof: #866552;
-    --place-art-sugidama: #5f673c;
     width: 24px;
     height: 24px;
     padding: 4px;

@@ -103,12 +103,16 @@ export async function loadRankingTieCounts(
   db: SupabaseClient,
   brandLists: Brand[][],
   signal: AbortSignal,
-  { includeUnranked = false } = {},
+  { includeUnranked = false, includeAll = false } = {},
 ): Promise<Record<string, number>> {
   const tiedIds = new Set<string>();
   for (const brands of brandLists) {
     const firstIdByRank = new Map<string | null, string>();
     for (const brand of brands) {
+      if (includeAll) {
+        tiedIds.add(brand.id);
+        continue;
+      }
       const rank = shopBrandRankKey(brand);
       if (rank === null && !includeUnranked) continue;
       const firstId = firstIdByRank.get(rank);

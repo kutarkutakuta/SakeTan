@@ -83,3 +83,28 @@ test("brewery brand failures and cancellation do not become empty brand lists", 
     },
   );
 });
+
+test("brewery detail requests counts including uniquely ranked and zero-count brands", async () => {
+  const db = client(async (input, init) => {
+    if (String(input).endsWith("/rpc/brand_carrying_shop_counts")) {
+      assert.deepEqual(JSON.parse(String(init?.body)), {
+        p_brand_ids: ["ranked", "unranked"],
+      });
+      return Response.json({ ranked: 12 });
+    }
+    return Response.json([
+      { id: "ranked", brewery_id: "brewery-a", name: "銘柄A", sakenowa_rank: 1 },
+      { id: "unranked", brewery_id: "brewery-a", name: "銘柄B" },
+    ]);
+  });
+  const result = await loadBreweryBrands(
+    db,
+    ["brewery-a"],
+    new AbortController().signal,
+    { includeShopCounts: true },
+  );
+  assert.deepEqual(
+    result["brewery-a"].map((brand) => [brand.id, brand.carrying_shop_count]),
+    [["ranked", 12], ["unranked", 0]],
+  );
+});

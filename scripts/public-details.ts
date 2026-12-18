@@ -67,6 +67,10 @@ export function buildPublicDetails(
     ]),
   );
   for (const brewery of Object.values(snapshot.breweries)) {
+    brewery.brands = brewery.brands.map((brand) => ({
+      ...brand,
+      carrying_shop_count: shopCounts[brand.id] ?? 0,
+    }));
     brewery.brands.sort((a, b) => compareShopBrands(a, b, shopCounts));
   }
   for (const comment of comments) {

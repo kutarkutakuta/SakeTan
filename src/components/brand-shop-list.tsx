@@ -10,24 +10,22 @@ import {
 } from "@/lib/brand-shops";
 import { prefectures } from "@/lib/brand-index";
 import { brandPrefectureMapPath } from "@/lib/map-view";
+import { currentPrefecture } from "@/lib/current-prefecture";
 import { supabase } from "@/lib/supabase/browser";
 
 export function BrandShopList({
   brandId,
   breweryId,
-  preferredPrefecture,
   initialShops,
   revision = 0,
 }: (
   | {
       brandId: string;
       breweryId?: never;
-      preferredPrefecture?: never;
     }
   | {
       brandId?: never;
       breweryId: string;
-      preferredPrefecture?: string;
     }
 ) & {
   initialShops?: BrandShop[];
@@ -42,6 +40,22 @@ export function BrandShopList({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const choseInitialPrefecture = useRef(false);
+  const [localPrefecture, setLocalPrefecture] = useState<string | null | undefined>();
+
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (active) setLocalPrefecture(null);
+    }, 8000);
+    void currentPrefecture().then((prefecture) => {
+      window.clearTimeout(timer);
+      if (active) setLocalPrefecture(prefecture);
+    });
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -56,16 +70,6 @@ export function BrandShopList({
           : await loadBrandShops(db, brandId, controller.signal);
       if (controller.signal.aborted) return;
       setShops(entries);
-      if (breweryId && entries.length && !choseInitialPrefecture.current) {
-        choseInitialPrefecture.current = true;
-        const groups = groupBrandShops(entries);
-        const initialGroup =
-          groups.find(({ prefecture }) => prefecture === preferredPrefecture) ??
-          groups.reduce((largest, group) =>
-            group.shops.length > largest.shops.length ? group : largest,
-          );
-        setSelectedPrefectures(new Set([initialGroup.prefecture]));
-      }
     })()
       .catch((reason) => {
         if (!controller.signal.aborted)
@@ -79,7 +83,7 @@ export function BrandShopList({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [brandId, breweryId, preferredPrefecture, retry, revision]);
+  }, [brandId, breweryId, retry, revision]);
 
   const { groups, regionRows } = useMemo(() => {
     const groups = groupBrandShops(shops);
@@ -103,11 +107,19 @@ export function BrandShopList({
         : regionRows,
     };
   }, [shops]);
+  useEffect(() => {
+    if (loading || localPrefecture === undefined || !groups.length || choseInitialPrefecture.current)
+      return;
+    choseInitialPrefecture.current = true;
+    const localGroup = groups.find(({ prefecture }) => prefecture === localPrefecture);
+    if (localGroup) setSelectedPrefectures(new Set([localGroup.prefecture]));
+  }, [groups, localPrefecture, loading]);
   const hasSelection = groups.some((group) =>
     selectedPrefectures.has(group.prefecture),
   );
 
   function togglePrefectures(entries: typeof groups) {
+    choseInitialPrefecture.current = true;
     setSelectedPrefectures((previous) => {
       const next = new Set(previous);
       const allSelected = entries.every(({ prefecture }) =>

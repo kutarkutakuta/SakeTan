@@ -148,7 +148,9 @@ export function EditDetailClient({
         else {
           initial = rawData as unknown as Record<string, unknown>;
           if (type === "brewery" && !inPlace) {
-            const relatedBrands = await loadBreweryBrands(db, [id], controller.signal);
+            const relatedBrands = await loadBreweryBrands(db, [id], controller.signal, {
+              includeShopCounts: true,
+            });
             brands = relatedBrands[id];
           }
           if (type === "brand" && typeof initial.brewery_id === "string") {
@@ -550,11 +552,11 @@ export function EditDetailClient({
                   <a href={masterDetailHref("brand", brand.id, next)}>
                     <BrandCardArt brewery={breweryAccount} />
                     <div>
-                      <span className="master-related-card-name">
+                      <span className="master-related-card-name" title={brand.name}>
                         {brand.name}
                       </span>
                       {brand.name_kana && (
-                        <span className="master-related-card-meta">
+                        <span className="master-related-card-meta" title={brand.name_kana}>
                           {brand.name_kana}
                         </span>
                       )}
@@ -562,7 +564,15 @@ export function EditDetailClient({
                         <span className="brewery-brand-pending">申請中</span>
                       )}
                     </div>
-                    <ChevronRight size={15} aria-hidden="true" />
+                    <span className="brewery-brand-card-end">
+                      {brand.carrying_shop_count !== undefined &&
+                        brand.carrying_shop_count > 0 && (
+                        <span aria-label={`取扱 ${brand.carrying_shop_count}店`}>
+                          取扱{brand.carrying_shop_count}
+                        </span>
+                      )}
+                      <ChevronRight size={15} aria-hidden="true" />
+                    </span>
                   </a>
                 </li>
               ))}
@@ -591,7 +601,6 @@ export function EditDetailClient({
         <BrandShopList
           key={id}
           breweryId={id}
-          preferredPrefecture={recordPrefecture}
           revision={revision}
         />
       )}

@@ -38,6 +38,7 @@ import { ShopCommentDialog } from "./shop-comment-dialog";
 import { useShopMetadata } from "./home/use-shop-metadata";
 import { useToast } from "./toast-provider";
 import { errorMessage, fetchJson } from "@/lib/client";
+import { rememberCurrentPosition } from "@/lib/current-prefecture";
 import { masterRegistrationHref } from "@/lib/master-navigation";
 import {
   mapAreaSearchKey,
@@ -379,6 +380,7 @@ export function Home({
     }
     navigator.geolocation.getCurrentPosition(
       (p) => {
+        rememberCurrentPosition(p);
         if (manualMapFocus.current) {
           setResolvingInitialArea(false);
           return;
@@ -1029,6 +1031,7 @@ export function Home({
                 onClick={() =>
                   navigator.geolocation?.getCurrentPosition(
                     (p) => {
+                      rememberCurrentPosition(p);
                       const location: [number, number] = [
                         p.coords.latitude,
                         p.coords.longitude,

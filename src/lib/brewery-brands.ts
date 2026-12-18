@@ -13,12 +13,14 @@ export type BreweryBrand = Pick<
   | "sakenowa_rank"
   | "sakenowa_area_rank"
   | "sakenowa_area_name"
+  | "carrying_shop_count"
 > & { brewery_id: string };
 
 export async function loadBreweryBrands(
   db: SupabaseClient,
   breweryIds: string[],
   signal: AbortSignal,
+  { includeShopCounts = false } = {},
 ): Promise<Record<string, BreweryBrand[]>> {
   const ids = [...new Set(breweryIds)];
   const brandsByBrewery = Object.fromEntries(
@@ -50,8 +52,14 @@ export async function loadBreweryBrands(
   const brandLists = Object.values(brandsByBrewery);
   const shopCounts = await loadRankingTieCounts(db, brandLists, signal, {
     includeUnranked: true,
+    includeAll: includeShopCounts,
   });
-  for (const brands of brandLists)
+  for (const brands of brandLists) {
+    if (includeShopCounts) {
+      for (const brand of brands)
+        brand.carrying_shop_count = shopCounts[brand.id] ?? 0;
+    }
     brands.sort((a, b) => compareShopBrands(a, b, shopCounts));
+  }
   return brandsByBrewery;
 }
