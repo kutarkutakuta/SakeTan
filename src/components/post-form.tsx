@@ -9,7 +9,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Ellipsis,
   FilePenLine,
-  Instagram,
+  FileSearch,
   MessageSquareText,
   Plus,
   X,
@@ -476,8 +476,9 @@ export function PostForm({
             disabled={catalogBusy || !catalog.length || working.size > 0}
             onClick={() => setInstagramOpen(true)}
           >
-            <Instagram size={16} aria-hidden="true" />
-            <span>Instagramから銘柄を探す</span>
+            <FileSearch size={16} aria-hidden="true" />
+            <span className="post-instagram-label">Instagramから銘柄を探す</span>
+            <span className="post-instagram-mobile-label">銘柄検索</span>
           </button>
         )}
         <div className="post-page-fixed-actions">

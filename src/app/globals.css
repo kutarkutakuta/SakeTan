@@ -3291,6 +3291,9 @@ body:has(.shop-brand-filter-dialog[open]) {
   font-size: 14px;
   white-space: nowrap;
 }
+.post-instagram-mobile-label {
+  display: none;
+}
 .post-page-tools :is(.button.ghost, .shop-page-menu-trigger) {
   border-color: #ffffff60;
   background: #ffffff12;
@@ -5972,10 +5975,18 @@ a.directory-page-number:hover {
     width: 32px;
   }
   .post-page-tools .post-instagram-action {
-    width: 40px;
+    width: 56px;
+    padding: 3px;
+    flex-direction: column;
+    gap: 2px;
   }
-  .post-instagram-action > span {
+  .post-instagram-label {
     display: none;
+  }
+  .post-instagram-mobile-label {
+    display: block;
+    font-size: 11px;
+    line-height: 1.1;
   }
   .post-page-heading h1 {
     font-size: 18px;
