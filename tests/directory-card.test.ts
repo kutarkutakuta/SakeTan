@@ -70,6 +70,7 @@ test("shop cards keep their count separate from the name and reading", () => {
     latitude: null,
     longitude: null,
     is_active: true,
+    seeking_brand_info: true,
   };
   const $ = load(
     renderToStaticMarkup(
@@ -85,9 +86,15 @@ test("shop cards keep their count separate from the name and reading", () => {
   );
   assert.equal(
     $(
-      ".directory-shop-item .brand-item-copy > .directory-related-count",
+      ".directory-shop-item .brand-item-copy > .directory-shop-count > .directory-related-count",
     ).text(),
     "取扱銘柄 122件",
+  );
+  assert.equal(
+    $(".directory-shop-count > .shop-brand-info-notice.compact").attr(
+      "aria-label",
+    ),
+    "銘柄情報を教えてください！",
   );
   assert.equal($(".brand-item-name .directory-related-count").length, 0);
   assert.equal($(".brand-item-kana").text(), "しけんさけてん");

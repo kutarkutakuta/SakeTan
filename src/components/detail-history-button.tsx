@@ -100,6 +100,7 @@ export function DetailHistoryButton({
                   setQuery(next);
                 }}
                 dialog={{
+                  scope: { type, id },
                   loginReturnPath: loginReturnPath.current,
                   onNavigate: close,
                   onChanged: () => {

@@ -3389,16 +3389,25 @@ body:has(.shop-brand-filter-dialog[open]) {
 .instagram-brand-dialog {
   overflow-anchor: none;
 }
+.instagram-brand-batch + .instagram-brand-batch {
+  margin-top: 16px;
+}
+.instagram-brand-batch-heading {
+  margin: 0 0 4px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--tint);
+  font-size: 0.9rem;
+}
 .instagram-brand-candidates {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.instagram-brand-candidates li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.instagram-brand-candidates > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
 }
@@ -3413,22 +3422,50 @@ body:has(.shop-brand-filter-dialog[open]) {
   margin-top: 4px;
   accent-color: var(--primary);
 }
-.instagram-brand-candidates a {
-  flex: none;
+.instagram-brand-posts summary {
+  width: fit-content;
+  padding-block: 4px;
+  color: var(--primary);
+  cursor: pointer;
   font-size: 0.875rem;
 }
+.instagram-brand-post-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0 0 0 12px;
+  border-inline-start: 2px solid var(--line);
+}
+.instagram-brand-post-list li + li {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
 .instagram-brand-post-meta {
-  display: grid;
-  flex: none;
-  justify-items: end;
-  gap: 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.instagram-brand-post-meta a {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-inline-start: auto;
+  color: var(--primary);
+}
+.instagram-brand-caption {
+  margin: 0;
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .instagram-brand-excerpt {
   display: block;
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
-.instagram-brand-excerpt mark {
+.instagram-brand-excerpt mark,
+.instagram-brand-caption mark {
   background: #f6e8b6;
   color: var(--text);
   font-weight: 600;

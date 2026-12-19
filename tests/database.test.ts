@@ -2824,3 +2824,213 @@ test("shop directory returns active cards with their displayed brand counts", as
     1,
   );
 });
+
+test("shop history restores the shop and every changed relation as one scoped operation", async () => {
+  await asUser(admin);
+  const createShop = (name: string) =>
+    scalar("select public.save_master('shop',null,$1)", [
+      JSON.stringify({
+        name,
+        name_kana: "いっかつふくげんてすと",
+        prefecture: "東京都",
+        city: "文京区",
+        latitude: 35.71,
+        longitude: 139.75,
+      }),
+    ]);
+  const targetShop = await createShop("一括復元テスト酒店");
+  const unaffectedShop = await createShop("別の一括復元テスト酒店");
+  const masterAnchor = await scalar(
+    "select id from public.change_histories where entity_type='shop' and entity_id=$1",
+    [targetShop],
+  );
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const initialRelation = await scalar(
+    "select public.set_shop_brand_status($1,$2,'available')",
+    [targetShop, brand],
+  );
+  const anchor = await scalar(
+    "select id from public.change_histories where entity_type='shop_brand' and entity_id=$1",
+    [initialRelation],
+  );
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await db.query("select public.save_master('shop',$1,$2)", [
+    targetShop,
+    JSON.stringify({
+      name: "変更後の一括復元テスト酒店",
+      social_urls: ["https://www.instagram.com/testshop/"],
+    }),
+  ]);
+  await db.query("select public.set_shop_brand_status($1,$2,'unavailable')", [
+    targetShop,
+    brand,
+  ]);
+  const laterRelation = await scalar(
+    "select public.set_shop_brand_status($1,$2,'available')",
+    [targetShop, otherBrand],
+  );
+  const unaffectedRelation = await scalar(
+    "select public.set_shop_brand_status($1,$2,'available')",
+    [unaffectedShop, brand],
+  );
+  const status = (relation: string) =>
+    scalar("select status from public.shop_brands where id=$1", [relation]);
+  const restore = (target: string, history: string) =>
+    db.query("select public.restore_entity_history('shop',$1,$2)", [
+      target,
+      history,
+    ]);
+
+  await asUser(alice);
+  await assert.rejects(restore(targetShop, anchor), /管理者のみ/);
+  await asUser(admin);
+  await assert.rejects(restore(unaffectedShop, anchor), /対象の履歴/);
+  await restore(targetShop, anchor);
+
+  assert.equal(
+    await scalar("select name from public.shops where id=$1", [targetShop]),
+    "一括復元テスト酒店",
+  );
+  assert.deepEqual(
+    await scalar("select social_urls from public.shops where id=$1", [
+      targetShop,
+    ]),
+    [],
+  );
+  assert.equal(await status(initialRelation), "available");
+  assert.equal(await status(laterRelation), "removed");
+  assert.equal(await status(unaffectedRelation), "available");
+  const restoreCount = () =>
+    scalar<number>(
+      "select count(*)::int from public.change_histories where action='restore' and entity_id=any($1::uuid[]) and reason like $2",
+      [[targetShop, initialRelation, laterRelation], `%${anchor}%`],
+    );
+  assert.equal(await restoreCount(), 3);
+  await restore(targetShop, anchor);
+  assert.equal(await restoreCount(), 3);
+
+  await restore(targetShop, masterAnchor);
+  assert.equal(await status(initialRelation), "removed");
+  assert.equal(await status(laterRelation), "removed");
+  assert.equal(await status(unaffectedRelation), "available");
+});
+
+test("brand and brewery scoped history restores master information without changing shop relations", async () => {
+  await asUser(admin);
+  const targetBrewery = await scalar(
+    "select public.save_master('brewery',null,$1)",
+    [JSON.stringify({ name: "一括復元テスト酒蔵", prefecture: "東京都" })],
+  );
+  const targetBrand = await scalar(
+    "select public.save_master('brand',null,$1)",
+    [JSON.stringify({ name: "一括復元テスト銘柄", brewery_id: targetBrewery })],
+  );
+  const history = (type: string, id: string) =>
+    scalar(
+      "select id from public.change_histories where entity_type=$1 and entity_id=$2 and action='create'",
+      [type, id],
+    );
+  const breweryAnchor = await history("brewery", targetBrewery);
+  const brandAnchor = await history("brand", targetBrand);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const relation = await scalar(
+    "select public.set_shop_brand_status($1,$2,'available')",
+    [shop, targetBrand],
+  );
+  await db.query("select public.save_master('brewery',$1,$2)", [
+    targetBrewery,
+    JSON.stringify({ name: "変更後テスト酒蔵" }),
+  ]);
+  await db.query("select public.save_master('brand',$1,$2)", [
+    targetBrand,
+    JSON.stringify({ name: "変更後テスト銘柄" }),
+  ]);
+  await db.query("select public.restore_entity_history('brewery',$1,$2)", [
+    targetBrewery,
+    breweryAnchor,
+  ]);
+  assert.equal(
+    await scalar("select name from public.breweries where id=$1", [
+      targetBrewery,
+    ]),
+    "一括復元テスト酒蔵",
+  );
+  assert.equal(
+    await scalar("select name from public.brands where id=$1", [targetBrand]),
+    "変更後テスト銘柄",
+  );
+  await assert.rejects(
+    db.query("select public.restore_entity_history('brand',$1,$2)", [
+      targetBrand,
+      breweryAnchor,
+    ]),
+    /対象の履歴/,
+  );
+  await db.query("select public.restore_entity_history('brand',$1,$2)", [
+    targetBrand,
+    brandAnchor,
+  ]);
+  assert.equal(
+    await scalar("select name from public.brands where id=$1", [targetBrand]),
+    "一括復元テスト銘柄",
+  );
+  assert.equal(
+    await scalar("select status from public.shop_brands where id=$1", [
+      relation,
+    ]),
+    "available",
+  );
+});
+
+test("shop rollback also withdraws additions and reverses reactivations from a later official-site import", async () => {
+  await asUser(admin);
+  const targetShop = await scalar("select public.save_master('shop',null,$1)", [
+    JSON.stringify({
+      name: "公式サイト取込復元テスト酒店",
+      name_kana: "こうしきさいととりこみふくげんてすと",
+      prefecture: "東京都",
+      city: "文京区",
+      latitude: 35.71,
+      longitude: 139.75,
+    }),
+  ]);
+  const relation = await scalar(
+    "select public.set_shop_brand_status($1,$2,'available')",
+    [targetShop, brand],
+  );
+  await db.query("select public.set_shop_brand_status($1,$2,'unavailable')", [
+    targetShop,
+    brand,
+  ]);
+  const anchor = await scalar(
+    "select id from public.change_histories where entity_type='shop_brand' and entity_id=$1 and after_data->>'status'='unavailable'",
+    [relation],
+  );
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await asUser(null);
+  await db.exec("reset role; set role service_role");
+  await db.query("select public.import_shop_products($1,$2,$3,$4,$5)", [
+    targetShop,
+    "https://shop.example/products",
+    "2026-12-19T00:00:00.000Z",
+    "b".repeat(64),
+    JSON.stringify([
+      { brand_id: brand, source_name: "既存の取扱銘柄" },
+      { brand_id: otherBrand, source_name: "新規の取扱銘柄" },
+    ]),
+  ]);
+  const status = (id: string) =>
+    scalar(
+      "select status from public.shop_brands where shop_id=$1 and brand_id=$2",
+      [targetShop, id],
+    );
+  await asUser(admin);
+  assert.equal(await status(brand), "available");
+  assert.equal(await status(otherBrand), "available");
+  await db.query("select public.restore_entity_history('shop',$1,$2)", [
+    targetShop,
+    anchor,
+  ]);
+  assert.equal(await status(brand), "unavailable");
+  assert.equal(await status(otherBrand), "removed");
+});

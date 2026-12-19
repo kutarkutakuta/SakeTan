@@ -123,6 +123,12 @@ export async function handleAction(
     });
   else if (p.kind === "restore")
     result = await db.rpc("restore_history", { p_history_id: p.id });
+  else if (p.kind === "restore_entity")
+    result = await db.rpc("restore_entity_history", {
+      p_entity_type: p.type,
+      p_entity_id: p.entity_id,
+      p_history_id: p.id,
+    });
   else if (p.kind === "restore_master_kana")
     result = await db.rpc("restore_master_kana", { p_history_id: p.id });
   else if (p.kind === "profile")

@@ -195,6 +195,12 @@ export const actionSchema = z.discriminatedUnion("kind", [
     reason: z.string().trim().max(500).nullable(),
   }),
   z.object({ kind: z.literal("restore"), id: z.uuid() }),
+  z.object({
+    kind: z.literal("restore_entity"),
+    type: z.enum(["shop", "brand", "brewery"]),
+    entity_id: z.uuid(),
+    id: z.uuid(),
+  }),
   z.object({ kind: z.literal("restore_master_kana"), id: z.uuid() }),
   z.object({
     kind: z.literal("shop_brand_copy"),

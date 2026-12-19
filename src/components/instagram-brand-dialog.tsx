@@ -1,20 +1,29 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { ExternalLink, X } from "lucide-react";
 import { useBackdropDismiss, useModalDialog } from "./use-modal-dialog";
 import { useToast } from "./toast-provider";
 import { RecordDate } from "./record-date";
 import { brandPrefecture } from "@/lib/brand-index";
 import { errorMessage, fetchJson } from "@/lib/client";
 import {
-  matchInstagramBrands,
-  matchInstagramIntakes,
+  appendInstagramPosts,
+  highlightInstagramCaption,
+  matchInstagramPostBatches,
+  type InstagramCaptionMarks,
   type InstagramIntakeEvidence,
   type InstagramPost,
+  type InstagramPostFeed,
 } from "@/lib/instagram-brand-review";
 import { loadDirectoryCatalog } from "@/lib/directory-catalog";
 import type { Brand, Brewery, PostShop, ShopBrandStatus } from "@/lib/types";
+
+function PostDate({ post }: { post: InstagramPost }) {
+  return Number.isFinite(Date.parse(post.timestamp)) ? (
+    <RecordDate value={post.timestamp} label="投稿日" />
+  ) : null;
+}
 
 function IntakeExcerpt({ evidence }: { evidence: InstagramIntakeEvidence }) {
   return (
@@ -23,6 +32,7 @@ function IntakeExcerpt({ evidence }: { evidence: InstagramIntakeEvidence }) {
         {evidence.kind === "first" ? "初入荷 · 要確認" : "取扱開始"}
       </span>
       <span className="instagram-brand-excerpt muted">
+        <PostDate post={evidence.post} />{" "}
         {evidence.excerpt.map(({ text, marked }, index) =>
           marked ? <mark key={index}>{text}</mark> : text,
         )}
@@ -31,31 +41,45 @@ function IntakeExcerpt({ evidence }: { evidence: InstagramIntakeEvidence }) {
   );
 }
 
-function PostReference({
-  post,
-  label,
-  count = 1,
+function PostDetails({
+  posts,
+  marksByPost,
 }: {
-  post: InstagramPost;
-  label?: string;
-  count?: number;
+  posts: readonly InstagramPost[];
+  marksByPost: InstagramCaptionMarks;
 }) {
   return (
-    <div className="instagram-brand-post-meta">
-      {Number.isFinite(Date.parse(post.timestamp)) && (
-        <RecordDate value={post.timestamp} label="投稿日" />
-      )}
-      {post.permalink && (
-        <a
-          href={post.permalink}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={label}
-        >
-          投稿{count > 1 ? `（${count}件）` : ""}
-        </a>
-      )}
-    </div>
+    <details className="instagram-brand-posts">
+      <summary>投稿文（{posts.length}件）</summary>
+      <ol className="instagram-brand-post-list">
+        {posts.map((post) => (
+          <li key={post.id}>
+            <div className="instagram-brand-post-meta">
+              <PostDate post={post} />
+              {post.permalink && (
+                <a
+                  href={post.permalink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagramで投稿を開く"
+                  title="Instagramで投稿を開く"
+                >
+                  <ExternalLink size={16} aria-hidden="true" />
+                </a>
+              )}
+            </div>
+            <p className="instagram-brand-caption">
+              {highlightInstagramCaption(
+                post.caption ?? "",
+                marksByPost.get(post.id),
+              ).map(({ text, marked }, index) =>
+                marked ? <mark key={index}>{text}</mark> : text,
+              )}
+            </p>
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }
 
@@ -81,7 +105,7 @@ export function InstagramBrandDialog({
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
   const [canManage, setCanManage] = useState(false);
-  const [posts, setPosts] = useState<InstagramPost[] | null>(null);
+  const [feed, setFeed] = useState<InstagramPostFeed | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadRequest, setLoadRequest] = useState<{ after?: string }>({});
   const [loading, setLoading] = useState(true);
@@ -121,15 +145,12 @@ export function InstagramBrandDialog({
     )
       .then((result) => {
         if (controller.signal.aborted) return;
-        setPosts((current) => {
-          if (!loadRequest.after || !current) return result.posts;
-          const unique = new Map(current.map((post) => [post.id, post]));
-          for (const post of result.posts)
-            if (!unique.has(post.id)) unique.set(post.id, post);
-          return [...unique.values()].sort(
-            (a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp),
-          );
-        });
+        setFeed((current) =>
+          appendInstagramPosts(
+            loadRequest.after ? current : null,
+            result.posts,
+          ),
+        );
         setNextCursor(result.nextCursor);
         setCanManage(result.canManage === true);
       })
@@ -151,27 +172,17 @@ export function InstagramBrandDialog({
     setLoadRequest({ after });
   }
 
-  const intakes = useMemo(
+  const { batches, brands } = useMemo(
     () =>
-      matchInstagramIntakes(
-        posts ?? [],
+      matchInstagramPostBatches(
+        feed ?? [],
         catalog,
         breweries,
         (id) => statuses.get(id) === "available",
       ),
-    [posts, catalog, breweries, statuses],
+    [feed, catalog, breweries, statuses],
   );
-  const candidates = useMemo(
-    () =>
-      matchInstagramBrands(
-        posts ?? [],
-        catalog,
-        (id) => statuses.get(id) === "available",
-        intakes.byBrand,
-      ),
-    [posts, catalog, statuses, intakes.byBrand],
-  );
-  const chosen = candidates.filter(({ brand }) => selected.has(brand.id));
+  const chosen = brands.filter((brand) => selected.has(brand.id));
 
   async function addSelected() {
     if (!canManage || saving.current || !chosen.length) return;
@@ -180,7 +191,7 @@ export function InstagramBrandDialog({
     setError("");
     const failed = new Set<string>();
     try {
-      for (const { brand } of chosen) {
+      for (const brand of chosen) {
         if (!(await onAdd(brand))) failed.add(brand.id);
       }
       const added = chosen.length - failed.size;
@@ -226,7 +237,7 @@ export function InstagramBrandDialog({
             {error}
           </p>
         )}
-        {!posts &&
+        {!feed &&
           (loadError ? (
             <>
               <p className="notice error" role="alert">
@@ -245,104 +256,125 @@ export function InstagramBrandDialog({
               Instagramの投稿を読み込んでいます…
             </p>
           ))}
-        {posts && (
+        {feed && (
           <>
-            <p className="muted" role="status">
-              {posts.length}投稿から{candidates.length}銘柄
-            </p>
             {breweryError && (
               <p className="muted" role="status">
                 酒蔵一覧を取得できなかったため、銘柄名で照合しています。
               </p>
             )}
-            {intakes.byBrewery.length > 0 && (
-              <section aria-label="酒蔵の取扱開始候補">
-                <h3 className="instagram-intake-heading">
-                  銘柄名の確認が必要な投稿
-                </h3>
-                <ul className="instagram-brand-candidates">
-                  {intakes.byBrewery.map((evidence) => (
-                    <li key={evidence.brewery.id}>
-                      <div>
-                        <strong>{evidence.brewery.name}</strong>{" "}
-                        <small className="muted">
-                          {evidence.brewery.prefecture}
-                        </small>{" "}
-                        <IntakeExcerpt evidence={evidence} />
-                        {canManage && (
-                          <button
-                            type="button"
-                            className="button ghost small"
-                            aria-haspopup="dialog"
-                            disabled={busy}
-                            onClick={onRequestBrand}
-                          >
-                            新規銘柄の申請
-                          </button>
-                        )}
-                      </div>
-                      <PostReference post={evidence.post} />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            {candidates.length > 0 && (
-              <ul className="instagram-brand-candidates">
-                {candidates.map(({ brand, source, excerpt, count, intake }) => {
-                  const Candidate = canManage ? "label" : "div";
-                  return (
-                    <li key={brand.id}>
-                      <Candidate>
-                        {canManage && (
-                          <input
-                            type="checkbox"
-                            checked={selected.has(brand.id)}
-                            disabled={busy}
-                            onChange={(event) => {
-                              const checked = event.currentTarget.checked;
-                              setSelected((current) => {
-                                const next = new Set(current);
-                                if (checked) next.add(brand.id);
-                                else next.delete(brand.id);
-                                return next;
-                              });
-                            }}
-                          />
-                        )}
-                        <span>
-                          <strong>{brand.name}</strong>{" "}
-                          <small className="muted">
-                            {[
-                              brand.breweries?.name ?? brand.brewery_name,
-                              brandPrefecture(brand),
-                            ]
-                              .filter(Boolean)
-                              .join(" ")}
-                          </small>
-                          {intake ? (
-                            <>
-                              {" "}
-                              <IntakeExcerpt evidence={intake} />
-                            </>
-                          ) : (
-                            <span className="instagram-brand-excerpt muted">
-                              {excerpt.before}
-                              <mark>{excerpt.match}</mark>
-                              {excerpt.after}
-                            </span>
-                          )}
-                        </span>
-                      </Candidate>
-                      <PostReference
-                        post={source}
-                        label={brand.name + "の投稿を開く"}
-                        count={count}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
+            {batches.map(
+              ({ postCount, candidates, breweryCandidates }, index) => (
+                <section className="instagram-brand-batch" key={index}>
+                  <h3 className="instagram-brand-batch-heading">
+                    {index + 1}回目の照合（{postCount}投稿・{candidates.length}
+                    銘柄）
+                  </h3>
+                  {breweryCandidates.length > 0 && (
+                    <section aria-label="酒蔵の取扱開始候補">
+                      <h4 className="instagram-intake-heading">
+                        銘柄名の確認が必要な投稿
+                      </h4>
+                      <ul className="instagram-brand-candidates">
+                        {breweryCandidates.map((evidence) => (
+                          <li key={evidence.brewery.id}>
+                            <div>
+                              <strong>{evidence.brewery.name}</strong>{" "}
+                              <small className="muted">
+                                {evidence.brewery.prefecture}
+                              </small>{" "}
+                              <IntakeExcerpt evidence={evidence} />
+                              {canManage && (
+                                <button
+                                  type="button"
+                                  className="button ghost small"
+                                  aria-haspopup="dialog"
+                                  disabled={busy}
+                                  onClick={onRequestBrand}
+                                >
+                                  新規銘柄の申請
+                                </button>
+                              )}
+                            </div>
+                            <PostDetails
+                              posts={evidence.posts}
+                              marksByPost={evidence.marksByPost}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                  {candidates.length > 0 && (
+                    <ul className="instagram-brand-candidates">
+                      {candidates.map((candidate) => {
+                        const {
+                          brand,
+                          source,
+                          excerpt,
+                          posts,
+                          intake,
+                          marksByPost,
+                        } = candidate;
+                        const Candidate = canManage ? "label" : "div";
+                        return (
+                          <li key={brand.id}>
+                            <Candidate>
+                              {canManage && (
+                                <input
+                                  type="checkbox"
+                                  checked={selected.has(brand.id)}
+                                  disabled={busy}
+                                  onChange={(event) => {
+                                    const checked = event.currentTarget.checked;
+                                    setSelected((current) => {
+                                      const next = new Set(current);
+                                      if (checked) next.add(brand.id);
+                                      else next.delete(brand.id);
+                                      return next;
+                                    });
+                                  }}
+                                />
+                              )}
+                              <span>
+                                <strong>{brand.name}</strong>{" "}
+                                <small className="muted">
+                                  {[
+                                    brand.breweries?.name ?? brand.brewery_name,
+                                    brandPrefecture(brand),
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" ")}
+                                </small>
+                                {intake ? (
+                                  <>
+                                    {" "}
+                                    <IntakeExcerpt evidence={intake} />
+                                  </>
+                                ) : (
+                                  <span className="instagram-brand-excerpt muted">
+                                    <PostDate post={source} />{" "}
+                                    {excerpt.before}
+                                    <mark>{excerpt.match}</mark>
+                                    {excerpt.after}
+                                  </span>
+                                )}
+                              </span>
+                            </Candidate>
+                            <PostDetails
+                              posts={posts}
+                              marksByPost={marksByPost}
+                            />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  {!candidates.length && !breweryCandidates.length && (
+                    <p className="muted">候補は見つかりませんでした。</p>
+                  )}
+                </section>
+              ),
             )}
             {loadError && (
               <p className="notice error" role="alert">
@@ -354,7 +386,7 @@ export function InstagramBrandDialog({
                 取得できる投稿はここまでです。
               </p>
             )}
-            {(nextCursor || (canManage && candidates.length > 0)) && (
+            {(nextCursor || (canManage && brands.length > 0)) && (
               <div className="instagram-brand-actions">
                 {nextCursor && (
                   <button
@@ -370,7 +402,7 @@ export function InstagramBrandDialog({
                         : "さらに100件を照合"}
                   </button>
                 )}
-                {canManage && candidates.length > 0 && (
+                {canManage && brands.length > 0 && (
                   <button
                     className="button"
                     type="button"

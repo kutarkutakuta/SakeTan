@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  appendInstagramPosts,
+  highlightInstagramCaption,
   instagramUsername,
   matchInstagramBrands,
   matchInstagramIntakes,
+  matchInstagramPostBatches,
 } from "../src/lib/instagram-brand-review";
 import { loadRecentInstagramPosts } from "../src/lib/instagram-recent-posts";
 import type { Brand, Brewery } from "../src/lib/types";
@@ -38,6 +41,46 @@ test("keeps the original caption spelling and highlights only the matched alias"
     match: "ｼﾞｺﾝ",
     after: " 入荷です",
   });
+  assert.deepEqual(
+    highlightInstagramCaption(
+      evidence[0].post.caption!,
+      evidence[0].marksByPost.get("1"),
+    ),
+    [
+      { text: "㍿ 🥂 ＃", marked: false },
+      { text: "ｼﾞｺﾝ", marked: true },
+      { text: " 入荷です", marked: false },
+    ],
+  );
+});
+
+test("full captions highlight every accepted occurrence and keep overlapping names separate", () => {
+  const post = {
+    id: "all",
+    caption: "光栄菊が入荷。\n光栄 もあります。光栄も好評です。#ｼﾞｺﾝ #而今",
+    timestamp: "2026-12-13",
+  };
+  const candidates = matchInstagramBrands(
+    [post],
+    [
+      brand("short", "光栄"),
+      brand("long", "光栄菊"),
+      brand("jikon", "而今", "じこん"),
+    ],
+    () => false,
+  );
+  const marked = (id: string) => {
+    const candidate = candidates.find((item) => item.brand.id === id)!;
+    const parts = highlightInstagramCaption(
+      post.caption,
+      candidate.marksByPost.get(post.id),
+    );
+    assert.equal(parts.map(({ text }) => text).join(""), post.caption);
+    return parts.filter(({ marked }) => marked).map(({ text }) => text);
+  };
+  assert.deepEqual(marked("short"), ["光栄", "光栄"]);
+  assert.deepEqual(marked("long"), ["光栄菊"]);
+  assert.deepEqual(marked("jikon"), ["ｼﾞｺﾝ", "而今"]);
 });
 
 test("matches name, kana and alternate spelling without suggesting available brands or shorter overlaps", () => {
@@ -101,6 +144,88 @@ test("orders candidates by the displayed post date after loading older posts", (
       ["aramasa", "4", 2],
     ],
   );
+  assert.deepEqual(
+    candidates.map(({ brand, posts }) => [brand.id, posts.map(({ id }) => id)]),
+    [
+      ["jikon", ["1"]],
+      ["denshu", ["2", "3"]],
+      ["aramasa", ["1", "4"]],
+    ],
+  );
+  const intake = candidates.find(({ brand }) => brand.id === "aramasa")!;
+  assert.deepEqual(
+    highlightInstagramCaption(posts[3].caption, intake.marksByPost.get("4"))
+      .filter(({ marked }) => marked)
+      .map(({ text }) => text),
+    ["新政", "取り扱いを始めました"],
+  );
+});
+
+test("retains every distinct matching post when a brand occurs in several captions", () => {
+  const posts = [
+    {
+      id: "new",
+      caption: "山田酒造からのお知らせ",
+      timestamp: "2026-12-13",
+      permalink: "https://www.instagram.com/p/new/",
+    },
+    {
+      id: "old",
+      caption: "田酒が入荷しました。\nぜひお試しください。",
+      timestamp: "2026-12-12",
+      permalink: "https://www.instagram.com/p/old/",
+    },
+  ];
+  const candidates = matchInstagramBrands(
+    [...posts, posts[1]],
+    [brand("denshu", "田酒")],
+    () => false,
+  );
+  assert.equal(candidates.length, 1);
+  assert.equal(candidates[0].count, 2);
+  assert.deepEqual(candidates[0].posts, posts);
+});
+
+test("groups matching candidates by each scan and keeps registration brands unique", () => {
+  const post = (id: string, caption: string, timestamp: string) => ({
+    id,
+    caption,
+    timestamp,
+  });
+  const first = post("one", "田酒入荷", "2026-12-13");
+  const second = post("two", "田酒と新政、而今", "2026-12-12");
+  const third = post("three", "新政", "2026-12-11");
+  const feed = appendInstagramPosts(
+    appendInstagramPosts(appendInstagramPosts(null, [first]), [first, second]),
+    [second, third],
+  );
+  const { batches, brands } = matchInstagramPostBatches(
+    feed,
+    [brand("denshu", "田酒"), brand("aramasa", "新政"), brand("jikon", "而今")],
+    [],
+    () => false,
+  );
+  assert.deepEqual(
+    feed.map((posts) => posts.map(({ id }) => id)),
+    [["one"], ["two"], ["three"]],
+  );
+  assert.deepEqual(
+    batches.map(({ candidates }) =>
+      candidates.map(({ brand }) => brand.id).sort(),
+    ),
+    [["denshu"], ["aramasa", "denshu", "jikon"], ["aramasa"]],
+  );
+  assert.deepEqual(
+    batches.map(({ candidates }) =>
+      candidates.map(({ posts }) => posts.map(({ id }) => id)),
+    ),
+    [[["one"]], [["two"], ["two"], ["two"]], [["three"]]],
+  );
+  assert.deepEqual(brands.map(({ id }) => id).sort(), [
+    "aramasa",
+    "denshu",
+    "jikon",
+  ]);
 });
 
 test("paginates recent posts, deduplicates and keeps only Instagram permalinks", async () => {
@@ -198,8 +323,11 @@ test("finds explicit intake and first-arrival evidence near registered brewery o
   });
   const results = matchInstagramIntakes(
     [
+      post("森酒造場の飛鸞が初入荷！", "zero"),
       post("森酒造場からのお知らせ。\n飛鸞の取り扱いを始めました。", "one"),
       post("青空酒造から届きました！\nお取り扱いがスタートします！", "two"),
+      post("青空酒造が当店に初入荷！", "two-more"),
+      post("青空酒造が当店に初入荷！", "two-more"),
       post("森酒造場の森の光が当店に初入荷！", "three"),
       post("森酒造場の新規会員登録と試飲会がスタート。", "four"),
       post("森酒造場のお酒、燗酒のご提供を始めました。", "five"),
@@ -211,6 +339,11 @@ test("finds explicit intake and first-arrival evidence near registered brewery o
   );
   const evidence = results.byBrand.get("hirando");
   assert.equal(evidence?.kind, "start");
+  assert.equal(evidence?.post.id, "one");
+  assert.deepEqual(
+    evidence?.posts.map(({ id }) => id),
+    ["zero", "one"],
+  );
   assert.deepEqual(
     evidence?.excerpt.filter(({ marked }) => marked).map(({ text }) => text),
     ["森酒造場", "飛鸞", "取り扱いを始めました"],
@@ -219,6 +352,25 @@ test("finds explicit intake and first-arrival evidence near registered brewery o
   assert.deepEqual(
     results.byBrewery.map(({ post, brewery }) => [post.id, brewery.id]),
     [["two", "blue"]],
+  );
+  assert.deepEqual(
+    results.byBrewery[0].posts.map(({ id }) => id),
+    ["two", "two-more"],
+  );
+  const breweryEvidence = results.byBrewery[0];
+  assert.deepEqual(
+    breweryEvidence.posts.map((post) =>
+      highlightInstagramCaption(
+        post.caption!,
+        breweryEvidence.marksByPost.get(post.id),
+      )
+        .filter(({ marked }) => marked)
+        .map(({ text }) => text),
+    ),
+    [
+      ["青空酒造", "お取り扱いがスタート"],
+      ["青空酒造", "初入荷"],
+    ],
   );
   const available = matchInstagramIntakes(
     [post("森酒造場の飛鸞を新規で取り扱います。", "seven")],

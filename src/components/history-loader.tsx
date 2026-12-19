@@ -143,6 +143,7 @@ export function HistoryContent({
   query: string;
   onQueryChange: (query: string) => void;
   dialog?: {
+    scope: { type: EntityType; id: string };
     loginReturnPath: string;
     onChanged: () => void;
     onNavigate: () => void;
@@ -416,10 +417,26 @@ export function HistoryContent({
                               編集
                             </button>
                           )}
-                          {(canRestoreKana || data.admin) && (
+                          {(canRestoreKana ||
+                            (data.admin &&
+                              (!dialog || dialog.scope.type === "shop"))) && (
                             <RestoreButton
                               id={history.id}
                               kanaOnly={canRestoreKana}
+                              label={
+                                dialog?.scope.type === "shop" && data.admin
+                                  ? entityType === "shop_brand"
+                                    ? "この取扱情報を戻す"
+                                    : "酒屋の基本情報を戻す"
+                                  : undefined
+                              }
+                              onChanged={refreshHistory}
+                            />
+                          )}
+                          {data.admin && dialog && (
+                            <RestoreButton
+                              id={history.id}
+                              scope={dialog.scope}
                               onChanged={refreshHistory}
                             />
                           )}
