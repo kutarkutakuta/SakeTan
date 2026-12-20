@@ -20,10 +20,11 @@ export async function GET(
       { status: 503 },
     );
 
-  const [shopResult, relationsResult, commentCountResult] = await Promise.all([
+  const [shopResult, relationsResult, commentResult] = await Promise.all([
     withShopIcon(
-      `id,name,name_kana,prefecture,city,google_place_id,official_website_url,online_shop_url,social_urls,is_active,seeking_brand_info,${shopInstagramProfileFields}`,
-      (fields) => db.from("shops").select(fields).eq("id", id.data).maybeSingle(),
+      `id,name,name_kana,prefecture,city,latitude,longitude,google_place_id,official_website_url,online_shop_url,social_urls,is_active,seeking_brand_info,${shopInstagramProfileFields}`,
+      (fields) =>
+        db.from("shops").select(fields).eq("id", id.data).maybeSingle(),
     ),
     withBreweryProfile((fields) =>
       db
@@ -36,11 +37,14 @@ export async function GET(
     ),
     db
       .from("shop_comments")
-      .select("id", { count: "exact", head: true })
+      .select("comment,commented_on", { count: "exact" })
       .eq("shop_id", id.data)
-      .eq("is_deleted", false),
+      .eq("is_deleted", false)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(1),
   ]);
-  if (shopResult.error || relationsResult.error || commentCountResult.error)
+  if (shopResult.error || relationsResult.error || commentResult.error)
     return Response.json(
       { error: "酒屋情報を読み込めませんでした" },
       { status: 500 },
@@ -65,7 +69,8 @@ export async function GET(
     {
       shop: shopResult.data,
       relations,
-      commentCount: commentCountResult.count ?? 0,
+      commentCount: commentResult.count ?? 0,
+      latestComment: commentResult.data?.[0] ?? null,
     },
     { headers: { "Cache-Control": "private, no-store" } },
   );

@@ -86,7 +86,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       );
       let bottom = visibleBottom;
       for (const actions of document.querySelectorAll(
-        ".sticky-post, .post-page-fixed-actions",
+        ".shop-detail-mobile-post, .post-page-fixed-actions",
       )) {
         if (
           actions.classList.contains("post-page-fixed-actions") &&

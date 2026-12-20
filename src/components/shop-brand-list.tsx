@@ -15,7 +15,6 @@ import {
 } from "@/lib/shop-brand-order";
 import { BrandListFilters } from "./brand-list-filters";
 import { BrandInfoLink } from "./brand-info-link";
-import { RecordDate } from "./record-date";
 import { BrandCardArt } from "./brand-card-art";
 
 const shopSortOptions: Array<[BrandCatalogSort, string]> = [
@@ -60,21 +59,26 @@ export function ShopBrandList({
   return (
     <>
       {description && <p className="hint availability-note">{description}</p>}
-      <BrandListFilters
-        query={query}
-        onQueryChange={setQuery}
-        searchLabel="取扱銘柄・蔵元を検索"
-        selectedPrefectures={selectedPrefectures}
-        onPrefecturesChange={setSelectedPrefectures}
-        sort={sort}
-        defaultSort="ranking"
-        onSortChange={setSort}
-        sortOptions={shopSortOptions}
-      />
+      <div className="shop-detail-brand-toolbar">
+        <h2>
+          取扱銘柄 <span>{items.length}</span>
+        </h2>
+        <BrandListFilters
+          query={query}
+          onQueryChange={setQuery}
+          searchLabel="取扱銘柄・蔵元を検索"
+          selectedPrefectures={selectedPrefectures}
+          onPrefecturesChange={setSelectedPrefectures}
+          sort={sort}
+          defaultSort="ranking"
+          onSortChange={setSort}
+          sortOptions={shopSortOptions}
+        />
+      </div>
       <span className="sr-only" role="status">
         {visible.length}件表示
       </span>
-      <div className="brand-list">
+      <div className="brand-list shop-detail-brand-list">
         {visible.map((relation) => {
           const brand = relation.brands;
           const brewery = brand.breweries;
@@ -88,6 +92,22 @@ export function ShopBrandList({
             >
               <BrandCardArt brewery={brewery} interactive />
               <span className="brand-item-copy">
+                <span className="brand-item-name">
+                  {unavailable && (
+                    <span className="sr-only">現在は取扱なし：</span>
+                  )}
+                  <BrandInfoLink
+                    brandId={brand.id}
+                    brandName={brand.name}
+                    returnTo={`/shops/${relation.shop_id}`}
+                  />
+                  {brand.registration_status === "pending" && (
+                    <span className="status-badge pending">申請中</span>
+                  )}
+                  {brand.name_kana && (
+                    <span className="brand-item-kana">{brand.name_kana}</span>
+                  )}
+                </span>
                 <span className="brand-item-meta">
                   {prefecture && (
                     <button
@@ -111,35 +131,18 @@ export function ShopBrandList({
                   ) : (
                     <span>酒蔵未登録</span>
                   )}
-                  {rankingTag && (
-                    <span
-                      className="brand-ranking-tag"
-                      data-ranking={shopBrandRankingBand(brand)}
-                      aria-label={shopBrandRankingLabel(brand) ?? undefined}
-                      title={shopBrandRankingLabel(brand) ?? undefined}
-                    >
-                      {rankingTag.label}
-                    </span>
-                  )}
                 </span>
-                <span className="brand-item-name">
-                  {unavailable && (
-                    <span className="sr-only">現在は取扱なし：</span>
-                  )}
-                  <BrandInfoLink
-                    brandId={brand.id}
-                    brandName={brand.name}
-                    returnTo={`/shops/${relation.shop_id}`}
-                  />
-                  {brand.registration_status === "pending" && (
-                    <span className="status-badge pending">申請中</span>
-                  )}
-                  {brand.name_kana && (
-                    <span className="brand-item-kana">{brand.name_kana}</span>
-                  )}
-                </span>
-                <RecordDate value={relation.updated_at} />
               </span>
+              {rankingTag && (
+                <span
+                  className="brand-ranking-tag"
+                  data-ranking={shopBrandRankingBand(brand)}
+                  aria-label={shopBrandRankingLabel(brand) ?? undefined}
+                  title={shopBrandRankingLabel(brand) ?? undefined}
+                >
+                  {rankingTag.label}
+                </span>
+              )}
             </div>
           );
         })}
@@ -147,7 +150,9 @@ export function ShopBrandList({
           <p className="brand-status">
             {hasFilterConflict
               ? "テキスト検索に一致しません。選択中の都道府県も確認してください。"
-              : "条件に合う取扱銘柄がありません"}
+              : items.length
+                ? "条件に合う取扱銘柄がありません"
+                : "まだ取扱銘柄の登録がありません。"}
           </p>
         )}
       </div>

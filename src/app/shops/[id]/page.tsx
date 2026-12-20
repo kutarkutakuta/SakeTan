@@ -36,5 +36,5 @@ export default async function ShopPage({
   const { id } = await params;
   const data = staticDetails().shops[id];
   if (!data) notFound();
-  return <ShopPageLoader shopId={id} initialData={data} />;
+  return <ShopPageLoader key={id} shopId={id} initialData={data} />;
 }

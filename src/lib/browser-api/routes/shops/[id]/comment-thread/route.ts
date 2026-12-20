@@ -32,7 +32,8 @@ export async function GET(
       )
       .eq("shop_id", id.data)
       .eq("is_deleted", false)
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false }),
     db.auth.getUser(),
   ]);
   if (commentResult.error)

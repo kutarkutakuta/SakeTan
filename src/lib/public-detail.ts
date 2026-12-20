@@ -1,5 +1,5 @@
 import type { BrandShop } from "./brand-shops";
-import type { Brand, Brewery, Shop, ShopBrand } from "./types";
+import type { Brand, Brewery, Shop, ShopBrand, ShopComment } from "./types";
 
 export type PublicShopData = {
   shop: Pick<
@@ -16,9 +16,11 @@ export type PublicShopData = {
     | "instagram_profile"
     | "is_active"
     | "seeking_brand_info"
-  >;
+  > &
+    Partial<Pick<Shop, "latitude" | "longitude" | "icon">>;
   relations: ShopBrand[];
   commentCount: number;
+  latestComment?: Pick<ShopComment, "comment" | "commented_on"> | null;
 };
 
 export type PublicMasterData = {
