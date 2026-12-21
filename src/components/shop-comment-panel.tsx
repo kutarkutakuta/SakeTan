@@ -180,7 +180,7 @@ export function ShopCommentPanel({
           <span className="shop-detail-comment-handle" aria-hidden="true" />
           <div>
             <h2 id={titleId}>
-              コメント {thread ? <span>{thread.comments.length}</span> : null}
+              コメント{thread ? `（${thread.comments.length}）` : ""}
             </h2>
             <p className="shop-detail-comment-shop-name">{shop.name}</p>
             {location && <p>{location}</p>}

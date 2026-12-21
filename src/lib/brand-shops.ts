@@ -2,8 +2,21 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { shopBrandRankKey } from "./shop-brand-order";
 import type { Brand, Shop } from "./types";
 import { collectPaged } from "./paged-query";
+import {
+  shopInstagramProfileFields,
+  withShopIcon,
+} from "./shop-instagram-profile";
 
-export type BrandShop = Pick<Shop, "id" | "name" | "prefecture" | "city">;
+export type BrandShop = Pick<
+  Shop,
+  | "id"
+  | "name"
+  | "prefecture"
+  | "city"
+  | "social_urls"
+  | "instagram_profile"
+  | "icon"
+>;
 
 const brandShopRegions = [
   ["北海道", ["北海道"]],
@@ -170,30 +183,31 @@ function loadCarryingShops(
     if (signal.aborted)
       throw new DOMException("取扱店舗の取得を中止しました", "AbortError");
     // Select shops at the top level so a shop matching several brands is returned once.
-    let query = db
-      .from("shops")
-      .select(
-        type === "brand"
-          ? "id,name,prefecture,city,shop_brands!inner(brand_id)"
-          : "id,name,prefecture,city,shop_brands!inner(brands!inner(brewery_id))",
-      )
-      .eq("is_active", true)
-      .eq("shop_brands.is_active", true)
-      .eq("shop_brands.status", "available");
-    query =
+    const relationFields =
       type === "brand"
-        ? query.eq("shop_brands.brand_id", id)
-        : query
-            .eq("shop_brands.brands.brewery_id", id)
-            .eq("shop_brands.brands.is_active", true)
-            .in("shop_brands.brands.registration_status", [
-              "pending",
-              "approved",
-            ]);
-    const { data, error } = await query
-      .order("id")
-      .range(from, to)
-      .abortSignal(signal);
+        ? "shop_brands!inner(brand_id)"
+        : "shop_brands!inner(brands!inner(brewery_id))";
+    const fields = `id,name,prefecture,city,social_urls,${shopInstagramProfileFields},${relationFields}`;
+    const { data, error } = await withShopIcon(fields, (selection) => {
+      signal.throwIfAborted();
+      let query = db
+        .from("shops")
+        .select(selection)
+        .eq("is_active", true)
+        .eq("shop_brands.is_active", true)
+        .eq("shop_brands.status", "available");
+      query =
+        type === "brand"
+          ? query.eq("shop_brands.brand_id", id)
+          : query
+              .eq("shop_brands.brands.brewery_id", id)
+              .eq("shop_brands.brands.is_active", true)
+              .in("shop_brands.brands.registration_status", [
+                "pending",
+                "approved",
+              ]);
+      return query.order("id").range(from, to).abortSignal(signal);
+    });
     if (signal.aborted)
       throw new DOMException("取扱店舗の取得を中止しました", "AbortError");
     if (error)

@@ -10,6 +10,7 @@ import {
   ArrowLeft,
   ChevronRight,
   Ellipsis,
+  MapPin,
   Pencil,
   X,
 } from "lucide-react";
@@ -407,73 +408,74 @@ export function EditDetailClient({
           (isMasterDetail ? " master-detail-banner" : "")
         }
       >
-        <div>
-          <h1 className={recordName ? "shop-title" : undefined}>
-            {recordName ? (
-              <>
-                <span className="detail-title-name">
-                  {type === "brand" ? (
-                    <BrandCardArt brewery={recordBrewery} eager interactive />
-                  ) : (
-                    <InstagramProfileArt
-                      account={breweryAccount}
-                      fallback={<PlaceCardArt type="brewery" />}
-                      eager
-                      interactive
-                    />
-                  )}
-                  <span>{recordName}</span>
-                </span>
-                {recordKana && (
-                  <span className="shop-title-kana">{recordKana}</span>
-                )}
-              </>
-            ) : id ? (
-              state ? (
-                `${entity.name}を編集`
-              ) : (
-                <span className="sr-only">
-                  {entity.name}の登録情報を読み込んでいます…
-                </span>
-              )
+        {recordName ? (
+          <div className="master-detail-profile">
+            {type === "brand" ? (
+              <BrandCardArt brewery={recordBrewery} eager interactive />
             ) : (
+              <InstagramProfileArt
+                account={breweryAccount}
+                fallback={<PlaceCardArt type="brewery" />}
+                eager
+                interactive
+              />
+            )}
+            <div className="master-detail-identity">
+              <h1>
+                {recordName}
+                {recordKana && (
+                  <span className="master-detail-kana"> {recordKana}</span>
+                )}
+              </h1>
+              <div className="master-detail-meta">
+                {type === "brand" ? (
+                  recordBrewery ? (
+                    <a href={masterDetailHref("brewery", recordBrewery.id, next)}>
+                      {recordBrewery.name}
+                      {recordPrefecture && `（${recordPrefecture}）`}
+                      <ChevronRight size={15} aria-hidden="true" />
+                    </a>
+                  ) : (
+                    "酒蔵未登録"
+                  )
+                ) : (
+                  <>
+                    {recordPrefecture && (
+                      <span>
+                        <MapPin size={16} aria-hidden="true" />
+                        {recordPrefecture}
+                      </span>
+                    )}
+                    <MasterExternalLinks
+                      website={publicRecord?.website_url}
+                      socials={publicRecord?.social_urls}
+                      label="酒蔵の外部リンク"
+                    />
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <h1>
+            {!id ? (
               `新しい${entity.name}を登録`
+            ) : state ? (
+              `${entity.name}を編集`
+            ) : (
+              <span className="sr-only">
+                {entity.name}の登録情報を読み込んでいます…
+              </span>
             )}
           </h1>
-          {recordName && type === "brand" && (
-            <p className="shop-location master-detail-location">
-              {recordBrewery ? (
-                <a href={masterDetailHref("brewery", recordBrewery.id, next)}>
-                  {recordBrewery.name}
-                  {recordPrefecture && `（${recordPrefecture}）`}
-                </a>
-              ) : (
-                "酒蔵未登録"
-              )}
-            </p>
-          )}
-          {recordName && type === "brewery" && (
-            <div className="master-detail-meta">
-              {recordPrefecture && (
-                <p className="shop-location master-detail-location">
-                  {recordPrefecture}
-                </p>
-              )}
-              <MasterExternalLinks
-                variant="outline"
-                website={publicRecord?.website_url}
-                socials={publicRecord?.social_urls}
-                label="酒蔵の外部リンク"
-              />
-            </div>
-          )}
-        </div>
+        )}
         {isMasterDetail ? (
           <div className="master-detail-actions">
             <button
               className="button ghost small"
               type="button"
               aria-label={editLabel}
+              title={editLabel}
               aria-haspopup="dialog"
               onClick={() => setDetailDialog("edit")}
             >
@@ -544,7 +546,9 @@ export function EditDetailClient({
           className="master-related-section"
           aria-labelledby="brewery-brands-heading"
         >
-          <h2 id="brewery-brands-heading">この酒蔵の銘柄</h2>
+          <h2 id="brewery-brands-heading">
+            この酒蔵の銘柄（{state.brands.length}）
+          </h2>
           {state.brands.length ? (
             <ul className="master-related-cards brewery-brand-list">
               {state.brands.map((brand) => (
@@ -565,11 +569,8 @@ export function EditDetailClient({
                       )}
                     </div>
                     <span className="brewery-brand-card-end">
-                      {brand.carrying_shop_count !== undefined &&
-                        brand.carrying_shop_count > 0 && (
-                        <span aria-label={`取扱 ${brand.carrying_shop_count}店`}>
-                          取扱{brand.carrying_shop_count}
-                        </span>
+                      {brand.carrying_shop_count !== undefined && (
+                        <span>取扱 {brand.carrying_shop_count}店</span>
                       )}
                       <ChevronRight size={15} aria-hidden="true" />
                     </span>

@@ -117,6 +117,7 @@ export function PostForm({
   const commentButtonRef = useRef<HTMLButtonElement>(null);
   const commentThread = useShopCommentThread(shop.id, commentOpen);
   const commentCount = commentThread.thread?.comments.length ?? initialCommentCount;
+  const commentLabel = commentCount == null ? "コメント" : `コメント ${commentCount}件`;
   const [instagramOpen, setInstagramOpen] = useState(false);
   const requestTitleId = useId();
   const requestDialogRef = useRef<HTMLDialogElement>(null);
@@ -472,23 +473,8 @@ export function PostForm({
   return (
     <div className="quick-post">
       <PostPageHeader shopId={shop.id} shop={shop}>
-        {shop.is_active && shop.social_urls?.some(instagramUsername) && (
-          <button
-            type="button"
-            className="button small ghost post-instagram-action"
-            aria-label="Instagramから銘柄を探す"
-            title="Instagramから銘柄を探す"
-            aria-haspopup="dialog"
-            disabled={catalogBusy || !catalog.length || working.size > 0}
-            onClick={() => setInstagramOpen(true)}
-          >
-            <FileSearch size={16} aria-hidden="true" />
-            <span className="post-instagram-label">Instagramから銘柄を探す</span>
-            <span className="post-instagram-mobile-label">銘柄検索</span>
-          </button>
-        )}
-        <div className="post-page-fixed-actions">
-          {!catalogBusy && (
+        {!catalogBusy && (
+          <div className="post-page-fixed-actions">
             <button
               type="button"
               className="button"
@@ -498,20 +484,41 @@ export function PostForm({
               <FilePenLine size={17} aria-hidden="true" />
               新規銘柄の申請
             </button>
-          )}
+          </div>
+        )}
+        {shop.is_active && shop.social_urls?.some(instagramUsername) && (
           <button
-            ref={commentButtonRef}
             type="button"
-            className="button"
+            className="button small ghost post-header-action"
+            aria-label="Instagramから銘柄を探す"
+            title="Instagramから銘柄を探す"
             aria-haspopup="dialog"
-            aria-expanded={commentOpen}
-            aria-controls={commentOpen ? "latest-shop-comment" : undefined}
-            onClick={() => setCommentOpen((open) => !open)}
+            disabled={catalogBusy || !catalog.length || working.size > 0}
+            onClick={() => setInstagramOpen(true)}
           >
-            <MessageSquareText size={17} aria-hidden="true" />
-            {commentCount == null ? "コメント" : `コメント ${commentCount}件`}
+            <FileSearch size={16} aria-hidden="true" />
+            <span className="post-header-action-label">Instagramから銘柄を探す</span>
+            <span className="post-header-action-mobile-label">銘柄検索</span>
           </button>
-        </div>
+        )}
+        <button
+          ref={commentButtonRef}
+          type="button"
+          className="button ghost post-header-action post-comment-action"
+          aria-label={commentLabel}
+          aria-haspopup="dialog"
+          aria-expanded={commentOpen}
+          aria-controls={commentOpen ? "latest-shop-comment" : undefined}
+          onClick={() => setCommentOpen((open) => !open)}
+        >
+          <MessageSquareText size={16} aria-hidden="true" />
+          <span className="post-header-action-label">{commentLabel}</span>
+          {commentCount != null && (
+            <span className="post-header-action-mobile-label" aria-hidden="true">
+              {commentCount > 99 ? "99+" : commentCount}
+            </span>
+          )}
+        </button>
         {(copyAllowed || admin) && (
           <details
             ref={actionMenuRef}

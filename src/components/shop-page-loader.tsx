@@ -219,6 +219,7 @@ export function ShopPageLoader({
   const latest = commentThread.thread
     ? (commentThread.thread.comments[0] ?? null)
     : data.latestComment;
+  const latestCommentDate = latest ? dateLabel(latest.commented_on) : undefined;
 
   return (
     <main
@@ -319,14 +320,9 @@ export function ShopPageLoader({
                 <time
                   className="shop-detail-comment-date"
                   dateTime={latest.commented_on}
-                  title={dateLabel(latest.commented_on)}
+                  title={latestCommentDate}
                 >
-                  {new Intl.DateTimeFormat("ja-JP", {
-                    year: "numeric",
-                    month: "numeric",
-                    day: "numeric",
-                    timeZone: "Asia/Tokyo",
-                  }).format(new Date(latest.commented_on))}
+                  {latestCommentDate}
                 </time>
                 <CommentText>{latest.comment}</CommentText>
               </>
@@ -346,8 +342,20 @@ export function ShopPageLoader({
             onClick={commentsOpen ? closeComments : openComments}
           >
             <MessageSquareText size={18} aria-hidden="true" />
-            <span>コメント {count}件</span>
-            <ChevronRight size={16} aria-hidden="true" />
+            <span className="shop-detail-comment-action-label">
+              コメント {count}件
+            </span>
+            <span
+              className="shop-detail-comment-action-count"
+              aria-hidden="true"
+            >
+              {count > 99 ? "99+" : count}
+            </span>
+            <ChevronRight
+              className="shop-detail-comment-action-arrow"
+              size={16}
+              aria-hidden="true"
+            />
           </button>
         </div>
       </div>

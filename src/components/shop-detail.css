@@ -222,6 +222,9 @@
 .shop-detail-comment-action svg {
   stroke-width: 1.75;
 }
+.shop-detail-comment-action-count {
+  display: none;
+}
 .shop-detail-comment-action svg:last-child {
   color: var(--link-arrow-color);
 }
@@ -473,13 +476,6 @@
   font-size: 16px;
   font-weight: 600;
 }
-.shop-detail-comment-panel-head h2 span {
-  font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--primary);
-  margin-left: 4px;
-}
 .shop-detail-comment-panel-head p {
   color: var(--shop-secondary);
   font-size: 14px;
@@ -681,6 +677,20 @@
   }
 }
 @media (max-width: 800px) {
+  .shop-detail-comment-action {
+    justify-content: center;
+    min-width: 56px;
+    min-height: 40px;
+    padding: 3px;
+    gap: 4px;
+  }
+  .shop-detail-comment-action-label,
+  .shop-detail-comment-action-arrow {
+    display: none;
+  }
+  .shop-detail-comment-action-count {
+    display: inline;
+  }
   .shop-detail-brand-list .shop-brand-item {
     min-height: 66px;
     padding: 5px 4px;

@@ -146,6 +146,14 @@ test("brand shop query only includes active available shops for this brand", asy
     requested?.searchParams.get("select") ?? "",
     /shop_brands!inner/,
   );
+  assert.match(
+    requested?.searchParams.get("select") ?? "",
+    /instagram_profile:shop_instagram_profiles\(username,image_url\)/,
+  );
+  assert.match(
+    requested?.searchParams.get("select") ?? "",
+    /icon:shop_icons\(image_url,use_image_url\)/,
+  );
   assert.equal(requested?.searchParams.get("limit"), "1000");
   assert.equal(requested?.searchParams.get("order"), "id.asc");
   assert.deepEqual(entries, shops);

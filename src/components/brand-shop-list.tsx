@@ -12,6 +12,7 @@ import { prefectures } from "@/lib/brand-index";
 import { brandPrefectureMapPath } from "@/lib/map-view";
 import { currentPrefecture } from "@/lib/current-prefecture";
 import { supabase } from "@/lib/supabase/browser";
+import { ShopCardArt } from "./shop-card-art";
 
 export function BrandShopList({
   brandId,
@@ -93,19 +94,7 @@ export function BrandShopList({
       if (entries) entries.push(group);
       else regions.set(group.region, [group]);
     }
-    const regionRows = [...regions].map(([region, entries]) => ({
-      region,
-      controls: [{ region, entries }],
-    }));
-    const hokkaido = regionRows.find((row) => row.region === "北海道");
-    const tohoku = regionRows.find((row) => row.region === "東北");
-    if (hokkaido && tohoku) hokkaido.controls.push(...tohoku.controls);
-    return {
-      groups,
-      regionRows: hokkaido
-        ? regionRows.filter((row) => row !== tohoku)
-        : regionRows,
-    };
+    return { groups, regionRows: [...regions] };
   }, [shops]);
   useEffect(() => {
     if (loading || localPrefecture === undefined || !groups.length || choseInitialPrefecture.current)
@@ -114,8 +103,12 @@ export function BrandShopList({
     const localGroup = groups.find(({ prefecture }) => prefecture === localPrefecture);
     if (localGroup) setSelectedPrefectures(new Set([localGroup.prefecture]));
   }, [groups, localPrefecture, loading]);
-  const hasSelection = groups.some((group) =>
-    selectedPrefectures.has(group.prefecture),
+  const selectedShopCount = groups.reduce(
+    (total, group) =>
+      selectedPrefectures.has(group.prefecture)
+        ? total + group.shops.length
+        : total,
+    0,
   );
 
   function togglePrefectures(entries: typeof groups) {
@@ -139,69 +132,68 @@ export function BrandShopList({
       aria-labelledby="brand-shops-heading"
     >
       <h2 id="brand-shops-heading">
-        取扱店舗
-        {shops.length > 0 && <span className="count">{shops.length}</span>}
+        取扱店舗{shops.length > 0 && `（${shops.length}）`}
       </h2>
       {groups.length > 0 && (
         <>
+          <div className="brand-shop-filter-summary">
+            {selectedShopCount ? (
+              <>
+                <span role="status">{selectedShopCount}店を表示中</span>
+                <button type="button" onClick={() => setSelectedPrefectures(new Set())}>
+                  選択を解除
+                </button>
+              </>
+            ) : (
+              <span>地方・都道府県を選ぶと取扱店舗を表示します（複数選択可）。</span>
+            )}
+          </div>
           <div
             className="brand-shop-prefectures"
             role="group"
             aria-label="取扱店舗の地方・都道府県（複数選択可）"
           >
-            {regionRows.map(({ region, controls }) => (
-              <div className="brand-shop-prefecture-row" key={region}>
-                <h3>
-                  {controls.map(({ region, entries }) => {
-                    const selectedCount = entries.filter(({ prefecture }) =>
-                      selectedPrefectures.has(prefecture),
-                    ).length;
-                    const shopCount = entries.reduce(
-                      (sum, group) => sum + group.shops.length,
-                      0,
-                    );
-                    return (
-                      <span className="brand-shop-region-label" key={region}>
-                        <button
-                          type="button"
-                          className="brand-shop-region-toggle"
-                          aria-pressed={
-                            selectedCount === entries.length
-                              ? true
-                              : selectedCount > 0
-                                ? "mixed"
-                                : false
-                          }
-                          aria-controls={entries
-                            .map(
-                              ({ prefecture }) =>
-                                `${id}-${encodeURIComponent(prefecture)}`,
-                            )
-                            .join(" ")}
-                          onClick={() => togglePrefectures(entries)}
-                        >
-                          {region}
-                        </button>
-                        <span className="brand-shop-region-count">
-                          {shopCount}
-                          <span className="sr-only">店舗</span>
-                        </span>
+            {regionRows.map(([region, entries]) => {
+              const selectedCount = entries.filter(({ prefecture }) =>
+                selectedPrefectures.has(prefecture),
+              ).length;
+              const shopCount = entries.reduce(
+                (sum, group) => sum + group.shops.length,
+                0,
+              );
+              return (
+                <div className="brand-shop-prefecture-row" key={region}>
+                  <h3>
+                    <button
+                      type="button"
+                      className="brand-shop-region-toggle"
+                      aria-pressed={
+                        selectedCount === entries.length
+                          ? true
+                          : selectedCount > 0
+                            ? "mixed"
+                            : false
+                      }
+                      aria-controls={entries
+                        .map(({ prefecture }) => `${id}-${encodeURIComponent(prefecture)}`)
+                        .join(" ")}
+                      onClick={() => togglePrefectures(entries)}
+                    >
+                      {region}
+                      <span className="brand-shop-region-count">
+                        {shopCount}
+                        <span className="sr-only">店舗</span>
                       </span>
-                    );
-                  })}
-                </h3>
-                {(region !== "北海道" || controls.length > 1) && (
-                  <div className="brand-shop-prefecture-options">
-                    {controls
-                      .flatMap(({ entries }) => entries)
-                      .map((group) => (
+                    </button>
+                  </h3>
+                  {region !== "北海道" && (
+                    <div className="brand-shop-prefecture-options">
+                      {entries.map((group) => (
                         <button
                           key={group.prefecture}
                           type="button"
                           aria-label={`${group.prefecture} ${group.shops.length}店舗`}
-                          aria-pressed={selectedPrefectures.has(
-                            group.prefecture,
-                          )}
+                          aria-pressed={selectedPrefectures.has(group.prefecture)}
                           aria-controls={`${id}-${encodeURIComponent(group.prefecture)}`}
                           onClick={() => togglePrefectures([group])}
                         >
@@ -211,16 +203,12 @@ export function BrandShopList({
                           </span>
                         </button>
                       ))}
-                  </div>
-                )}
-              </div>
-            ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
-          {!hasSelection && (
-            <p className="hint">
-              地方・都道府県を選ぶと取扱店舗を表示します（複数選択可）。
-            </p>
-          )}
           {groups.map((group) => (
             <section
               key={group.prefecture}
@@ -254,6 +242,10 @@ export function BrandShopList({
                 {group.shops.map((shop) => (
                   <li key={shop.id}>
                     <a href={`/shops/${shop.id}`}>
+                      <ShopCardArt
+                        shop={{ ...shop, is_active: true }}
+                        interactive={false}
+                      />
                       <div>
                         <span className="master-related-card-name">
                           {shop.name}
