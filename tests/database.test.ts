@@ -3042,3 +3042,310 @@ test("shop rollback also withdraws additions and reverses reactivations from a l
   assert.equal(await status(brand), "unavailable");
   assert.equal(await status(otherBrand), "removed");
 });
+
+test("footprints count each visitor once per hour and rank public records by recent growth and total", async () => {
+  await db.exec("reset role");
+  const rising = await scalar(
+    "insert into public.brands(name,brewery_id) values('閲覧急上昇試験',$1) returning id",
+    [brewery],
+  );
+  const established = await scalar(
+    "insert into public.brands(name,brewery_id) values('閲覧累計試験',$1) returning id",
+    [brewery],
+  );
+  const inactive = await scalar(
+    "insert into public.brands(name,is_active) values('閲覧無効試験',false) returning id",
+  );
+  const hash = "a".repeat(64);
+  await asUser(null);
+  await assert.rejects(
+    scalar("select public.record_footprint('brand',$1,$2)", [rising, hash]),
+    /permission denied/,
+  );
+  await assert.rejects(
+    db.query("select * from saketan_private.footprint_recent"),
+    /permission denied/,
+  );
+
+  await db.exec("reset role; set role service_role");
+  const record = (type: string, id: string, viewerHash = hash) =>
+    scalar<boolean>("select public.record_footprint($1,$2,$3)", [
+      type,
+      id,
+      viewerHash,
+    ]);
+  assert.equal(await record("brand", rising), true);
+  assert.equal(await record("brand", rising), false);
+  assert.equal(await record("brand", rising, "b".repeat(64)), true);
+  assert.equal(await record("brewery", brewery), false);
+  assert.equal(await record("shop", shop), true);
+  assert.equal(await record("shop", shop), false);
+  assert.equal(await record("brand", inactive), false);
+  assert.equal(await record("brand", rising, "invalid"), false);
+
+  await db.exec("reset role");
+  assert.equal(
+    await scalar<boolean>(
+      "select last_viewed_at is not null from saketan_private.footprint_totals where entity_id=$1 and entity_type='brand'",
+      [rising],
+    ),
+    true,
+  );
+  await db.query(
+    "update saketan_private.footprint_recent set expires_at=now()-interval '1 second' where entity_id=$1 and viewer_hash=$2",
+    [rising, hash],
+  );
+  await db.exec("set role service_role");
+  assert.equal(await record("brand", rising), true);
+  await db.exec("reset role");
+  assert.equal(
+    await scalar<number>(
+      "select views::int from saketan_private.footprint_totals where entity_id=$1 and entity_type='brand'",
+      [rising],
+    ),
+    3,
+  );
+  assert.equal(
+    await scalar<number>(
+      "select views::int from saketan_private.footprint_daily where entity_id=$1 and entity_type='brand' and viewed_on=(now() at time zone 'Asia/Tokyo')::date",
+      [rising],
+    ),
+    3,
+  );
+  await db.query(
+    "insert into saketan_private.footprint_totals(entity_type,entity_id,views) values('brand',$1,100),('brand',$2,200)",
+    [established, inactive],
+  );
+  await db.query(
+    `insert into saketan_private.footprint_daily(entity_type,entity_id,viewed_on,views)
+      values ('brand',$1,(now() at time zone 'Asia/Tokyo')::date-29,10),
+             ('brand',$1,(now() at time zone 'Asia/Tokyo')::date-30,40),
+             ('brand',$1,(now() at time zone 'Asia/Tokyo')::date-60,50)`,
+    [established],
+  );
+  await asUser(admin);
+  await db.query("select public.set_shop_brand_status($1,$2,'available')", [
+    shop,
+    rising,
+  ]);
+  await asUser(null);
+  const results = await db.query<{
+    ranking: string;
+    id: string;
+    recent_views: number;
+    previous_views: number;
+    carrying_shop_count: number;
+  }>("select * from public.footprint_rankings('brand')");
+  const trend = results.rows.filter((row) => row.ranking === "trend");
+  const total = results.rows.filter((row) => row.ranking === "total");
+  assert.deepEqual(
+    trend.map((row) => row.id),
+    [rising],
+  );
+  assert.deepEqual(
+    total.map((row) => row.id),
+    [established, rising],
+  );
+  assert.equal(total[0].recent_views, 10);
+  assert.equal(total[0].previous_views, 40);
+  assert.equal(trend[0].carrying_shop_count, 1);
+  assert.equal(
+    await scalar<number>(
+      "select count(*)::int from public.footprint_rankings('shop') where id=$1",
+      [shop],
+    ),
+    2,
+  );
+  assert.equal(
+    await scalar<number>(
+      "select count(*)::int from public.footprint_rankings('brewery') where id=$1",
+      [brewery],
+    ),
+    0,
+  );
+});
+
+test("the initial footprint migration seeds historical views only once", async () => {
+  await db.exec("reset role; begin");
+  try {
+    await db.exec(`
+      with new_shops as (
+        insert into public.shops(name,name_kana,latitude,longitude)
+        select '足あと試験'||n,'あしあとしけん'||n,35.6,139.7
+        from generate_series(1,55) n returning id,name
+      )
+      insert into saketan_private.footprint_totals(entity_type,entity_id,views)
+      select 'shop',id,case when name in ('足あと試験1','足あと試験2') then 5 else 3 end
+      from new_shops;
+      insert into saketan_private.footprint_daily(entity_type,entity_id,viewed_on,views)
+      select 'shop',id,(now() at time zone 'Asia/Tokyo')::date,1
+      from public.shops where name='足あと試験1';
+    `);
+    const migration = await readFile(
+      new URL(
+        "../supabase/migrations/202612210003_footprint_rankings.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    await db.exec(migration);
+    await db.exec(migration);
+    await asUser(null);
+    const { rows } = await db.query<{
+      ranking: string;
+      rank_number: number;
+      id: string;
+      views: number;
+      recent_views: number;
+    }>("select * from public.footprint_rankings('shop')");
+    for (const ranking of ["trend", "total"]) {
+      const results = rows.filter((row) => row.ranking === ranking);
+      assert.equal(results.length, 50);
+      assert.deepEqual(
+        results.slice(0, 3).map((row) => row.rank_number),
+        [1, 1, 3],
+      );
+      assert.equal(results.at(-1)?.rank_number, 3);
+      assert.ok(results.every((row) => row.views === row.recent_views));
+      assert.equal(results[0].views, 5);
+    }
+    assert.deepEqual(
+      rows.filter((row) => row.ranking === "trend").map((row) => row.id),
+      rows.filter((row) => row.ranking === "total").map((row) => row.id),
+    );
+  } finally {
+    await db.exec("reset role; rollback");
+  }
+});
+
+test("current footprint rankings use consecutive positions, growth, rarity and deterministic tie breakers", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const addBrand = (name: string) =>
+      scalar<string>(
+        "insert into public.brands(name,brewery_id) values($1,$2) returning id",
+        [name, brewery],
+      );
+    const addShop = (name: string) =>
+      scalar<string>(
+        "insert into public.shops(name,name_kana,latitude,longitude) values($1,'しけんさけてん',35.6,139.7) returning id",
+        [name],
+      );
+    const rare = await addBrand("限定試験銘柄");
+    const common = await addBrand("定番試験銘柄");
+    const established = await addBrand("既存人気試験銘柄");
+    const unknown = await addBrand("取扱未確認試験銘柄");
+    const rareShop = await addShop("限定試験酒店");
+    const commonShop = await addShop("定番試験酒店");
+    const commonShopOlder = await addShop("定番試験酒店2");
+    const otherShop = await addShop("定番試験酒店3");
+    await db.query(
+      `
+      insert into public.shop_brands(shop_id,brand_id,status) values
+        ($1,$5,'available'),($2,$6,'available'),($3,$6,'available'),($4,$6,'available'),
+        ($2,$5,'unavailable')
+    `,
+      [rareShop, commonShop, commonShopOlder, otherShop, rare, common],
+    );
+    await db.query(
+      `
+      insert into saketan_private.footprint_totals(entity_type,entity_id,views,last_viewed_at)
+      values ('brand',$1,5,now()),('brand',$2,5,now()),('brand',$3,80,now()),('brand',$4,5,now()),
+        ('shop',$5,5,now()-interval '2 hours'),('shop',$6,5,now()),('shop',$7,5,now()-interval '1 hour');
+    `,
+      [
+        rare,
+        common,
+        established,
+        unknown,
+        rareShop,
+        commonShop,
+        commonShopOlder,
+      ],
+    );
+    await db.query(
+      `
+      insert into saketan_private.footprint_daily(entity_type,entity_id,viewed_on,views)
+      values ('brand',$1,(now() at time zone 'Asia/Tokyo')::date,5),
+        ('brand',$2,(now() at time zone 'Asia/Tokyo')::date,5),
+        ('brand',$3,(now() at time zone 'Asia/Tokyo')::date,5),
+        ('brand',$3,(now() at time zone 'Asia/Tokyo')::date-30,4),
+        ('brand',$4,(now() at time zone 'Asia/Tokyo')::date,5),
+        ('shop',$5,(now() at time zone 'Asia/Tokyo')::date,5),
+        ('shop',$6,(now() at time zone 'Asia/Tokyo')::date,5),
+        ('shop',$7,(now() at time zone 'Asia/Tokyo')::date,5)
+    `,
+      [
+        rare,
+        common,
+        established,
+        unknown,
+        rareShop,
+        commonShop,
+        commonShopOlder,
+      ],
+    );
+    await db.exec(`
+      with new_shops as (
+        insert into public.shops(name,name_kana,latitude,longitude)
+        select '足あと連番試験'||n,'あしあとれんばんしけん'||n,35.6,139.7
+        from generate_series(1,55) n returning id
+      ), totals as (
+        insert into saketan_private.footprint_totals(entity_type,entity_id,views)
+        select 'shop',id,1 from new_shops returning entity_id
+      )
+      insert into saketan_private.footprint_daily(entity_type,entity_id,viewed_on,views)
+      select 'shop',entity_id,(now() at time zone 'Asia/Tokyo')::date,1 from totals;
+    `);
+    await asUser(null);
+    const rankings = (type: "brand" | "shop") =>
+      db.query<{
+        ranking: string;
+        rank_number: number;
+        id: string;
+        carrying_shop_count: number | null;
+      }>("select * from public.footprint_rankings($1)", [type]);
+    const brandRows = (await rankings("brand")).rows;
+    const brandTotal = brandRows.filter(
+      (row) =>
+        row.ranking === "total" &&
+        [rare, common, established, unknown].includes(row.id),
+    );
+    const brandTrend = brandRows.filter(
+      (row) =>
+        row.ranking === "trend" &&
+        [rare, common, established, unknown].includes(row.id),
+    );
+    assert.deepEqual(
+      brandTotal.map((row) => row.id),
+      [established, common, rare, unknown],
+    );
+    assert.deepEqual(
+      brandTrend.map((row) => row.id),
+      [rare, common, unknown, established],
+    );
+    assert.deepEqual(
+      brandTrend.map((row) => row.carrying_shop_count),
+      [1, 3, 0, 0],
+    );
+    const shopRows = (await rankings("shop")).rows;
+    const shopTotal = shopRows.filter((row) => row.ranking === "total");
+    const shopTrend = shopRows.filter((row) => row.ranking === "trend");
+    assert.deepEqual(
+      shopTotal.slice(0, 3).map((row) => row.id),
+      [commonShop, commonShopOlder, rareShop],
+    );
+    assert.deepEqual(
+      shopTrend.slice(0, 3).map((row) => row.id),
+      [rareShop, commonShop, commonShopOlder],
+    );
+    for (const rows of [shopTotal, shopTrend]) {
+      assert.deepEqual(
+        rows.map((row) => row.rank_number),
+        Array.from({ length: 50 }, (_, index) => index + 1),
+      );
+    }
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});

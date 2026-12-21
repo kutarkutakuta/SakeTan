@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { BrandInfoLink } from "./brand-info-link";
 import { BrandCardArt } from "./brand-card-art";
 import { BrandTag } from "./brand-tag";
@@ -29,6 +29,8 @@ export function DirectoryCard({
   returnTo,
   relatedCount,
   breweryBrands,
+  titleAction,
+  footer,
   error,
   onFilterChange,
 }: {
@@ -37,8 +39,10 @@ export function DirectoryCard({
   returnTo: string;
   relatedCount?: number;
   breweryBrands?: BreweryBrand[];
+  titleAction?: ReactNode;
+  footer?: ReactNode;
   error: boolean;
-  onFilterChange: (patch: Partial<DirectoryFilters>) => void;
+  onFilterChange?: (patch: Partial<DirectoryFilters>) => void;
 }) {
   const brand = type === "brand" ? (item as Brand) : null;
   const shop = type === "shop" ? (item as Shop) : null;
@@ -100,7 +104,13 @@ export function DirectoryCard({
           <div className="directory-shop-count">
             <span
               className="directory-related-count"
-              title={relatedCount === undefined ? (error ? "銘柄数不明" : "銘柄数確認中") : undefined}
+              title={
+                relatedCount === undefined
+                  ? error
+                    ? "銘柄数不明"
+                    : "銘柄数確認中"
+                  : undefined
+              }
             >
               {relatedCount !== undefined
                 ? `${relatedCount}銘柄`
@@ -133,7 +143,9 @@ export function DirectoryCard({
                 href={href}
                 title={shop ? item.name : undefined}
               >
-                <strong ref={shop ? shopNameRef : undefined}>{item.name}</strong>
+                <strong ref={shop ? shopNameRef : undefined}>
+                  {item.name}
+                </strong>
               </a>
             </div>
           )}
@@ -141,22 +153,28 @@ export function DirectoryCard({
             <span className="brand-item-kana">{item.name_kana}</span>
           )}
         </div>
+        {titleAction && (
+          <div className="directory-card-title-action">{titleAction}</div>
+        )}
         <div className="brand-item-meta">
-          {prefecture && (
-            <button
-              type="button"
-              aria-label={`${prefecture}で絞り込む`}
-              onClick={() =>
-                onFilterChange(
-                  shop
-                    ? { region: { prefecture }, prefectures: new Set() }
-                    : { prefectures: new Set([prefecture]) },
-                )
-              }
-            >
-              {prefecture}
-            </button>
-          )}
+          {prefecture &&
+            (onFilterChange ? (
+              <button
+                type="button"
+                aria-label={`${prefecture}で絞り込む`}
+                onClick={() =>
+                  onFilterChange(
+                    shop
+                      ? { region: { prefecture }, prefectures: new Set() }
+                      : { prefectures: new Set([prefecture]) },
+                  )
+                }
+              >
+                {prefecture}
+              </button>
+            ) : (
+              <span>{prefecture}</span>
+            ))}
           {breweryId ? (
             <a
               className="directory-brewery-link"
@@ -211,6 +229,7 @@ export function DirectoryCard({
             </span>
           </div>
         )}
+        {footer && <div className="directory-card-footer">{footer}</div>}
       </div>
       {type === "brewery" &&
         (breweryBrands?.length ? (

@@ -9,6 +9,13 @@ type Announcement = {
 
 export const announcements: readonly Announcement[] = [
   {
+    id: "footprints",
+    publishedAt: "2026-12-21T20:04:57+09:00",
+    title: "閲覧ランキング「旬」を追加しました",
+    body: "銘柄・酒屋の閲覧ランキングを「最近の急上昇」と「累計閲覧数」で確認できます。気になる銘柄を見つけたら、取扱酒屋の一覧や地図からお店を探せます。",
+    link: { href: "/shun", label: "旬を見る" },
+  },
+  {
     id: "site-design-renewal",
     publishedAt: "2026-12-21T00:00:00+09:00",
     title: "サイトのデザインを見直しました",

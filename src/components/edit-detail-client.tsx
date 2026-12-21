@@ -42,6 +42,7 @@ import type { PublicMasterData } from "@/lib/public-detail";
 import { MasterExternalLinks } from "@/components/master-external-links";
 import { useBrowserQuery } from "./use-browser-query";
 import { useDetailCanonical } from "./use-detail-canonical";
+import { useFootprintView } from "./use-footprint-view";
 
 const entities = {
   shop: { table: "shops", name: "酒屋" },
@@ -194,6 +195,11 @@ export function EditDetailClient({
   const recordName =
     typeof publicRecord?.name === "string" ? publicRecord.name.trim() : "";
   const isMasterDetail = Boolean(recordName);
+  useFootprintView(
+    type === "brand" ? type : null,
+    id,
+    !inPlace && isMasterDetail && publicRecord?.is_active !== false,
+  );
   const recordKana =
     typeof publicRecord?.name_kana === "string"
       ? publicRecord.name_kana.trim()

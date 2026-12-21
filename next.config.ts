@@ -3,6 +3,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   async redirects() {
     return [
+      { source: "/footprints", destination: "/shun", permanent: true },
       {
         source: "/contribute",
         destination: "/help#contribute",

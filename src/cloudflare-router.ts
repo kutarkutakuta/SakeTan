@@ -13,6 +13,7 @@ export default {
       url.pathname.startsWith("/auth/") ||
       url.pathname === "/api/instagram/recent-posts" ||
       url.pathname === "/api/instagram/save-master" ||
+      url.pathname === "/api/footprints/view" ||
       url.pathname === "/api/breweries/icon"
     ) {
       // @ts-ignore OpenNext generates this module after Next's type check.
@@ -41,6 +42,10 @@ export default {
       return Response.redirect(new URL("/brands", url), 308);
     if (url.pathname === "/contribute" || url.pathname === "/contribute/")
       return Response.redirect(new URL("/help#contribute", url), 308);
+    if (url.pathname === "/footprints" || url.pathname === "/footprints/") {
+      url.pathname = "/shun";
+      return Response.redirect(url, 308);
+    }
 
     if (url.pathname === "/robots.txt" || url.pathname === "/sitemap.xml")
       return env.ASSETS.fetch(request);

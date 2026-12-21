@@ -41,6 +41,7 @@ import { shopPageTitle } from "@/lib/shop-page-title";
 import type { PublicShopData } from "@/lib/public-detail";
 import { useBrowserQuery } from "./use-browser-query";
 import { useDetailCanonical } from "./use-detail-canonical";
+import { useFootprintView } from "./use-footprint-view";
 import { TokkuriIcon } from "./tokkuri-icon";
 import { dateLabel, googleMapsShopUrl } from "@/lib/utils";
 
@@ -61,6 +62,7 @@ export function ShopPageLoader({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
+  useFootprintView("shop", id, Boolean(data?.shop.is_active && !missing));
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentsRequested, setCommentsRequested] = useState(false);
   const commentTrigger = useRef<HTMLButtonElement>(null);

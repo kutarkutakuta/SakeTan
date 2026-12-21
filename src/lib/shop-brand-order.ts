@@ -5,7 +5,9 @@ export type ShopBrandSummary = {
   brands: Brand;
 };
 
-export function shopBrandRankingBand(brand: Brand) {
+export function shopBrandRankingBand(
+  brand: Pick<Brand, "sakenowa_rank" | "sakenowa_area_rank">,
+) {
   if (brand.sakenowa_rank != null)
     return brand.sakenowa_rank <= 20 ? "national-top" : "national";
   if (brand.sakenowa_area_rank != null)
@@ -28,7 +30,7 @@ export function shopBrandRankingTag(brand: Brand) {
 }
 
 export function shopBrandRankingLabel(
-  brand: Brand,
+  brand: Pick<Brand, "sakenowa_rank" | "sakenowa_area_rank" | "sakenowa_area_name">,
   { includeAllRegionalRanks = false } = {},
 ) {
   if (brand.sakenowa_rank != null)

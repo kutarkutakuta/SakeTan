@@ -2,6 +2,19 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import router from "../src/cloudflare-router";
 
+test("the former public footprint ranking URL redirects to shun", async () => {
+  const response = await router.fetch(
+    new Request("https://example.com/footprints?test=1"),
+    { ASSETS: { fetch: async () => new Response() } },
+    undefined,
+  );
+  assert.equal(response.status, 308);
+  assert.equal(
+    response.headers.get("Location"),
+    "https://example.com/shun?test=1",
+  );
+});
+
 test("ID pages serve the static shell while missing pages redirect home", async () => {
   const fetched: string[] = [];
   const env = {
@@ -65,7 +78,10 @@ test("the retired edit index redirects to the corresponding listing", async () =
       undefined,
     );
     assert.equal(response.status, 308);
-    assert.equal(response.headers.get("Location"), "https://example.com" + destination);
+    assert.equal(
+      response.headers.get("Location"),
+      "https://example.com" + destination,
+    );
   }
 });
 

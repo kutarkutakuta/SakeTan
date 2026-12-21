@@ -101,7 +101,10 @@ test("shop cards keep their count separate from the name and reading", () => {
   );
   assert.equal($(".brand-item-name .directory-related-count").length, 0);
   assert.equal($(".brand-item-name .master-external-links").length, 0);
-  assert.equal($(".brand-item-meta .master-external-links a").attr("href"), shop.official_website_url);
+  assert.equal(
+    $(".brand-item-meta .master-external-links a").attr("href"),
+    shop.official_website_url,
+  );
   const links = $(".brand-item-meta .master-external-links a");
   assert.deepEqual(
     links.map((_, link) => $(link).attr("data-link-kind")).get(),
@@ -228,5 +231,65 @@ test("brewery artwork follows the configured source even when Instagram has an i
         .get(),
       expected,
     );
+  }
+});
+
+test("footprint directory cards retain profile artwork and display view counts", () => {
+  const image = "https://cdninstagram.com/profile.png";
+  const profile = {
+    social_urls: ["https://www.instagram.com/testbrewery/"],
+    instagram_profile: { username: "testbrewery", image_url: image },
+  };
+  const withProfile = { ...brewery, ...profile };
+  const shop: Shop = {
+    id: "shop-id",
+    name: "試験酒店",
+    name_kana: "しけんさけてん",
+    prefecture: "長野県",
+    city: "長野市",
+    latitude: null,
+    longitude: null,
+    is_active: true,
+    ...profile,
+  };
+  for (const [type, item] of [
+    ["brand", { ...brand, breweries: withProfile }],
+    ["shop", shop],
+  ] as const) {
+    const $ = load(
+      renderToStaticMarkup(
+        createElement(DirectoryCard, {
+          type,
+          item,
+          returnTo: "/footprints",
+          relatedCount: 12,
+          titleAction:
+            type === "shop"
+              ? createElement("a", { href: "/?shop_id=shop-id" }, "地図で確認")
+              : undefined,
+          footer: "20 閲覧",
+          error: false,
+        }),
+      ),
+    );
+    assert.equal($(`.directory-${type}-item`).length, 1);
+    assert.equal($(".instagram-profile-thumbnail img").attr("src"), image);
+    assert.equal($(".directory-card-footer").text(), "20 閲覧");
+    assert.equal($(".brand-item-meta button").length, 0);
+    assert.equal($(".directory-brewery-brands-status").length, 0);
+    const href = new URL(
+      $(".brand-name-link").attr("href")!,
+      "https://example.test",
+    );
+    assert.equal(href.searchParams.get("return_to"), "/footprints");
+    if (type === "brand")
+      assert.equal($(".directory-related-count").text(), "取扱 12店");
+    if (type === "shop") {
+      assert.equal($(".directory-related-count").text(), "12銘柄");
+      assert.equal(
+        $(".directory-card-title-action > a[href='/?shop_id=shop-id']").text(),
+        "地図で確認",
+      );
+    }
   }
 });

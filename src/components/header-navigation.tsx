@@ -1,16 +1,12 @@
 "use client";
 
-import {
-  useEffect,
-  useState,
-  type FocusEvent,
-  type MouseEvent,
-} from "react";
+import { useEffect, useState, type FocusEvent, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bell,
   CircleQuestionMark,
+  TrendingUp,
   History,
   Map,
   Menu,
@@ -30,12 +26,7 @@ const directoryLinks = [
   {
     href: "/shops",
     label: "酒屋",
-    icon: (
-      <PlaceCardArt
-        type="shop"
-        className="header-directory-menu-icon"
-      />
-    ),
+    icon: <PlaceCardArt type="shop" className="header-directory-menu-icon" />,
   },
   {
     href: "/brands",
@@ -46,9 +37,17 @@ const directoryLinks = [
     href: "/breweries",
     label: "酒蔵",
     icon: (
-      <PlaceCardArt
-        type="brewery"
+      <PlaceCardArt type="brewery" className="header-directory-menu-icon" />
+    ),
+  },
+  {
+    href: "/shun",
+    label: "旬",
+    icon: (
+      <TrendingUp
         className="header-directory-menu-icon"
+        size={19}
+        aria-hidden="true"
       />
     ),
   },
@@ -72,7 +71,9 @@ function AnnouncementLink({ current }: { current: boolean }) {
     }
     function onStorage(event: StorageEvent) {
       if (event.key === seenAnnouncementKey || event.key === null)
-        setHasUpdate(!current && Number(event.newValue) < latestAnnouncementTime);
+        setHasUpdate(
+          !current && Number(event.newValue) < latestAnnouncementTime,
+        );
     }
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);

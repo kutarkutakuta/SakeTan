@@ -45,6 +45,10 @@ for (const type of ["shops", "brands", "breweries"]) {
         : "main.master-detail-page .master-detail-banner .master-detail-profile .master-detail-identity h1";
     assert.ok($(detailTitle).text().includes(name), `detail layout: ${path}`);
     assert.ok(
+      $('.header-navigation a[href="/shun"]').length,
+      `footprints navigation: ${path}`,
+    );
+    assert.ok(
       !$("meta[name=robots]").attr("content")?.includes("noindex"),
       `indexable: ${path}`,
     );
@@ -75,11 +79,52 @@ for (const [file, path] of [
   ["shops", "/shops"],
   ["brands", "/brands"],
   ["breweries", "/breweries"],
+  ["shun", "/shun"],
+  ["announcements", "/announcements"],
 ]) {
   const $ = load(
     readFileSync(join(root, ".open-next/assets", `${file}.html`), "utf8"),
   );
   assert.equal(new URL($("link[rel=canonical]").attr("href")).pathname, path);
+  assert.ok(
+    $('.header-navigation a[href="/shun"]').length,
+    `footprints navigation: ${path}`,
+  );
+  if (file === "shun") {
+    assert.ok($("main h1").text().includes("旬"), "footprints title");
+    assert.deepEqual(
+      $(".footprint-category-tabs button")
+        .map((_, element) => $(element).text())
+        .get(),
+      ["銘柄", "酒屋"],
+      "footprints categories",
+    );
+    assert.deepEqual(
+      $(".footprint-ranking-tabs button")
+        .map((_, element) => $(element).text())
+        .get(),
+      ["最近の急上昇", "累計閲覧数"],
+      "footprints ranking tabs",
+    );
+    assert.equal(
+      $("meta[property='og:url']").attr("content"),
+      "https://xn--l8jsqp0k5g.jp/shun",
+    );
+    assert.ok(!$("meta[name=robots]").attr("content")?.includes("noindex"));
+    assert.equal(manifest.routes[path]?.initialRevalidateSeconds, false);
+    assert.ok(
+      sitemapUrls.has("https://xn--l8jsqp0k5g.jp/shun"),
+      "footprints sitemap",
+    );
+    assert.ok(readFileSync(join(root, ".open-next/assets/shun.rsc")).length);
+  }
+  if (file === "announcements") {
+    assert.equal(
+      $('main .announcement-card a[href="/shun"]').text(),
+      "旬を見る",
+      "footprints announcement",
+    );
+  }
   const icon = $("head link[rel=icon]");
   assert.equal(icon.length, 1, `favicon: ${path}`);
   const iconUrl = new URL(icon.attr("href"), "https://xn--l8jsqp0k5g.jp");
@@ -94,10 +139,15 @@ for (const [file, path] of [
 const shell = load(
   readFileSync(join(root, ".open-next/assets/detail-shell.html"), "utf8"),
 );
+assert.ok(!sitemapUrls.has("https://xn--l8jsqp0k5g.jp/footprints"));
 assert.equal(
   shell("link[rel=canonical]").length,
   0,
   "fallback must not canonicalize to home",
+);
+assert.ok(
+  shell('.header-navigation a[href="/shun"]').length,
+  "footprints fallback navigation",
 );
 const config = readFileSync(join(root, "wrangler.jsonc"), "utf8");
 assert.match(

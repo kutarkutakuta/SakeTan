@@ -136,6 +136,7 @@ async function generateSitemap() {
     { path: "/brands" },
     { path: "/breweries" },
     { path: "/shops" },
+    { path: "/shun" },
     ...rowsToEntries(brands, "/brands"),
     ...rowsToEntries(breweries, "/breweries"),
     ...rowsToEntries(shops, "/shops"),

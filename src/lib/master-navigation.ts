@@ -11,6 +11,8 @@ export function masterReturnPath(value: string | null | undefined) {
       "/brands",
       "/breweries",
       "/shops",
+      "/footprints",
+      "/shun",
       "/edit",
       "/history",
       "/help",

@@ -173,7 +173,9 @@ export async function loadBrewerySearchBrands(signal: AbortSignal) {
 export async function loadDirectoryCatalog<T extends EntityType>(
   type: T,
   signal: AbortSignal,
+  ids?: readonly string[],
 ): Promise<DirectoryItemByType[T][]> {
+  if (ids?.length === 0) return [];
   const db = await supabase();
   const label = `${directoryLabels[type]}一覧`;
   if (!db) throw new Error(`${label}の接続先が設定されていません`);
@@ -189,6 +191,7 @@ export async function loadDirectoryCatalog<T extends EntityType>(
       .order("id")
       .limit(pageSize)
       .abortSignal(signal);
+    if (ids) query = query.in("id", ids);
     if (type === "brand")
       query = query.in("registration_status", ["pending", "approved"]);
     if (type === "brewery") {

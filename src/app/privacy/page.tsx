@@ -24,7 +24,7 @@ export default function PrivacyPage() {
         <p className="policy-date">
           制定日：<time dateTime="2026-09-20">2026年9月20日</time>
           {" ／ "}
-          最終改定日：<time dateTime="2026-12-16">2026年12月16日</time>
+          最終改定日：<time dateTime="2026-12-21">2026年12月21日</time>
         </p>
       </section>
 
@@ -64,10 +64,13 @@ export default function PrivacyPage() {
             <li>
               投稿や変更履歴を管理し、ログイン時に匿名で行った操作をアカウントに引き継ぐため
             </li>
+            <li>障害の調査、不正利用の防止、サービスの改善を行うため</li>
             <li>
-              障害の調査、不正利用の防止、サービスの改善を行うため
+              銘柄・酒屋の閲覧数を集計し、「旬」のランキングを提供するため
             </li>
-            <li>情報提供、お問い合わせ、掲載内容の訂正・取り下げに対応するため</li>
+            <li>
+              情報提供、お問い合わせ、掲載内容の訂正・取り下げに対応するため
+            </li>
           </ul>
         </section>
 
@@ -99,27 +102,36 @@ export default function PrivacyPage() {
           <h2>5. 外部サービスの利用</h2>
           <ul>
             <li>
-              <strong>Cloudflare・Supabase</strong>
-              {" "}サイトの配信、認証、データの保存・検索に利用します。利用する機能に応じて、アクセス情報、アカウント情報、検索や投稿の内容などを処理します。
-              {" "}<a href="https://www.cloudflare.com/privacypolicy/">Cloudflareの方針</a>
-              {" ／ "}<a href="https://supabase.com/privacy">Supabaseの方針</a>
+              <strong>Cloudflare・Supabase</strong>{" "}
+              サイトの配信、認証、データの保存・検索に利用します。利用する機能に応じて、アクセス情報、アカウント情報、検索や投稿の内容などを処理します。{" "}
+              <a href="https://www.cloudflare.com/privacypolicy/">
+                Cloudflareの方針
+              </a>
+              {" ／ "}
+              <a href="https://supabase.com/privacy">Supabaseの方針</a>
             </li>
             <li>
-              <strong>Google Maps Platform</strong>
-              {" "}地図の表示や店舗・住所の検索に利用します。地図の表示範囲、検索語句、位置情報などが機能に応じてGoogleに送信されます。
-              {" "}<a href="https://policies.google.com/privacy?hl=ja">Googleの方針</a>
+              <strong>Google Maps Platform</strong>{" "}
+              地図の表示や店舗・住所の検索に利用します。地図の表示範囲、検索語句、位置情報などが機能に応じてGoogleに送信されます。{" "}
+              <a href="https://policies.google.com/privacy?hl=ja">
+                Googleの方針
+              </a>
             </li>
             <li>
-              <strong>Google・X・Facebook</strong>
-              {" "}利用者が選んだサービスでログインや連携を行い、認証に必要な情報を受け取ります。
-              {" "}<a href="https://policies.google.com/privacy?hl=ja">Googleの方針</a>
-              {" ／ "}<a href="https://x.com/ja/privacy">Xの方針</a>
-              {" ／ "}<a href="https://www.facebook.com/privacy/policy/">Metaの方針</a>
+              <strong>Google・X・Facebook</strong>{" "}
+              利用者が選んだサービスでログインや連携を行い、認証に必要な情報を受け取ります。{" "}
+              <a href="https://policies.google.com/privacy?hl=ja">
+                Googleの方針
+              </a>
+              {" ／ "}
+              <a href="https://x.com/ja/privacy">Xの方針</a>
+              {" ／ "}
+              <a href="https://www.facebook.com/privacy/policy/">Metaの方針</a>
             </li>
             <li>
-              <strong>Instagram</strong>
-              {" "}店舗・酒蔵に登録されたInstagramのアカウント名を使い、公開プロフィール画像や、一部の酒屋の公開投稿をMetaのAPIで取得します。お問い合わせのDMはInstagram上で受け付けます。
-              {" "}<a href="https://www.facebook.com/privacy/policy/">Metaの方針</a>
+              <strong>Instagram</strong>{" "}
+              店舗・酒蔵に登録されたInstagramのアカウント名を使い、公開プロフィール画像や、一部の酒屋の公開投稿をMetaのAPIで取得します。お問い合わせのDMはInstagram上で受け付けます。{" "}
+              <a href="https://www.facebook.com/privacy/policy/">Metaの方針</a>
             </li>
           </ul>
           <p>
@@ -138,6 +150,9 @@ export default function PrivacyPage() {
           <h2>7. Cookieなどの利用</h2>
           <p>
             ログイン状態の維持、匿名操作の引き継ぎ、認証の安全確保などにCookieを利用します。地図の表示位置や拡大率はブラウザーのセッションストレージに記録します。お知らせの既読状態は、ご利用中のブラウザーに保存します。Cookieやブラウザーの保存機能を制限すると、一部の機能を利用できない場合があります。
+          </p>
+          <p>
+            閲覧数の重複を防ぐため、ブラウザーにランダムな識別子を保存します。ブラウザーの保存機能が使えない場合は、ログイン中のアカウントの識別子、またはIPアドレスとブラウザー情報を用います。重複判定にはサーバーで生成したハッシュを1時間有効な情報として保存し、有効期限を過ぎた情報は次の集計時に削除します。日別・累計の閲覧数は集計値として保存し、ランキングに公開します。
           </p>
         </section>
 
