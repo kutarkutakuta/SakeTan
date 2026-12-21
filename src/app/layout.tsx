@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import "@fontsource/klee-one/400.css";
-import "@fontsource/noto-sans-jp/300.css";
-import "@fontsource/noto-sans-jp/400.css";
-import "@fontsource/noto-sans-jp/500.css";
-import "@fontsource/noto-sans-jp/700.css";
+// Use the original font weights without synthetic bold.
+import "@fontsource/zen-old-mincho/500.css";
+import "@fontsource/zen-old-mincho/700.css";
 import "./globals.css";
 import { Header } from "@/components/header";
 import { ToastProvider } from "@/components/toast-provider";

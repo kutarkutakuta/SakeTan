@@ -124,7 +124,7 @@ export default function HelpPage() {
       <section className="info-section" aria-labelledby="marker-colors-title">
         <h2 id="marker-colors-title">地図に表示される銘柄数の色</h2>
         <p className="info-section-intro">
-          地図上の店マークのピンと、店名の右上に表示される銘柄数バッジは、登録済みの取扱銘柄数に応じて色が変わります。0件の場合、取扱情報は未登録です。
+          地図上の店マークと店名の右上にある銘柄数バッジは、登録済みの取扱銘柄数に応じて以下の色で表示します。0件は取扱情報が未登録のためグレーで表示します。
         </p>
         <ul className="marker-color-legend">
           <li>
@@ -209,12 +209,8 @@ export default function HelpPage() {
             <span>地域ランキング5位以内</span>
           </li>
           <li>
-            <span className="brand-ranking-tag" data-ranking="regional">青灰色</span>
-            <span>地域ランキング6位以下</span>
-          </li>
-          <li>
-            <span className="brand-ranking-tag" data-ranking="unranked">薄いグレー</span>
-            <span>ランキング情報のない銘柄</span>
+            <span className="brand-ranking-tag" data-ranking="unranked">通常</span>
+            <span>地域ランキング6位以下・ランキング情報のない銘柄</span>
           </li>
         </ul>
         <p className="info-section-intro">

@@ -201,7 +201,7 @@ export function LocationPicker({
             地図位置<span className="required">必須</span>
           </h3>
           <p className="hint">
-            店舗を検索して候補を選ぶと、店舗名と地域情報も自動で保存されます。
+            店舗を選ぶと、店名と地域情報が自動入力されます。
           </p>
         </div>
       </div>

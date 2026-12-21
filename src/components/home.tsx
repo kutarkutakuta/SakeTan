@@ -19,10 +19,7 @@ import {
   Store,
 } from "lucide-react";
 import Map from "./map";
-import {
-  ShopCommentPopover,
-  useShopCommentPopover,
-} from "./home/shop-comment-popover";
+import { ShopCommentPanelLoader } from "./shop-comment-panel";
 import { ShopListCard } from "./home/shop-list-card";
 import { ShopListResizeHandle } from "./home/shop-list-resize-handle";
 import {
@@ -34,7 +31,6 @@ import {
   ExploreSearchResults,
   type ExploreSearchResult,
 } from "./home/explore-search-results";
-import { ShopCommentDialog } from "./shop-comment-dialog";
 import { useShopMetadata } from "./home/use-shop-metadata";
 import { useToast } from "./toast-provider";
 import { errorMessage, fetchJson } from "@/lib/client";
@@ -149,7 +145,8 @@ export function Home({
     initialShopPosition ? (initialShop?.id ?? null) : null,
   );
   const [focusedShop, setFocusedShop] = useState<string | null>(null);
-  const [commentDialogShop, setCommentDialogShop] = useState<Shop | null>(null);
+  const [commentShop, setCommentShop] = useState<Shop | null>(null);
+  const commentAnchorRef = useRef<HTMLElement | null>(null);
   const [bounds, setBounds] = useState<Bounds>();
   const [center, setCenter] = useState<[number, number] | undefined>(
     initialMapTarget.center,
@@ -226,14 +223,23 @@ export function Home({
     loadingShopId: loadingBrandShop,
     toggleBrands: toggleShopBrands,
   } = useShopMetadata(visibleShops, shops, setError, commentShops);
-  const {
-    anchorRef: commentAnchorRef,
-    close: closeComment,
-    popoverRef: commentPreviewRef,
-    position: commentPopoverPosition,
-    shopId: openComment,
-    toggle: toggleShopComment,
-  } = useShopCommentPopover();
+  const openComment = commentShop?.id ?? null;
+  function closeComment() {
+    setCommentShop(null);
+    window.requestAnimationFrame(() =>
+      commentAnchorRef.current?.focus({ preventScroll: true }),
+    );
+  }
+  function toggleShopComment(shopId: string, anchor: HTMLElement) {
+    if (openComment === shopId) {
+      closeComment();
+      return;
+    }
+    const shop = commentShops.find((item) => item.id === shopId);
+    if (!shop) return;
+    commentAnchorRef.current = anchor;
+    setCommentShop(shop);
+  }
   selectedRef.current = selected;
   useEffect(() => {
     if (initialError) showToast(initialError, "error");
@@ -661,10 +667,6 @@ export function Home({
     if (event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
   }
-  const openCommentShop = commentShops.find((shop) => shop.id === openComment);
-  const openCommentSummary = openComment
-    ? listCommentSummaries[openComment]
-    : undefined;
   const returnPathForShop = useCallback(
     (shopId: string) => mapReturnPath({ brandId: brand?.id, shopId, region }),
     [brand?.id, region],
@@ -683,15 +685,11 @@ export function Home({
     [returnPathForShop],
   );
 
-  useEffect(() => {
-    if (openComment && !openCommentShop) closeComment();
-  }, [closeComment, openComment, openCommentShop]);
-
   function closeMobileSearchOnFocusOut(event: ReactFocusEvent<HTMLDivElement>) {
     const nextTarget = event.relatedTarget;
     if (
       nextTarget instanceof HTMLElement &&
-      nextTarget.closest(".map-search-toggle")
+      nextTarget.closest(".map-search-toggle, .shop-detail-comment-panel")
     )
       return;
     if (
@@ -878,25 +876,6 @@ export function Home({
                 <p>みんなで作る酒屋マップ</p>
               </div>
             </div>
-            {openComment &&
-              openCommentShop &&
-              commentPopoverPosition &&
-              openCommentSummary && (
-                <ShopCommentPopover
-                  key={openComment}
-                  initialComment={openCommentSummary.latest}
-                  initialTotal={openCommentSummary.total}
-                  onClose={closeComment}
-                  popoverRef={commentPreviewRef}
-                  position={commentPopoverPosition}
-                  shopId={openComment}
-                  onWriteComment={() => {
-                    setCommentDialogShop(openCommentShop);
-                    closeComment();
-                  }}
-                  shopName={openCommentShop.name}
-                />
-              )}
             <a
               href={masterRegistrationHref(
                 "shop",
@@ -1080,16 +1059,12 @@ export function Home({
         onBrand={chooseBrand}
         onRegion={chooseRegion}
       />
-      {commentDialogShop && (
-        <ShopCommentDialog
-          shop={commentDialogShop}
+      {commentShop && (
+        <ShopCommentPanelLoader
+          key={commentShop.id}
+          shop={commentShop}
           onChanged={refreshCommentSummaries}
-          onClose={() => {
-            setCommentDialogShop(null);
-            window.requestAnimationFrame(() =>
-              commentAnchorRef.current?.focus(),
-            );
-          }}
+          onClose={closeComment}
         />
       )}
     </main>

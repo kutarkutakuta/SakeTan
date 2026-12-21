@@ -3,21 +3,15 @@ import test from "node:test";
 import { Children, isValidElement } from "react";
 import { Header } from "../src/components/header";
 
-test("extension attribute tolerance is limited to header background elements", () => {
+test("extension attribute tolerance is limited to the header itself", () => {
   const header = Header();
   assert.equal(header.props.suppressHydrationWarning, true);
 
   const children = Children.toArray(header.props.children).filter(
-    isValidElement<{ className?: string; suppressHydrationWarning?: boolean }>,
+    isValidElement<{ suppressHydrationWarning?: boolean }>,
   );
-  const plum = children.find(
-    (child) => child.props.className === "header-plum",
-  );
-  assert.ok(plum);
-  assert.equal(plum.props.suppressHydrationWarning, true);
-
+  assert.ok(children.length > 0);
   for (const child of children) {
-    if (child !== plum)
-      assert.equal(child.props.suppressHydrationWarning, undefined);
+    assert.equal(child.props.suppressHydrationWarning, undefined);
   }
 });

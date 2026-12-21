@@ -7,6 +7,36 @@ import type { Shop, ShopCommentThread } from "@/lib/types";
 import { errorMessage, mutate } from "@/lib/client";
 import { useBackdropDismiss } from "./use-modal-dialog";
 import { ShopComments } from "./shop-comments";
+import { useShopCommentThread } from "./shop-comments-loader";
+import "./shop-detail.css";
+
+type CommentPanelShop = Pick<
+  Shop,
+  "id" | "name" | "is_active" | "prefecture" | "city"
+>;
+
+export function ShopCommentPanelLoader({
+  shop,
+  onClose,
+  onChanged,
+}: {
+  shop: CommentPanelShop;
+  onClose: () => void;
+  onChanged?: () => void;
+}) {
+  const thread = useShopCommentThread(shop.id);
+  return (
+    <ShopCommentPanel
+      shop={shop}
+      {...thread}
+      load={async () => {
+        await thread.load();
+        onChanged?.();
+      }}
+      onClose={onClose}
+    />
+  );
+}
 
 export function ShopCommentPanel({
   shop,
@@ -16,7 +46,7 @@ export function ShopCommentPanel({
   load,
   onClose,
 }: {
-  shop: Pick<Shop, "id" | "name" | "is_active">;
+  shop: CommentPanelShop;
   thread: ShopCommentThread | null;
   loading: boolean;
   error: string;
@@ -33,6 +63,7 @@ export function ShopCommentPanel({
   const [postError, setPostError] = useState("");
   const [posted, setPosted] = useState(false);
   const backdrop = useBackdropDismiss(onClose, busy);
+  const location = [shop.prefecture, shop.city].filter(Boolean).join(" ");
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -114,6 +145,7 @@ export function ShopCommentPanel({
     <dialog
       ref={dialogRef}
       className="shop-detail-comment-panel"
+      id="latest-shop-comment"
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
@@ -150,7 +182,8 @@ export function ShopCommentPanel({
             <h2 id={titleId}>
               コメント {thread ? <span>{thread.comments.length}</span> : null}
             </h2>
-            <p>{shop.name}</p>
+            <p className="shop-detail-comment-shop-name">{shop.name}</p>
+            {location && <p>{location}</p>}
           </div>
           <button
             ref={closeRef}

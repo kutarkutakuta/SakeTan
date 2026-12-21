@@ -1,4 +1,5 @@
 import {
+  ExternalLink,
   Facebook,
   Globe,
   Instagram,
@@ -14,6 +15,7 @@ const linkLabels = {
   x: "X",
   instagram: "Instagram",
   facebook: "Facebook",
+  maps: "Google マップ",
 };
 
 type LinkKind = keyof typeof linkLabels;
@@ -25,7 +27,7 @@ const outlineIcons: Partial<Record<LinkKind, LucideIcon>> = {
   facebook: Facebook,
 };
 
-const filledPaths: Record<LinkKind, string> = {
+const filledPaths: Record<Exclude<LinkKind, "maps">, string> = {
   x: "M18.9 1.15h3.68l-8.04 9.2L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.84L0 1.15h7.6l5.24 6.94zm-1.29 19.5h2.04L6.49 3.24H4.3z",
   website:
     "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM5.1 8.7a7.8 7.8 0 0 1 3.2-3.3 12 12 0 0 0-1 3.3H5.1Zm3.8 0C9.5 5.5 10.8 3.6 12 3.6s2.5 1.9 3.1 5.1H8.9Zm7.8 0a12 12 0 0 0-1-3.3 7.8 7.8 0 0 1 3.2 3.3h-2.2ZM4.5 10.2H7a17 17 0 0 0 0 3.6H4.5a8.4 8.4 0 0 1 0-3.6Zm4.1 0h6.8a14 14 0 0 1 0 3.6H8.6a14 14 0 0 1 0-3.6Zm8.4 0h2.5a8.4 8.4 0 0 1 0 3.6H17a17 17 0 0 0 0-3.6ZM5.1 15.3h2.2a12 12 0 0 0 1 3.3 7.8 7.8 0 0 1-3.2-3.3Zm3.8 0h6.2c-.6 3.2-1.9 5.1-3.1 5.1s-2.5-1.9-3.1-5.1Zm7.8 0h2.2a7.8 7.8 0 0 1-3.2 3.3 12 12 0 0 0 1-3.3Z",
@@ -40,12 +42,14 @@ export function MasterExternalLinks({
   website,
   onlineShop,
   socials,
+  googleMaps,
   label,
   variant = "filled",
 }: {
   website?: unknown;
   onlineShop?: unknown;
   socials?: unknown;
+  googleMaps?: string;
   label: string;
   variant?: "filled" | "outline";
 }) {
@@ -59,6 +63,7 @@ export function MasterExternalLinks({
   );
   if (onlineShopUrl) links.unshift({ kind: "shop", href: onlineShopUrl });
   if (websiteUrl) links.unshift({ kind: "website", href: websiteUrl });
+  if (googleMaps) links.push({ kind: "maps", href: googleMaps });
   if (!links.length) return null;
 
   return (
@@ -80,7 +85,9 @@ export function MasterExternalLinks({
             aria-label={`${linkLabels[kind]}（新しいタブで開く）`}
             title={linkLabels[kind]}
           >
-            {OutlineIcon ? (
+            {kind === "maps" ? (
+              <ExternalLink size={18} aria-hidden="true" />
+            ) : OutlineIcon ? (
               <OutlineIcon size={18} aria-hidden="true" />
             ) : (
               <svg

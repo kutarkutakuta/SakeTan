@@ -2796,11 +2796,19 @@ test("approved shop product imports are atomic, repeatable, and keep private pro
 });
 
 test("shop directory returns active cards with their displayed brand counts", async () => {
+  await db.exec("reset role");
+  const mappedShop = await scalar(
+    "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude,google_place_id) values('地図一覧テスト店','ちずいちらんてすとてん','東京都','千代田区',35.6,139.7,'test-directory-place-id') returning id",
+  );
   await asUser(null);
   const { rows: cards } = await db.query<{ id: string; brand_count: number }>(
     "select id,brand_count from public.shop_directory()",
   );
   assert.ok(cards.some((card) => card.id === shop));
+  assert.equal(
+    await scalar("select google_place_id from public.shop_directory() where id=$1", [mappedShop]),
+    "test-directory-place-id",
+  );
   const { rows: totals } = await db.query<{ shop_id: string; total: number }>(
     "select * from public.shop_brand_totals($1::uuid[])",
     [cards.map((card) => card.id)],

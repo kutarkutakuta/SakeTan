@@ -71,6 +71,9 @@ test("shop cards keep their count separate from the name and reading", () => {
     longitude: null,
     is_active: true,
     seeking_brand_info: true,
+    official_website_url: "https://example.com/shop",
+    social_urls: ["https://www.instagram.com/test-shop/"],
+    google_place_id: "test-shop-place-id",
   };
   const $ = load(
     renderToStaticMarkup(
@@ -86,9 +89,9 @@ test("shop cards keep their count separate from the name and reading", () => {
   );
   assert.equal(
     $(
-      ".directory-shop-item .brand-item-copy > .directory-shop-count > .directory-related-count",
+      ".directory-shop-item .directory-shop-art > .directory-shop-count > .directory-related-count",
     ).text(),
-    "取扱銘柄 122件",
+    "122銘柄",
   );
   assert.equal(
     $(".directory-shop-count > .shop-brand-info-notice.compact").attr(
@@ -97,6 +100,20 @@ test("shop cards keep their count separate from the name and reading", () => {
     "銘柄情報を教えてください！",
   );
   assert.equal($(".brand-item-name .directory-related-count").length, 0);
+  assert.equal($(".brand-item-name .master-external-links").length, 0);
+  assert.equal($(".brand-item-meta .master-external-links a").attr("href"), shop.official_website_url);
+  const links = $(".brand-item-meta .master-external-links a");
+  assert.deepEqual(
+    links.map((_, link) => $(link).attr("data-link-kind")).get(),
+    ["website", "instagram", "maps"],
+  );
+  const mapsLink = links.last();
+  assert.equal(mapsLink.find(".lucide-external-link").length, 1);
+  assert.equal(mapsLink.attr("target"), "_blank");
+  assert.equal(
+    new URL(mapsLink.attr("href")!).searchParams.get("query_place_id"),
+    shop.google_place_id,
+  );
   assert.equal($(".brand-item-kana").text(), "しけんさけてん");
 });
 

@@ -16,7 +16,7 @@ export async function GET(
       { status: 503 },
     );
 
-  const [shopResult, relationsResult, user, adminResult] = await Promise.all([
+  const [shopResult, relationsResult, user, adminResult, commentResult] = await Promise.all([
     db
       .from("shops")
       .select(
@@ -34,6 +34,11 @@ export async function GET(
       .eq("brands.is_active", true),
     currentUser(),
     db.rpc("is_admin"),
+    db
+      .from("shop_comments")
+      .select("id", { count: "exact", head: true })
+      .eq("shop_id", id.data)
+      .eq("is_deleted", false),
   ]);
   if (shopResult.error || relationsResult.error)
     return Response.json(
@@ -49,6 +54,7 @@ export async function GET(
       shopRelations: relationsResult.data ?? [],
       copyAllowed: Boolean(user && !user.is_anonymous),
       admin: adminResult.data === true,
+      commentCount: commentResult.error ? null : commentResult.count,
     },
     { headers: { "Cache-Control": "private, no-store" } },
   );

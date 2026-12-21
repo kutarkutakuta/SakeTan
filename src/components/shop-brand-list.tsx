@@ -8,6 +8,7 @@ import {
   type BrandCatalogSort,
 } from "@/lib/brand-index";
 import type { ShopBrand } from "@/lib/types";
+import { masterDetailHref } from "@/lib/master-navigation";
 import {
   shopBrandRankingBand,
   shopBrandRankingLabel,
@@ -120,16 +121,19 @@ export function ShopBrandList({
                       {prefecture}
                     </button>
                   )}
-                  {brewery?.name ? (
-                    <button
-                      type="button"
-                      aria-label={`${brewery.name}の銘柄に絞り込む`}
-                      onClick={() => setQuery(brewery.name)}
+                  {brewery?.id && brewery.name ? (
+                    <a
+                      href={masterDetailHref(
+                        "brewery",
+                        brewery.id,
+                        `/shops/${relation.shop_id}`,
+                      )}
+                      aria-label={`${brewery.name}の酒蔵情報`}
                     >
                       {brewery.name}
-                    </button>
+                    </a>
                   ) : (
-                    <span>酒蔵未登録</span>
+                    <span>{brewery?.name ?? "酒蔵未登録"}</span>
                   )}
                 </span>
               </span>

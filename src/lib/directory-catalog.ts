@@ -132,7 +132,7 @@ const catalogs = {
   },
   shop: {
     table: "shops",
-    fields: `id,name,name_kana,prefecture,city,is_active,created_at,official_website_url,online_shop_url,social_urls,seeking_brand_info,${shopInstagramProfileFields}`,
+    fields: `id,name,name_kana,prefecture,city,google_place_id,is_active,created_at,official_website_url,online_shop_url,social_urls,seeking_brand_info,${shopInstagramProfileFields}`,
   },
 } as const;
 

@@ -21,7 +21,6 @@ import { ShopCommentPanel } from "@/components/shop-comment-panel";
 import { CommentText } from "@/components/comment-text";
 import { useShopCommentThread } from "@/components/shop-comments-loader";
 import { ShopDetailMap } from "@/components/shop-detail-map";
-import "./shop-detail.css";
 import { ShopEditDialog } from "@/components/shop-edit-dialog";
 import { MasterExternalLinks } from "@/components/master-external-links";
 import { ShopCardArt } from "@/components/shop-card-art";
@@ -230,7 +229,7 @@ export function ShopPageLoader({
       <header className="shop-detail-hero">
         <div className="shop-detail-inner shop-detail-hero-layout">
           <div className="shop-detail-profile">
-            <ShopCardArt shop={data.shop} eager detail />
+            <ShopCardArt shop={data.shop} eager />
             <div className="shop-detail-identity">
               <h1>{data.shop.name}</h1>
               {data.shop.name_kana?.trim() && (

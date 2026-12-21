@@ -19,6 +19,7 @@ type PostData = {
   shopRelations: PostShopRelation[];
   copyAllowed: boolean;
   admin: boolean;
+  commentCount: number | null;
 };
 
 export function PostPageLoader() {
@@ -140,7 +141,9 @@ export function PostPageLoader() {
           <p className="notice">この酒屋は無効化されています。</p>
         ) : (
           <PostForm
+            key={data.shop.id}
             shop={data.shop}
+            initialCommentCount={data.commentCount}
             shopRelations={data.shopRelations}
             relationStatuses={data.relationStatuses}
             onRelationStatusChange={updateRelationStatus}

@@ -40,7 +40,8 @@ import { BrandListFilters } from "./brand-list-filters";
 import { BrandInfoLink } from "./brand-info-link";
 import { BrandCardArt } from "./brand-card-art";
 import { PostPageHeader } from "./post-page-header";
-import { ShopCommentDialog } from "./shop-comment-dialog";
+import { ShopCommentPanel } from "./shop-comment-panel";
+import { useShopCommentThread } from "./shop-comments-loader";
 import { InstagramBrandDialog } from "./instagram-brand-dialog";
 import {
   ShopBrandCopyDialog,
@@ -72,6 +73,7 @@ function breweryName(brand: Brand) {
 
 export function PostForm({
   shop,
+  initialCommentCount,
   shopRelations,
   relationStatuses,
   onRelationStatusChange,
@@ -81,6 +83,7 @@ export function PostForm({
   onBrandInfoRequestChange,
 }: {
   shop: PostShop;
+  initialCommentCount: number | null;
   shopRelations: PostShopRelation[];
   relationStatuses: ReadonlyMap<string, ShopBrandStatus>;
   onRelationStatusChange: (
@@ -111,6 +114,9 @@ export function PostForm({
   >(null);
   const requestOpen = requestSource !== null;
   const [commentOpen, setCommentOpen] = useState(false);
+  const commentButtonRef = useRef<HTMLButtonElement>(null);
+  const commentThread = useShopCommentThread(shop.id, commentOpen);
+  const commentCount = commentThread.thread?.comments.length ?? initialCommentCount;
   const [instagramOpen, setInstagramOpen] = useState(false);
   const requestTitleId = useId();
   const requestDialogRef = useRef<HTMLDialogElement>(null);
@@ -494,13 +500,16 @@ export function PostForm({
             </button>
           )}
           <button
+            ref={commentButtonRef}
             type="button"
             className="button"
             aria-haspopup="dialog"
-            onClick={() => setCommentOpen(true)}
+            aria-expanded={commentOpen}
+            aria-controls={commentOpen ? "latest-shop-comment" : undefined}
+            onClick={() => setCommentOpen((open) => !open)}
           >
             <MessageSquareText size={17} aria-hidden="true" />
-            コメントする
+            {commentCount == null ? "コメント" : `コメント ${commentCount}件`}
           </button>
         </div>
         {(copyAllowed || admin) && (
@@ -653,30 +662,6 @@ export function PostForm({
                 >
                   <BrandCardArt brewery={brand.breweries} interactive />
                   <span className="brand-item-copy">
-                    <span className="brand-option-meta">
-                      {resolvedBreweryName === "酒蔵未登録" ? (
-                        <span>{resolvedBreweryName}</span>
-                      ) : (
-                        <button
-                          type="button"
-                          aria-label={`${resolvedBreweryName}の銘柄に絞り込む`}
-                          onClick={() => changeQuery(resolvedBreweryName)}
-                        >
-                          {resolvedBreweryName}
-                        </button>
-                      )}
-                      {prefecture && (
-                        <button
-                          type="button"
-                          aria-label={`${prefecture}で絞り込む`}
-                          onClick={() =>
-                            setSelectedPrefectures(new Set([prefecture]))
-                          }
-                        >
-                          {prefecture}
-                        </button>
-                      )}
-                    </span>
                     <span className="brand-option-name">
                       <BrandInfoLink
                         brandId={brand.id}
@@ -690,6 +675,31 @@ export function PostForm({
                         <span className="brand-option-kana">
                           {brand.name_kana}
                         </span>
+                      )}
+                    </span>
+                    <span className="brand-option-meta">
+                      {prefecture && (
+                        <button
+                          className="brand-option-prefecture"
+                          type="button"
+                          aria-label={`${prefecture}で絞り込む`}
+                          onClick={() =>
+                            setSelectedPrefectures(new Set([prefecture]))
+                          }
+                        >
+                          {prefecture}
+                        </button>
+                      )}
+                      {resolvedBreweryName === "酒蔵未登録" ? (
+                        <span>{resolvedBreweryName}</span>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={`${resolvedBreweryName}の銘柄に絞り込む`}
+                          onClick={() => changeQuery(resolvedBreweryName)}
+                        >
+                          {resolvedBreweryName}
+                        </button>
                       )}
                     </span>
                   </span>
@@ -894,7 +904,16 @@ export function PostForm({
       )}
 
       {commentOpen && (
-        <ShopCommentDialog shop={shop} onClose={() => setCommentOpen(false)} />
+        <ShopCommentPanel
+          shop={shop}
+          {...commentThread}
+          onClose={() => {
+            setCommentOpen(false);
+            window.requestAnimationFrame(() =>
+              commentButtonRef.current?.focus({ preventScroll: true }),
+            );
+          }}
+        />
       )}
       {copyDirection && (
         <ShopBrandCopyDialog

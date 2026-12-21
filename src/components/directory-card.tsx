@@ -14,6 +14,7 @@ import {
   type DirectoryItem,
 } from "@/lib/directory-index";
 import { masterDetailHref } from "@/lib/master-navigation";
+import { googleMapsShopUrl } from "@/lib/utils";
 import {
   shopBrandRankingBand,
   shopBrandRankingLabel,
@@ -49,11 +50,22 @@ export function DirectoryCard({
     if (!name) return;
 
     const fitName = () => {
-      name.removeAttribute("data-compact");
-      name.toggleAttribute("data-compact", name.scrollWidth > name.clientWidth);
+      name.removeAttribute("data-name-size");
+      if (name.scrollWidth > name.clientWidth) {
+        name.dataset.nameSize = "compact";
+      }
+      if (name.scrollWidth > name.clientWidth) {
+        name.dataset.nameSize = "minimum";
+      }
     };
 
-    const observer = new ResizeObserver(fitName);
+    let lastWidth = -1;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (width === lastWidth) return;
+      lastWidth = width;
+      fitName();
+    });
     observer.observe(name);
     document.fonts.addEventListener("loadingdone", fitName);
     return () => {
@@ -83,7 +95,22 @@ export function DirectoryCard({
       {brand ? (
         <BrandCardArt brewery={brand.breweries} interactive />
       ) : shop ? (
-        <ShopCardArt shop={shop} />
+        <div className="directory-shop-art">
+          <ShopCardArt shop={shop} />
+          <div className="directory-shop-count">
+            <span
+              className="directory-related-count"
+              title={relatedCount === undefined ? (error ? "銘柄数不明" : "銘柄数確認中") : undefined}
+            >
+              {relatedCount !== undefined
+                ? `${relatedCount}銘柄`
+                : error
+                  ? "不明"
+                  : "確認中"}
+            </span>
+            {shop.seeking_brand_info && <ShopBrandInfoNotice compact />}
+          </div>
+        </div>
       ) : (
         <InstagramProfileArt
           account={brewery}
@@ -92,70 +119,6 @@ export function DirectoryCard({
         />
       )}
       <div className="brand-item-copy">
-        <div className="brand-item-meta">
-          {breweryId ? (
-            <a
-              className="directory-brewery-link"
-              href={masterDetailHref("brewery", breweryId, returnTo)}
-            >
-              {breweryName}
-            </a>
-          ) : brand ? (
-            <span>{breweryName}</span>
-          ) : null}
-          {prefecture && (
-            <button
-              type="button"
-              aria-label={`${prefecture}で絞り込む`}
-              onClick={() =>
-                onFilterChange(
-                  shop
-                    ? { region: { prefecture }, prefectures: new Set() }
-                    : { prefectures: new Set([prefecture]) },
-                )
-              }
-            >
-              {prefecture}
-            </button>
-          )}
-          {!brand &&
-            (shop ? (
-              <span>{shop.city || "所在地未登録"}</span>
-            ) : !prefecture ? (
-              <span>所在地未登録</span>
-            ) : null)}
-          {brewery && (
-            <MasterExternalLinks
-              website={brewery.website_url}
-              socials={brewery.social_urls}
-              label={`${item.name}の外部リンク`}
-            />
-          )}
-          {brand && rankingTag && (
-            <span
-              className="brand-ranking-tag"
-              data-ranking={shopBrandRankingBand(brand)}
-              title={shopBrandRankingLabel(brand) ?? undefined}
-            >
-              {rankingTag.label}
-            </span>
-          )}
-        </div>
-        {type === "shop" && (
-          <div className="directory-shop-count">
-            <span className="directory-related-count">
-              取扱銘柄{" "}
-              {relatedCount !== undefined
-                ? `${relatedCount}件`
-                : error
-                  ? "不明"
-                  : "確認中"}
-            </span>
-            {shop?.seeking_brand_info && (
-              <ShopBrandInfoNotice compact />
-            )}
-          </div>
-        )}
         <div className="brand-item-name">
           {brand ? (
             <BrandInfoLink
@@ -172,20 +135,72 @@ export function DirectoryCard({
               >
                 <strong ref={shop ? shopNameRef : undefined}>{item.name}</strong>
               </a>
-              {shop && (
-                <MasterExternalLinks
-                  website={shop.official_website_url}
-                  onlineShop={shop.online_shop_url}
-                  socials={shop.social_urls}
-                  label={`${item.name}の外部リンク`}
-                />
-              )}
             </div>
           )}
           {item.name_kana && (
             <span className="brand-item-kana">{item.name_kana}</span>
           )}
-          {brand && (
+        </div>
+        <div className="brand-item-meta">
+          {prefecture && (
+            <button
+              type="button"
+              aria-label={`${prefecture}で絞り込む`}
+              onClick={() =>
+                onFilterChange(
+                  shop
+                    ? { region: { prefecture }, prefectures: new Set() }
+                    : { prefectures: new Set([prefecture]) },
+                )
+              }
+            >
+              {prefecture}
+            </button>
+          )}
+          {breweryId ? (
+            <a
+              className="directory-brewery-link"
+              href={masterDetailHref("brewery", breweryId, returnTo)}
+            >
+              {breweryName}
+            </a>
+          ) : brand ? (
+            <span>{breweryName}</span>
+          ) : null}
+          {!brand &&
+            (shop ? (
+              <span>{shop.city || "所在地未登録"}</span>
+            ) : !prefecture ? (
+              <span>所在地未登録</span>
+            ) : null)}
+          {brewery && (
+            <MasterExternalLinks
+              website={brewery.website_url}
+              socials={brewery.social_urls}
+              label={`${item.name}の外部リンク`}
+            />
+          )}
+          {shop && (
+            <MasterExternalLinks
+              website={shop.official_website_url}
+              onlineShop={shop.online_shop_url}
+              socials={shop.social_urls}
+              googleMaps={googleMapsShopUrl(shop)}
+              label={`${item.name}の外部リンク`}
+            />
+          )}
+        </div>
+        {brand && (
+          <div className="directory-brand-related">
+            {rankingTag && (
+              <span
+                className="brand-ranking-tag"
+                data-ranking={shopBrandRankingBand(brand)}
+                title={shopBrandRankingLabel(brand) ?? undefined}
+              >
+                {rankingTag.label}
+              </span>
+            )}
             <span className="directory-related-count">
               取扱{" "}
               {relatedCount !== undefined
@@ -194,8 +209,8 @@ export function DirectoryCard({
                   ? "不明"
                   : "確認中"}
             </span>
-          )}
-        </div>
+          </div>
+        )}
       </div>
       {type === "brewery" &&
         (breweryBrands?.length ? (

@@ -141,6 +141,7 @@ export function ExploreSearchResults({
                 className={`shop-comment-trigger${commentOpen ? " active" : ""}`}
                 aria-label={`${s.name}のコメント${commentCount}件を表示`}
                 aria-expanded={commentOpen}
+                aria-haspopup="dialog"
                 aria-controls={commentOpen ? "latest-shop-comment" : undefined}
                 onClick={(event) => onToggleComment(s.id, event.currentTarget)}
               >

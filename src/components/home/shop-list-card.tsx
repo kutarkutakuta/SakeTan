@@ -1,6 +1,7 @@
 import { ChevronRight, MessageSquareText } from "lucide-react";
 import { shopMarkerLevel } from "@/lib/shop-marker";
 import type { Brand, Shop } from "@/lib/types";
+import { googleMapsShopUrl } from "@/lib/utils";
 import { ShopBrandInfoNotice } from "@/components/shop-brand-info-notice";
 import { ShopCardArt } from "@/components/shop-card-art";
 import { MasterExternalLinks } from "@/components/master-external-links";
@@ -98,6 +99,7 @@ export function ShopListCard({
             website={shop.official_website_url}
             onlineShop={shop.online_shop_url}
             socials={shop.social_urls}
+            googleMaps={googleMapsShopUrl(shop)}
             label={`${shop.name}の外部リンク`}
           />
         </div>
@@ -107,6 +109,7 @@ export function ShopListCard({
           className={"shop-comment-trigger " + (commentOpen ? "active" : "")}
           aria-label={`${shop.name}のコメント${commentCount}件を表示`}
           aria-expanded={commentOpen}
+          aria-haspopup="dialog"
           aria-controls={commentOpen ? "latest-shop-comment" : undefined}
           onClick={(event) => onCommentToggle(event.currentTarget)}
         >
