@@ -1,4 +1,4 @@
-import { ChevronRight, MessageSquareText } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { shopMarkerLevel } from "@/lib/shop-marker";
 import type { Brand, Shop } from "@/lib/types";
 import { googleMapsShopUrl } from "@/lib/utils";
@@ -6,6 +6,7 @@ import { ShopBrandInfoNotice } from "@/components/shop-brand-info-notice";
 import { ShopCardArt } from "@/components/shop-card-art";
 import { MasterExternalLinks } from "@/components/master-external-links";
 import { ShopBrandTags } from "./shop-brand-tags";
+import { ShopCommentTrigger } from "./shop-comment-trigger";
 import type { ShopBrandPreview } from "./use-shop-metadata";
 
 export function ShopListCard({
@@ -103,23 +104,12 @@ export function ShopListCard({
             label={`${shop.name}の外部リンク`}
           />
         </div>
-        <button
-          type="button"
-          data-comment-trigger
-          className={"shop-comment-trigger " + (commentOpen ? "active" : "")}
-          aria-label={`${shop.name}のコメント${commentCount}件を表示`}
-          aria-expanded={commentOpen}
-          aria-haspopup="dialog"
-          aria-controls={commentOpen ? "latest-shop-comment" : undefined}
-          onClick={(event) => onCommentToggle(event.currentTarget)}
-        >
-          <MessageSquareText size={18} strokeWidth={1.8} aria-hidden="true" />
-          {commentCount > 0 && (
-            <span className="shop-comment-count" aria-hidden="true">
-              {commentCount}
-            </span>
-          )}
-        </button>
+        <ShopCommentTrigger
+          shopName={shop.name}
+          count={commentCount}
+          open={commentOpen}
+          onToggle={onCommentToggle}
+        />
       </div>
       {count !== 0 && (
         <ShopBrandTags

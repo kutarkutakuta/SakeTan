@@ -218,8 +218,8 @@ export function Home({
     brandPreviews: listBrands,
     collapseBrands,
     expandedShopId: expandedBrandShop,
-    commentSummaries: listCommentSummaries,
-    refreshCommentSummaries,
+    commentCounts,
+    refreshCommentCounts,
     loadingShopId: loadingBrandShop,
     toggleBrands: toggleShopBrands,
   } = useShopMetadata(visibleShops, shops, setError, commentShops);
@@ -806,7 +806,6 @@ export function Home({
               aria-live="polite"
             >
               {visibleShops.map((s) => {
-                const commentSummary = listCommentSummaries[s.id];
                 const preview = listBrands[s.id];
                 const expanded = expandedBrandShop === s.id;
                 const displayedBrands = expanded
@@ -818,7 +817,7 @@ export function Home({
                     brandCount={shopBrandTotals[s.id]}
                     brands={displayedBrands}
                     commentOpen={openComment === s.id}
-                    commentCount={commentSummary?.total ?? 0}
+                    commentCount={commentCounts[s.id] ?? 0}
                     expanded={expanded}
                     loading={loadingBrandShop === s.id}
                     onBrandSelect={chooseBrandFromShop}
@@ -972,7 +971,7 @@ export function Home({
                   }
                   loadingMore={loadingMoreSearchShops}
                   brandTotals={shopBrandTotals}
-                  commentSummaries={listCommentSummaries}
+                  commentCounts={commentCounts}
                   openCommentId={openComment}
                   onChooseBrand={chooseBrand}
                   onChooseShop={chooseShop}
@@ -1063,7 +1062,7 @@ export function Home({
         <ShopCommentPanelLoader
           key={commentShop.id}
           shop={commentShop}
-          onChanged={refreshCommentSummaries}
+          onChanged={refreshCommentCounts}
           onClose={closeComment}
         />
       )}

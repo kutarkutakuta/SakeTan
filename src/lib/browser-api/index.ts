@@ -48,14 +48,12 @@ export async function browserApi(
   if (path === "/api/shops/duplicates")
     return (await import("./routes/shops/duplicates/route")).GET(request);
 
-  const match = /^\/api\/shops\/([^/]+)\/(brands|comments|comment-thread|page-data|post-data)$/.exec(path);
+  const match = /^\/api\/shops\/([^/]+)\/(brands|comment-thread|page-data|post-data)$/.exec(path);
   if (match) {
     const context = { params: Promise.resolve({ id: decodeURIComponent(match[1]) }) };
     switch (match[2]) {
       case "brands":
         return (await import("./routes/shops/[id]/brands/route")).GET(request, context);
-      case "comments":
-        return (await import("./routes/shops/[id]/comments/route")).GET(request, context);
       case "comment-thread":
         return (await import("./routes/shops/[id]/comment-thread/route")).GET(request, context);
       case "page-data":

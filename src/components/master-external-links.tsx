@@ -1,11 +1,4 @@
-import {
-  ExternalLink,
-  Facebook,
-  Globe,
-  Instagram,
-  ShoppingCart,
-  type LucideIcon,
-} from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { socialPlatform, socialUrls } from "@/lib/social-links";
 import { websiteUrlSchema } from "@/lib/validation";
 
@@ -19,13 +12,6 @@ const linkLabels = {
 };
 
 type LinkKind = keyof typeof linkLabels;
-
-const outlineIcons: Partial<Record<LinkKind, LucideIcon>> = {
-  website: Globe,
-  shop: ShoppingCart,
-  instagram: Instagram,
-  facebook: Facebook,
-};
 
 const filledPaths: Record<Exclude<LinkKind, "maps">, string> = {
   x: "M18.9 1.15h3.68l-8.04 9.2L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.84L0 1.15h7.6l5.24 6.94zm-1.29 19.5h2.04L6.49 3.24H4.3z",
@@ -44,14 +30,12 @@ export function MasterExternalLinks({
   socials,
   googleMaps,
   label,
-  variant = "filled",
 }: {
   website?: unknown;
   onlineShop?: unknown;
   socials?: unknown;
   googleMaps?: string;
   label: string;
-  variant?: "filled" | "outline";
 }) {
   const websiteUrl = websiteUrlSchema.safeParse(website).data;
   const onlineShopUrl = websiteUrlSchema.safeParse(onlineShop).data;
@@ -69,12 +53,9 @@ export function MasterExternalLinks({
   return (
     <nav
       className="master-external-links"
-      data-variant={variant}
       aria-label={label}
     >
       {links.map(({ kind, href }) => {
-        const OutlineIcon =
-          variant === "outline" ? outlineIcons[kind] : undefined;
         return (
           <a
             key={kind}
@@ -87,8 +68,6 @@ export function MasterExternalLinks({
           >
             {kind === "maps" ? (
               <ExternalLink size={18} aria-hidden="true" />
-            ) : OutlineIcon ? (
-              <OutlineIcon size={18} aria-hidden="true" />
             ) : (
               <svg
                 width={kind === "x" ? 16 : 18}

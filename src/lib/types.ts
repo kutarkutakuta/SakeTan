@@ -131,20 +131,6 @@ export type ShopCommentThread = {
   admin: boolean;
   ready: boolean;
 };
-export type LatestShopComment = {
-  id: string;
-  shop_id: string;
-  comment: string;
-  commented_on: string;
-  user_name: string | null;
-};
-export type ShopCommentSummary = {
-  latest: LatestShopComment | null;
-  total: number;
-};
-export type ShopCommentPage = ShopCommentSummary & {
-  offset: number;
-};
 export type Bounds = {
   south: number;
   north: number;

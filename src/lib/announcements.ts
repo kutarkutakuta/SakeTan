@@ -9,6 +9,13 @@ type Announcement = {
 
 export const announcements: readonly Announcement[] = [
   {
+    id: "site-design-renewal",
+    publishedAt: "2026-12-21T00:00:00+09:00",
+    title: "サイトのデザインを見直しました",
+    body: "酒屋・酒蔵・銘柄の詳細ページを和紙調のデザインで統一し、店舗情報や取扱銘柄・取扱店舗を確認しやすくしました。一覧やコメント、スマートフォンでのボタン配置も見直しました。",
+    link: { href: "/shops", label: "酒屋一覧を見る" },
+  },
+  {
     id: "information-submissions",
     publishedAt: "2026-12-16T00:00:00+09:00",
     title: "酒屋・酒蔵の情報提供を受け付けています",

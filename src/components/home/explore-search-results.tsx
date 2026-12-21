@@ -1,7 +1,8 @@
-import { ArrowRight, ChevronRight, MessageSquareText } from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import { BrandCardArt } from "@/components/brand-card-art";
 import { ShopCardArt } from "@/components/shop-card-art";
 import type { Brand, Shop } from "@/lib/types";
+import { ShopCommentTrigger } from "./shop-comment-trigger";
 
 export type ExploreSearchResult = {
   brands: Brand[];
@@ -62,7 +63,7 @@ export function ExploreSearchResults({
   distanceFrom,
   loadingMore,
   brandTotals,
-  commentSummaries,
+  commentCounts,
   openCommentId,
   onChooseBrand,
   onChooseShop,
@@ -75,7 +76,7 @@ export function ExploreSearchResults({
   distanceFrom?: string;
   loadingMore: boolean;
   brandTotals: Readonly<Record<string, number>>;
-  commentSummaries: Readonly<Record<string, { total: number } | undefined>>;
+  commentCounts: Readonly<Record<string, number>>;
   openCommentId: string | null;
   onChooseBrand: (brand: Brand) => void;
   onChooseShop: (shop: Shop) => void;
@@ -103,8 +104,7 @@ export function ExploreSearchResults({
         </span>
       </h3>
       {shops.map((s) => {
-        const commentSummary = commentSummaries[s.id];
-        const commentCount = commentSummary?.total ?? 0;
+        const commentCount = commentCounts[s.id] ?? 0;
         const brandCount = brandTotals[s.id];
         const commentOpen = openCommentId === s.id;
         return (
@@ -135,23 +135,12 @@ export function ExploreSearchResults({
               </span>
             </button>
             <div className="search-shop-result-actions">
-              <button
-                type="button"
-                data-comment-trigger
-                className={`shop-comment-trigger${commentOpen ? " active" : ""}`}
-                aria-label={`${s.name}のコメント${commentCount}件を表示`}
-                aria-expanded={commentOpen}
-                aria-haspopup="dialog"
-                aria-controls={commentOpen ? "latest-shop-comment" : undefined}
-                onClick={(event) => onToggleComment(s.id, event.currentTarget)}
-              >
-                <MessageSquareText size={18} strokeWidth={1.8} aria-hidden="true" />
-                {commentCount > 0 && (
-                  <span className="shop-comment-count" aria-hidden="true">
-                    {commentCount}
-                  </span>
-                )}
-              </button>
+              <ShopCommentTrigger
+                shopName={s.name}
+                count={commentCount}
+                open={commentOpen}
+                onToggle={(anchor) => onToggleComment(s.id, anchor)}
+              />
               <a
                 className="shop-page-link search-shop-page-link"
                 href={shopHref(s.id)}

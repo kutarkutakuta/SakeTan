@@ -39,6 +39,11 @@ for (const type of ["shops", "brands", "breweries"]) {
       `description: ${path}`,
     );
     assert.ok($("main h1").text().includes(name), `initial HTML body: ${path}`);
+    const detailTitle =
+      type === "shops"
+        ? "main.shop-detail-page .shop-detail-hero .shop-detail-identity h1"
+        : "main.master-detail-page .master-detail-banner .master-detail-profile .master-detail-identity h1";
+    assert.ok($(detailTitle).text().includes(name), `detail layout: ${path}`);
     assert.ok(
       !$("meta[name=robots]").attr("content")?.includes("noindex"),
       `indexable: ${path}`,
@@ -101,5 +106,5 @@ assert.match(
   "serve generated assets without Worker invocations",
 );
 console.log(
-  `SEO検証成功: 詳細 ${count}ページのcanonical・個別メタデータ・初期本文・サイトマップ・再生成無効を確認`,
+  `SEO検証成功: 詳細 ${count}ページのcanonical・個別メタデータ・初期本文・レイアウト・サイトマップ・再生成無効を確認`,
 );

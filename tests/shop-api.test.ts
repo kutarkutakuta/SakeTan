@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { GET as getCommentCounts } from "@/lib/browser-api/routes/shops/comments/route";
 import {
   invalidShopIdsResponse,
   mapShopCountLabel,
@@ -53,4 +54,35 @@ test("brand totals can use 500-shop batches while other metadata stays at 50", (
   assert.equal(shopIdsFromRequest(request(51)), null);
   assert.equal(shopIdsFromRequest(request(500), 500)?.length, 500);
   assert.equal(shopIdsFromRequest(request(501), 500), null);
+});
+
+test("shop comment counts request only count fields and include shops with no comments", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const originalKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.test";
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "test-key";
+  try {
+    globalThis.fetch = async (input, init) => {
+      const url = new URL(String(input));
+      assert.equal(url.pathname, "/rest/v1/rpc/latest_shop_comments");
+      assert.equal(url.searchParams.get("select"), "shop_id,comment_count");
+      assert.deepEqual(JSON.parse(String(init?.body)), {
+        p_shop_ids: [firstId, secondId],
+      });
+      return Response.json([{ shop_id: firstId, comment_count: "3" }]);
+    };
+    const response = await getCommentCounts(
+      new Request(`https://example.test/api/shops/comments?ids=${firstId},${secondId}`),
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { [firstId]: 3, [secondId]: 0 });
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = originalUrl;
+    if (originalKey === undefined)
+      delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    else process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = originalKey;
+  }
 });

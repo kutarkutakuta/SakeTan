@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { errorMessage, fetchJson } from "@/lib/client";
-import type { Brand, Shop, ShopCommentSummary } from "@/lib/types";
+import type { Brand, Shop } from "@/lib/types";
 
 export type ShopBrandPreview = { brands: Brand[]; total: number };
 
@@ -19,11 +19,9 @@ export function useShopMetadata(
   const [allBrands, setAllBrands] = useState<Record<string, Brand[]>>({});
   const [expandedShopId, setExpandedShopId] = useState<string | null>(null);
   const [loadingShopId, setLoadingShopId] = useState<string | null>(null);
-  const [commentSummaries, setCommentSummaries] = useState<
-    Record<string, ShopCommentSummary>
-  >({});
+  const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [commentRevision, setCommentRevision] = useState(0);
-  const refreshCommentSummaries = useCallback(
+  const refreshCommentCounts = useCallback(
     () => setCommentRevision((revision) => revision + 1),
     [],
   );
@@ -69,21 +67,21 @@ export function useShopMetadata(
     const abort = new AbortController();
     const ids = commentShopIds ? commentShopIds.split(",") : [];
     if (!ids.length) {
-      setCommentSummaries({});
+      setCommentCounts({});
       return () => abort.abort();
     }
-    void fetchInChunks<ShopCommentSummary>(
+    void fetchInChunks<number>(
       ids,
       (chunk) =>
         `/api/shops/comments?ids=${encodeURIComponent(chunk.join(","))}`,
       abort.signal,
     )
-      .then((summaries) => {
-        if (!abort.signal.aborted) setCommentSummaries(summaries);
+      .then((counts) => {
+        if (!abort.signal.aborted) setCommentCounts(counts);
       })
       .catch((reason) => {
         if (!abort.signal.aborted)
-          setError(errorMessage(reason, "最新コメントを取得できませんでした"));
+          setError(errorMessage(reason, "コメント件数を取得できませんでした"));
       });
     return () => abort.abort();
   }, [commentRevision, commentShopIds, setError]);
@@ -158,8 +156,8 @@ export function useShopMetadata(
     brandPreviews,
     collapseBrands,
     expandedShopId,
-    commentSummaries,
-    refreshCommentSummaries,
+    commentCounts,
+    refreshCommentCounts,
     loadingShopId,
     toggleBrands,
   };
