@@ -10,7 +10,7 @@ import {
   shopBrandRankingTag,
 } from "@/lib/shop-brand-order";
 import type { RecordedBrand } from "@/lib/shop-visits";
-import { LedgerPagination } from "./ledger-pagination";
+import { NumberedPagination } from "./numbered-pagination";
 
 const recordedBrandsPageSize = 30;
 
@@ -214,14 +214,16 @@ export function RecordedBrands({ brands }: { brands: RecordedBrand[] }) {
       </div>
       {sortedBrands.length ? (
         <div className="recorded-brands-grid">
-          {sortedBrands.slice(offset, offset + recordedBrandsPageSize).map((brand) => (
-            <RecordedBrandCard key={brand.id} brand={brand} />
-          ))}
+          {sortedBrands
+            .slice(offset, offset + recordedBrandsPageSize)
+            .map((brand) => (
+              <RecordedBrandCard key={brand.id} brand={brand} />
+            ))}
         </div>
       ) : (
         <p className="muted">まだ銘柄の記録がありません。</p>
       )}
-      <LedgerPagination
+      <NumberedPagination
         page={currentPage}
         count={brands.length}
         pageSize={recordedBrandsPageSize}

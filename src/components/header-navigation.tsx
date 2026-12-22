@@ -141,9 +141,8 @@ function HistoryLink() {
   );
 }
 
-function DirectoryLinks() {
-  const pathname = usePathname();
-  const [showFootprints, setShowFootprints] = useState(false);
+function usePublicLedgerVisibility(pathname: string, initialPostCount: number) {
+  const [showFootprints, setShowFootprints] = useState(initialPostCount >= publicLedgerThreshold);
   useEffect(() => {
     let controller: AbortController | undefined;
     async function refreshLedgerLink() {
@@ -168,6 +167,16 @@ function DirectoryLinks() {
       window.removeEventListener("saketan:ledger-changed", refreshLedgerLink);
     };
   }, [pathname]);
+  return showFootprints;
+}
+
+function DirectoryLinks({
+  pathname,
+  showFootprints,
+}: {
+  pathname: string;
+  showFootprints: boolean;
+}) {
   return (
     <>
       <Link
@@ -228,8 +237,9 @@ function closeOnFocusOut(event: FocusEvent<HTMLDetailsElement>) {
     event.currentTarget.removeAttribute("open");
 }
 
-export function HeaderNavigation() {
+export function HeaderNavigation({ initialPostCount = 0 }: { initialPostCount?: number }) {
   const pathname = usePathname();
+  const showFootprints = usePublicLedgerVisibility(pathname, initialPostCount);
   const [viewer, setViewer] = useState<HeaderViewer | null>();
   const announcementCurrent = pathname === "/announcements";
   const announcementUnread = useAnnouncementUnread(announcementCurrent);
@@ -263,7 +273,7 @@ export function HeaderNavigation() {
   return (
     <nav className="header-navigation" aria-label="メインメニュー">
       <div className="header-directory-links">
-        <DirectoryLinks />
+        <DirectoryLinks pathname={pathname} showFootprints={showFootprints} />
       </div>
 
       <AnnouncementLink
@@ -311,7 +321,10 @@ export function HeaderNavigation() {
         <span className="header-menu-backdrop" aria-hidden="true" />
         <div className="header-menu-panel">
           <div className="header-menu-section header-menu-mobile-only header-menu-directories">
-            <DirectoryLinks />
+            <DirectoryLinks
+              pathname={pathname}
+              showFootprints={showFootprints}
+            />
           </div>
           <div className="header-menu-section">
             <AnnouncementLink

@@ -4,7 +4,7 @@ import { currentUser, supabase } from "@/lib/supabase/browser";
 import type { ShopComment } from "@/lib/types";
 import { ShopComments } from "@/components/shop-comments";
 import { ToastOnMount } from "@/components/toast-provider";
-import { publicLedgerQuery, shopPostFields } from "@/lib/shop-visits";
+import { countLedgerPosts, loadLedgerPage } from "@/lib/shop-visits";
 import type { MapRegion } from "@/lib/map-view";
 import { BrandListFilters } from "./brand-list-filters";
 import type { FilterChipProps } from "./brand-filter-controls";
@@ -72,43 +72,30 @@ export function PublicFootprints() {
         void (async () => {
           const db = await supabase();
           if (!db) throw new Error("接続できませんでした");
-          const [{ data, error, count }, overall] = await Promise.all([
-            db
-              .rpc(
-                "search_public_shop_posts",
+          const [{ items: posts, count, hasMore }, overall] = await Promise.all(
+            [
+              loadLedgerPage(
+                db,
                 {
-                  p_query: searchQuery,
-                  p_prefecture: region?.prefecture ?? null,
-                  p_city: region?.city ?? null,
-                  p_has_footprint: postFilters.visited,
-                  p_has_brands: postFilters.brands,
-                  p_exclude_admin_messages: postFilters.excludeAdmin,
+                  query: searchQuery,
+                  prefecture: region?.prefecture,
+                  city: region?.city,
+                  hasFootprint: postFilters.visited,
+                  hasBrands: postFilters.brands,
+                  excludeAdmin: postFilters.excludeAdmin,
                 },
-                { count: "exact" },
-              )
-              .select(
-                `${shopPostFields},shops!inner(name,prefecture,city,is_active)`,
-              )
-              .order("commented_on", { ascending: sort === "oldest" })
-              .order("created_at", { ascending: sort === "oldest" })
-              .order("id", { ascending: sort === "oldest" })
-              .range(offset, offset + pageSize - 1)
-              .abortSignal(abort.signal),
-            filtered
-              ? db
-                  .rpc(
-                    "search_public_shop_posts",
-                    publicLedgerQuery(postFilters.excludeAdmin),
-                    { count: "exact" },
-                  )
-                  .select("id,shops!inner(id)")
-                  .limit(1)
-                  .abortSignal(abort.signal)
-              : Promise.resolve(null),
-          ]);
-          if (error) throw error;
+                { offset, pageSize, sort, signal: abort.signal },
+              ),
+              filtered
+                ? countLedgerPosts(
+                    db,
+                    { excludeAdmin: postFilters.excludeAdmin },
+                    abort.signal,
+                  ).catch(() => null)
+                : Promise.resolve(null),
+            ],
+          );
           if (!abort.signal.aborted) {
-            const posts = (data ?? []) as unknown as ShopComment[];
             setItems((current) => {
               if (!offset) return posts;
               const knownIds = new Set(current.map((post) => post.id));
@@ -117,15 +104,9 @@ export function PublicFootprints() {
                 ...posts.filter((post) => !knownIds.has(post.id)),
               ];
             });
-            setTotalCount(count ?? offset + posts.length);
-            setAllCount(
-              filtered && !overall?.error ? (overall?.count ?? null) : null,
-            );
-            setHasMore(
-              count === null
-                ? posts.length === pageSize
-                : offset + posts.length < count,
-            );
+            setTotalCount(count);
+            setAllCount(overall);
+            setHasMore(hasMore);
           }
         })()
           .catch(() => {

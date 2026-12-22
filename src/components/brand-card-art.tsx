@@ -1,6 +1,6 @@
 import type { Brewery } from "@/lib/types";
 import { InstagramProfileArt } from "./instagram-profile-art";
-import { DefaultEntityArt } from "./place-card-art";
+import { NavigationIcon } from "./navigation-icon";
 
 export function BrandCardArt({
   brewery,
@@ -26,5 +26,5 @@ export function BrandBottleArt({
 }: {
   className?: string;
 }) {
-  return <DefaultEntityArt type="brand" className={className} />;
+  return <NavigationIcon name="brand" size={48} className={className} />;
 }

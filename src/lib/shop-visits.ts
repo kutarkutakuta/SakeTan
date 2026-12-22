@@ -1,49 +1,93 @@
-import type { Brand } from "@/lib/types";
+import type { Brand, ShopComment } from "@/lib/types";
 import { supabase } from "@/lib/supabase/browser";
 
 export type VisitFilter = "all" | "unvisited" | "visited";
 
 export const publicLedgerThreshold = 10;
 
-export function publicLedgerQuery(excludeAdmin = true) {
-  return {
-    p_query: "",
-    p_prefecture: null as string | null,
-    p_city: null as string | null,
-    p_has_footprint: false,
-    p_has_brands: false,
-    p_exclude_admin_messages: excludeAdmin,
-  };
-}
-
 export const shopPostFields =
   "id,shop_id,user_id,comment,commented_on,is_deleted,posted_anonymously,is_visited,created_at,users(name,image_url,avatar_mode,custom_avatar),shop_post_brands(brands(id,name,name_kana,brewery_id,is_active,registration_status,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name,breweries(id,name,name_kana,prefecture,social_urls,is_active,instagram_profile:brewery_instagram_profiles(username,image_url))))";
 
-export type ShopVisit = {
-  id: string;
-  shop_id: string;
-  shop_name: string;
-  prefecture: string | null;
-  city: string | null;
-  shop_active: boolean;
-  visited_on: string;
-  memo: string | null;
-  comment?: string | null;
-  brands: {
-    id: string;
-    name: string;
-    is_active: boolean;
-    sakenowa_rank?: number | null;
-    sakenowa_area_rank?: number | null;
-  }[];
+type LedgerFilters = {
+  query?: string;
+  prefecture?: string | null;
+  city?: string | null;
+  hasFootprint?: boolean;
+  hasBrands?: boolean;
+  excludeAdmin?: boolean;
+  userId?: string;
 };
 
-export type ShopVisitPage = {
-  visit_count: number;
+type LedgerClient = NonNullable<Awaited<ReturnType<typeof supabase>>>;
+
+function searchLedgerPosts(db: LedgerClient, filters: LedgerFilters) {
+  const request = db.rpc(
+    "search_public_shop_posts",
+    {
+      p_query: filters.query ?? "",
+      p_prefecture: filters.prefecture ?? null,
+      p_city: filters.city ?? null,
+      p_has_footprint: filters.hasFootprint ?? false,
+      p_has_brands: filters.hasBrands ?? false,
+      p_exclude_admin_messages: filters.excludeAdmin ?? false,
+    },
+    { count: "exact" },
+  );
+  return filters.userId ? request.eq("user_id", filters.userId) : request;
+}
+
+export async function loadLedgerPage(
+  db: LedgerClient,
+  filters: LedgerFilters,
+  {
+    offset,
+    pageSize,
+    sort,
+    signal,
+  }: {
+    offset: number;
+    pageSize: number;
+    sort: "recent" | "oldest";
+    signal: AbortSignal;
+  },
+) {
+  const ascending = sort === "oldest";
+  const { data, error, count } = await searchLedgerPosts(db, filters)
+    .select(`${shopPostFields},shops!inner(name,prefecture,city,is_active)`)
+    .order("commented_on", { ascending })
+    .order("created_at", { ascending })
+    .order("id", { ascending })
+    .range(offset, offset + pageSize - 1)
+    .abortSignal(signal);
+  if (error) throw error;
+  const items = (data ?? []) as unknown as ShopComment[];
+  return {
+    items,
+    count: count ?? offset + items.length,
+    hasMore:
+      count === null
+        ? items.length === pageSize
+        : offset + items.length < count,
+  };
+}
+
+export async function countLedgerPosts(
+  db: LedgerClient,
+  filters: LedgerFilters,
+  signal: AbortSignal,
+) {
+  const { count, error } = await searchLedgerPosts(db, filters)
+    .select("id,shops!inner(id)")
+    .limit(1)
+    .abortSignal(signal);
+  if (error) throw error;
+  return count;
+}
+
+export type LedgerSummary = {
   shop_count: number;
   prefecture_count: number;
   brand_count: number;
-  visits: ShopVisit[];
   prefectures: { prefecture: string; count: number }[];
   recorded_brands: RecordedBrand[];
 };

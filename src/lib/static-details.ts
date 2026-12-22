@@ -12,3 +12,13 @@ export function staticDetails() {
   ) as PublicDetailSnapshot;
   return snapshot;
 }
+
+export function initialPublicPostCount() {
+  if (process.env.NODE_ENV !== "production") return 0;
+  try {
+    return staticDetails().publicPostCount ?? 0;
+  } catch {
+    // The client refreshes the public ledger visibility if the snapshot is unavailable.
+    return 0;
+  }
+}

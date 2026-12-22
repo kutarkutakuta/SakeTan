@@ -201,9 +201,6 @@
   padding: 20px 8px;
   font-size: 14px;
 }
-.footprint-ranking-section button.directory-page-number:is(:hover, :focus-visible) {
-  background: var(--interaction-hover);
-}
 @media (max-width: 800px) {
   .footprint-category-tabs,
   .footprint-ranking-tabs {

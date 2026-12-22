@@ -39,6 +39,8 @@
     url("/og-background.png");
   --line: #e5d9c2;
   --tint: #fbefe9;
+  --unread-bg: #f3d9cd;
+  --unread-hover: #ecc9bb;
   --selection-bg: #e9f0f3;
   --selection-border: #668a9b;
   --selection-ink: #334e5b;
@@ -472,6 +474,7 @@ nav {
 .header-announcement-link[data-unread="true"],
 .header-menu-section > a.header-menu-announcement[data-unread="true"] {
   color: var(--primary);
+  background: var(--unread-bg);
 }
 .header-menu-details[open] .header-menu-open-icon {
   display: none;
@@ -2333,9 +2336,6 @@ nav {
   flex: none;
   width: 40px;
   height: 48px;
-}
-img.brand-card-art {
-  object-fit: contain;
 }
 .brand-item.has-brand-art {
   gap: 10px;
@@ -5282,8 +5282,9 @@ button.instagram-profile-thumbnail:hover {
   text-decoration: none;
   font-variant-numeric: tabular-nums;
 }
-a.directory-page-number:is(:hover, :focus-visible) {
+:is(a, button).directory-page-number:is(:hover, :focus-visible) {
   background: var(--interaction-hover);
+  color: var(--link-color);
 }
 .directory-page-number[aria-current="page"] {
   border-color: var(--selection-border);
@@ -5439,9 +5440,6 @@ a.directory-page-number:is(:hover, :focus-visible) {
   height: 29px;
   stroke-width: 1.5;
 }
-.footprint-stat-art {
-  object-fit: contain;
-}
 .footprint-stats small {
   font-size: 13px;
   color: var(--shop-secondary);
@@ -5594,9 +5592,6 @@ a.directory-page-number:is(:hover, :focus-visible) {
     width: 44px;
     min-height: 44px;
     padding-inline: 0;
-  }
-  .header-account .header-auth-label {
-    display: none;
   }
   .header-menu-backdrop {
     position: fixed;
@@ -6134,6 +6129,7 @@ a.directory-page-number:is(:hover, :focus-visible) {
   }
   .header-menu-trigger[data-announcement-unread="true"] {
     color: var(--primary);
+    background: var(--unread-bg);
   }
 }
 @media (max-width: 360px) {
@@ -6183,9 +6179,6 @@ a.directory-page-number:is(:hover, :focus-visible) {
 }
 
 /* Personal visit records */
-.shop-visit-dialog > h3 {
-  margin: 6px 0 14px;
-}
 .visit-brand-tags {
   display: flex;
   flex-wrap: wrap;
@@ -6807,14 +6800,10 @@ a.directory-page-number:is(:hover, :focus-visible) {
   background: var(--selection-bg);
   color: var(--selection-ink);
 }
-.ledger-page-number-group {
+.directory-page-number-group {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-.ledger-page-number-group button.directory-page-number:is(:hover, :focus-visible) {
-  background: var(--interaction-hover);
-  color: var(--link-color);
 }
 .recorded-brands-grid {
   display: grid;
@@ -7184,12 +7173,14 @@ span.brand-tag {
 :where(.searchbox button:not(.is-active), .recorded-brand-history-trigger):is(:hover, :focus-visible) > svg {
   color: inherit;
 }
-.header-announcement-link[data-unread="true"]:is(:hover, :focus-visible) {
-  background: var(--interaction-hover);
+.header-announcement-link[data-unread="true"]:is(:hover, :focus-visible),
+.header-menu-section > a.header-menu-announcement[data-unread="true"]:is(:hover, :focus-visible) {
+  background: var(--unread-hover);
   color: var(--primary);
 }
 @media (max-width: 390px) {
   .header-menu-trigger[data-announcement-unread="true"]:is(:hover, :focus-visible) {
     color: var(--primary);
+    background: var(--unread-hover);
   }
 }

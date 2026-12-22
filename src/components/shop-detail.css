@@ -229,11 +229,6 @@
 .shop-detail-comment-action svg:last-child {
   color: var(--link-arrow-color);
 }
-.shop-detail-comment-action::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
 .shop-detail-comment-action:is(:hover, :focus-visible) {
   background: var(--selection-bg);
   color: var(--selection-ink);
@@ -912,8 +907,4 @@
     flex-wrap: wrap;
     gap: 4px;
   }
-}
-
-.shop-detail-comment-action::after {
-  content: none;
 }

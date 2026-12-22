@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { NumberedPagination } from "./numbered-pagination";
 import { NavigationIcon } from "./navigation-icon";
 import { DirectoryCard } from "./directory-card";
 import { ToastOnMount } from "./toast-provider";
@@ -170,9 +170,12 @@ export function FootprintRankingList({
   rows: RankingRow[];
 }) {
   const trend = kind === "trend";
-  const [page, setPage] = useState(1);
+  const [requestedPage, setPage] = useState(1);
   const sectionRef = useRef<HTMLElement>(null);
-  const pageCount = Math.ceil(rows.length / pageSize);
+  const page = Math.min(
+    requestedPage,
+    Math.max(1, Math.ceil(rows.length / pageSize)),
+  );
   const visibleRows = rows.slice((page - 1) * pageSize, page * pageSize);
 
   function changePage(nextPage: number) {
@@ -266,64 +269,13 @@ export function FootprintRankingList({
             : "閲覧記録はまだありません。"}
         </p>
       )}
-      {pageCount > 1 && (
-        <nav
-          className="directory-paging"
-          aria-label={`${rankingLabels[kind]}のページ切り替え`}
-        >
-          {page > 1 ? (
-            <button
-              type="button"
-              className="button small ghost directory-page-step"
-              aria-label="前のページ"
-              onClick={() => changePage(page - 1)}
-            >
-              <ChevronLeft size={17} aria-hidden="true" />
-              <span>前へ</span>
-            </button>
-          ) : (
-            <span />
-          )}
-          <div className="directory-page-numbers">
-            {Array.from({ length: pageCount }, (_, index) => index + 1).map(
-              (number) =>
-                number === page ? (
-                  <span
-                    key={number}
-                    className="directory-page-number"
-                    aria-current="page"
-                    aria-label={`${number}ページ、全${pageCount}ページ`}
-                  >
-                    {number}
-                  </span>
-                ) : (
-                  <button
-                    key={number}
-                    type="button"
-                    className="directory-page-number"
-                    aria-label={`${number}ページ`}
-                    onClick={() => changePage(number)}
-                  >
-                    {number}
-                  </button>
-                ),
-            )}
-          </div>
-          {page < pageCount ? (
-            <button
-              type="button"
-              className="button small ghost directory-page-step"
-              aria-label="次のページ"
-              onClick={() => changePage(page + 1)}
-            >
-              <span>次へ</span>
-              <ChevronRight size={17} aria-hidden="true" />
-            </button>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
+      <NumberedPagination
+        page={page}
+        count={rows.length}
+        pageSize={pageSize}
+        label={rankingLabels[kind]}
+        onChange={changePage}
+      />
     </section>
   );
 }

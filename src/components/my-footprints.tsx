@@ -10,14 +10,16 @@ import { ShopComments } from "./shop-comments";
 import { ToastOnMount } from "./toast-provider";
 import { authorization, supabase } from "@/lib/supabase/browser";
 import {
-  publicLedgerQuery,
-  shopPostFields,
-  type ShopVisitPage,
+  countLedgerPosts,
+  loadLedgerPage,
+  type LedgerSummary,
 } from "@/lib/shop-visits";
 import type { ShopComment } from "@/lib/types";
-import { LedgerPagination, ledgerPageSize } from "./ledger-pagination";
+import { NumberedPagination } from "./numbered-pagination";
 
-type PersonalLedgerPage = Omit<ShopVisitPage, "visits"> & {
+const ledgerPageSize = 10;
+
+type PersonalLedgerPage = LedgerSummary & {
   userId: string | null;
   anonymous: boolean;
   admin: boolean;
@@ -59,7 +61,6 @@ export function MyFootprints() {
       if (controller.signal.aborted) return;
       if (!user) {
         setData({
-          visit_count: 0,
           shop_count: 0,
           prefecture_count: 0,
           brand_count: 0,
@@ -73,35 +74,29 @@ export function MyFootprints() {
         return;
       }
       if (!db) throw new Error("酒帳を取得できませんでした");
-      const [result, recordCountResult] = await Promise.all([
+      const [result, recordCount] = await Promise.all([
         db
           .rpc("my_footprint_posts", { p_offset: 0, p_limit: 1 })
           .abortSignal(controller.signal),
-        db
-          .rpc(
-            "search_public_shop_posts",
-            {
-              ...publicLedgerQuery(false),
-              p_has_footprint: true,
-              p_has_brands: true,
-            },
-            { count: "exact" },
-          )
-          .select("id")
-          .eq("user_id", user.id)
-          .limit(1)
-          .abortSignal(controller.signal),
+        countLedgerPosts(
+          db,
+          {
+            userId: user.id,
+            hasFootprint: true,
+            hasBrands: true,
+          },
+          controller.signal,
+        ),
       ]);
       if (controller.signal.aborted) return;
       if (result.error) throw result.error;
-      if (recordCountResult.error) throw recordCountResult.error;
-      const summary = result.data as ShopVisitPage;
+      const summary = result.data as LedgerSummary;
       setData({
         ...summary,
         userId: user.id,
         anonymous: Boolean(user.is_anonymous),
         admin,
-        recordCount: recordCountResult.count ?? 0,
+        recordCount: recordCount ?? 0,
       });
     })()
       .catch(() => {
@@ -131,27 +126,22 @@ export function MyFootprints() {
       const db = await supabase();
       if (!db) throw new Error("酒帳を取得できませんでした");
       const offset = (page - 1) * ledgerPageSize;
-      const result = await db
-        .rpc(
-          "search_public_shop_posts",
-          {
-            ...publicLedgerQuery(excludeAdminMessages),
-            p_has_footprint: hasFootprint,
-            p_has_brands: hasBrands,
-          },
-          { count: "exact" },
-        )
-        .select(`${shopPostFields},shops!inner(name,prefecture,city,is_active)`)
-        .eq("user_id", userId)
-        .order("commented_on", { ascending: sort === "oldest" })
-        .order("created_at", { ascending: sort === "oldest" })
-        .order("id", { ascending: sort === "oldest" })
-        .range(offset, offset + ledgerPageSize - 1)
-        .abortSignal(controller.signal);
+      const { items, count } = await loadLedgerPage(
+        db,
+        {
+          userId,
+          excludeAdmin: excludeAdminMessages,
+          hasFootprint,
+          hasBrands,
+        },
+        {
+          offset,
+          pageSize: ledgerPageSize,
+          sort,
+          signal: controller.signal,
+        },
+      );
       if (controller.signal.aborted) return;
-      if (result.error) throw result.error;
-      const items = (result.data ?? []) as unknown as ShopComment[];
-      const count = result.count ?? offset + items.length;
       const lastPage = Math.max(1, Math.ceil(count / ledgerPageSize));
       if (page > lastPage) {
         setPage(lastPage);
@@ -394,9 +384,10 @@ export function MyFootprints() {
                       setRetry((value) => value + 1);
                     }}
                   />
-                  <LedgerPagination
+                  <NumberedPagination
                     page={page}
                     count={history.count}
+                    pageSize={ledgerPageSize}
                     label="記帳履歴"
                     onChange={(next) => {
                       setPage(next);

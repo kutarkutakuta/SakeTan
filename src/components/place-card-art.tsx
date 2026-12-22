@@ -1,23 +1,4 @@
-import Image from "next/image";
-
-export function DefaultEntityArt({
-  type,
-  className,
-}: {
-  type: "brand" | "brewery" | "shop";
-  className: string;
-}) {
-  return (
-    <Image
-      src={`/header-icons/${type}.png`}
-      alt=""
-      width={48}
-      height={48}
-      unoptimized
-      className={className}
-    />
-  );
-}
+import { NavigationIcon } from "./navigation-icon";
 
 export function PlaceCardArt({
   type,
@@ -26,5 +7,5 @@ export function PlaceCardArt({
   type: "brewery" | "shop";
   className?: string;
 }) {
-  return <DefaultEntityArt type={type} className={className} />;
+  return <NavigationIcon name={type} size={48} className={className} />;
 }

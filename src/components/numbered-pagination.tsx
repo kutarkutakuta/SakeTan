@@ -2,32 +2,43 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-export const ledgerPageSize = 10;
+export function getPageNumbers(
+  page: number,
+  pageCount: number,
+  nearbyCount: number,
+) {
+  const firstNearbyPage = Math.max(
+    1,
+    Math.min(page - Math.floor(nearbyCount / 2), pageCount - nearbyCount + 1),
+  );
+  return [
+    ...new Set([
+      1,
+      ...Array.from(
+        { length: Math.min(nearbyCount, pageCount) },
+        (_, index) => firstNearbyPage + index,
+      ),
+      pageCount,
+    ]),
+  ];
+}
 
-export function LedgerPagination({
+export function NumberedPagination({
   page,
   count,
-  pageSize = ledgerPageSize,
+  pageSize,
   label,
   onChange,
 }: {
   page: number;
   count: number;
-  pageSize?: number;
+  pageSize: number;
   label: string;
   onChange: (page: number) => void;
 }) {
   const pages = Math.ceil(count / pageSize);
   if (pages <= 1) return null;
-  const numbers = [
-    ...new Set([
-      1,
-      Math.max(1, page - 1),
-      page,
-      Math.min(pages, page + 1),
-      pages,
-    ]),
-  ].sort((a, b) => a - b);
+  const numbers = getPageNumbers(page, pages, pages <= 5 ? pages : 3);
   return (
     <nav className="directory-paging" aria-label={`${label}のページ切り替え`}>
       {page > 1 ? (
@@ -45,7 +56,7 @@ export function LedgerPagination({
       )}
       <div className="directory-page-numbers">
         {numbers.map((number, index) => (
-          <span className="ledger-page-number-group" key={number}>
+          <span className="directory-page-number-group" key={number}>
             {index > 0 && number - numbers[index - 1] > 1 && (
               <span className="directory-page-gap" aria-hidden="true">
                 …

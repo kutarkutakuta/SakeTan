@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HeaderNavigation } from "@/components/header-navigation";
+import { initialPublicPostCount } from "@/lib/static-details";
 
 export function Header() {
   return (
@@ -9,7 +10,7 @@ export function Header() {
         <img className="logo-icon" src="/brand-icon.png" alt="" width="36" height="36" />
         <span className="logo-title">さけのありか</span>
       </Link>
-      <HeaderNavigation />
+      <HeaderNavigation initialPostCount={initialPublicPostCount()} />
     </header>
   );
 }

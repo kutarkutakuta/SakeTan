@@ -51,6 +51,7 @@ test("public snapshot links only listed records and distinguishes available rela
       ],
       [{ shop_id: "shop" }, { shop_id: "not-public" }],
     );
+    assert.equal(snapshot.publicPostCount, 2);
     assert.equal(snapshot.shops.shop.relations.length, 1);
     assert.equal(
       snapshot.shops.shop.relations[0].updated_at,

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { NavigationIcon } from "./navigation-icon";
+import { getPageNumbers } from "./numbered-pagination";
 import { DirectoryCard } from "./directory-card";
 import { ToastOnMount } from "./toast-provider";
 import {
@@ -149,23 +150,11 @@ export function EntityDirectory({ type }: { type: EntityType }) {
   }
 
   function renderPageNumbers(nearbyCount: number, className: string) {
-    const firstNearbyPage = Math.max(
-      1,
-      Math.min(
-        result.page - Math.floor(nearbyCount / 2),
-        result.pageCount - nearbyCount + 1,
-      ),
+    const pageNumbers = getPageNumbers(
+      result.page,
+      result.pageCount,
+      nearbyCount,
     );
-    const pageNumbers = [
-      ...new Set([
-        1,
-        ...Array.from(
-          { length: Math.min(nearbyCount, result.pageCount) },
-          (_, index) => firstNearbyPage + index,
-        ),
-        result.pageCount,
-      ]),
-    ];
 
     return (
       <div className={`directory-page-numbers ${className}`}>

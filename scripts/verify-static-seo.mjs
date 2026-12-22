@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { load } from "cheerio";
 
@@ -18,6 +18,39 @@ const sitemapUrls = new Set(
     .map((_, element) => sitemap(element).text())
     .get(),
 );
+
+const headerIcons = [
+  ["/", "map"],
+  ["/shops", "shop"],
+  ["/brands", "brand"],
+  ["/breweries", "brewery"],
+  ["/shun", "trending"],
+  ["/my-ledger", "personal-ledger"],
+];
+if (snapshot.publicPostCount >= 10) headerIcons.push(["/visits", "ledger"]);
+
+function verifyHeader($, path) {
+  for (const [href, icon] of headerIcons) {
+    assert.ok(
+      $(`.header-navigation a[href="${href}"] img[src="/header-icons/${icon}.png"]`).length,
+      `header navigation icon: ${href} on ${path}`,
+    );
+  }
+  assert.equal(
+    Boolean($('.header-navigation a[href="/visits"]').length),
+    snapshot.publicPostCount >= 10,
+    `public ledger navigation: ${path}`,
+  );
+}
+
+for (const file of readdirSync(join(root, "public/header-icons"))) {
+  assert.deepEqual(
+    readFileSync(join(root, ".open-next/assets/header-icons", file)),
+    readFileSync(join(root, "public/header-icons", file)),
+    `header icon asset: ${file}`,
+  );
+}
+
 let count = 0;
 for (const type of ["shops", "brands", "breweries"]) {
   for (const [id, data] of Object.entries(snapshot[type])) {
@@ -44,10 +77,7 @@ for (const type of ["shops", "brands", "breweries"]) {
         ? "main.shop-detail-page .shop-detail-hero .shop-detail-identity h1"
         : "main.master-detail-page .master-detail-banner .master-detail-profile .master-detail-identity h1";
     assert.ok($(detailTitle).text().includes(name), `detail layout: ${path}`);
-    assert.ok(
-      $('.header-navigation a[href="/shun"]').length,
-      `footprints navigation: ${path}`,
-    );
+    verifyHeader($, path);
     assert.ok(
       !$("meta[name=robots]").attr("content")?.includes("noindex"),
       `indexable: ${path}`,
@@ -66,6 +96,8 @@ for (const type of ["shops", "brands", "breweries"]) {
           1,
           `visit and comment editor: ${path}`,
         );
+        assert.equal($(".shop-visit-editor button[type=submit]").text().trim(), "記帳", path);
+        assert.equal($(".shop-detail-comment-label").text(), "最新の記帳", path);
       }
       for (const relation of data.relations) {
         assert.ok(
@@ -88,16 +120,14 @@ for (const [file, path] of [
   ["brands", "/brands"],
   ["breweries", "/breweries"],
   ["shun", "/shun"],
+  ["visits", "/visits"],
   ["announcements", "/announcements"],
 ]) {
   const $ = load(
     readFileSync(join(root, ".open-next/assets", `${file}.html`), "utf8"),
   );
   assert.equal(new URL($("link[rel=canonical]").attr("href")).pathname, path);
-  assert.ok(
-    $('.header-navigation a[href="/shun"]').length,
-    `footprints navigation: ${path}`,
-  );
+  verifyHeader($, path);
   if (file === "shun") {
     assert.ok($("main h1").text().includes("旬"), "footprints title");
     assert.deepEqual(
@@ -133,6 +163,14 @@ for (const [file, path] of [
       "footprints announcement",
     );
   }
+  if (file === "visits") {
+    assert.ok($("main h1").text().includes("酒帳"), "public ledger title");
+    assert.ok($('input[aria-label="酒屋・銘柄・酒蔵・コメントで検索"]').length, "public ledger search");
+    assert.ok(! $("meta[name=robots]").attr("content")?.includes("noindex"));
+    assert.equal(manifest.routes[path]?.initialRevalidateSeconds, false);
+    assert.ok(sitemapUrls.has("https://xn--l8jsqp0k5g.jp/visits"));
+    assert.ok(readFileSync(join(root, ".open-next/assets/visits.rsc")).length);
+  }
   const icon = $("head link[rel=icon]");
   assert.equal(icon.length, 1, `favicon: ${path}`);
   const iconUrl = new URL(icon.attr("href"), "https://xn--l8jsqp0k5g.jp");
@@ -156,6 +194,7 @@ const personal = load(
   readFileSync(join(root, ".open-next/assets/my-ledger.html"), "utf8"),
 );
 assert.ok(personal("main h1").text().includes("わたしの酒帳"));
+verifyHeader(personal, "/my-ledger");
 assert.ok(!sitemapUrls.has("https://xn--l8jsqp0k5g.jp/my-ledger"));
 assert.ok(personal("meta[name=robots]").attr("content")?.includes("noindex"));
 assert.ok(!sitemapUrls.has("https://xn--l8jsqp0k5g.jp/account"));
@@ -166,10 +205,7 @@ assert.equal(
   0,
   "fallback must not canonicalize to home",
 );
-assert.ok(
-  shell('.header-navigation a[href="/shun"]').length,
-  "footprints fallback navigation",
-);
+verifyHeader(shell, "/detail-shell");
 const config = readFileSync(join(root, "wrangler.jsonc"), "utf8");
 assert.match(
   config,

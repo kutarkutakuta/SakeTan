@@ -16,6 +16,7 @@ export function buildPublicDetails(
   comments: { shop_id: string }[],
 ): PublicDetailSnapshot {
   const snapshot: PublicDetailSnapshot = {
+    publicPostCount: comments.length,
     shops: {},
     brands: {},
     breweries: {},

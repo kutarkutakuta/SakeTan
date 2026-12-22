@@ -31,6 +31,7 @@ export type PublicMasterData = {
 };
 
 export type PublicDetailSnapshot = {
+  publicPostCount: number;
   shops: Record<string, PublicShopData>;
   brands: Record<string, PublicMasterData>;
   breweries: Record<string, PublicMasterData>;
