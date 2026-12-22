@@ -73,15 +73,3 @@ $allBackups |
 
 Write-Output "Backup completed: $backupFile"
 Write-Output ("Retained backups: " + $keepPaths.Count)
-
-try {
-  $node = Get-Command node -CommandType Application -ErrorAction Stop
-  $tsx = Join-Path $repoRoot "node_modules\tsx\dist\cli.mjs"
-  $refresh = Join-Path $PSScriptRoot "refresh-instagram-profiles.ts"
-  & $node.Source "--env-file=$envFile" $tsx $refresh
-  if ($LASTEXITCODE -ne 0) {
-    Write-Warning "Instagram profile refresh failed (exit code: $LASTEXITCODE). The backup completed successfully."
-  }
-} catch {
-  Write-Warning "Instagram profile refresh could not start. The backup completed successfully."
-}

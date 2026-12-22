@@ -7,6 +7,7 @@ const usage = z.object({
   total_cputime: z.number().optional(),
   total_time: z.number().optional(),
 });
+const businessUsage = z.record(z.string(), z.array(usage));
 const graphReply = z.object({
   business_discovery: z
     .object({ profile_picture_url: z.string().optional() })
@@ -35,10 +36,19 @@ export async function loadInstagramProfile(
   const counters = usageHeader
     ? usage.safeParse(JSON.parse(usageHeader)).data
     : undefined;
+  const businessUsageHeader = response.headers.get("x-business-use-case-usage");
+  const businessCounters = businessUsageHeader
+    ? businessUsage.safeParse(JSON.parse(businessUsageHeader)).data
+    : undefined;
   const peak = Math.max(
-    counters?.call_count ?? 0,
-    counters?.total_cputime ?? 0,
-    counters?.total_time ?? 0,
+    0,
+    ...[counters, ...Object.values(businessCounters ?? {}).flat()].flatMap(
+      (counter) => [
+        counter?.call_count ?? 0,
+        counter?.total_cputime ?? 0,
+        counter?.total_time ?? 0,
+      ],
+    ),
   );
   const reply = graphReply.safeParse(
     await response.json().catch(() => null),
