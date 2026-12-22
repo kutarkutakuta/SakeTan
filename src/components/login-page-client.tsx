@@ -38,17 +38,17 @@ export function LoginPageClient() {
           <span className="logo-title">さけのありか</span>
           <BrandIllustration />
         </div>
-        <p className="eyebrow">さけたんを、続けて使う。</p>
+        <p className="eyebrow">さけのありかを、続けて使う。</p>
         <h1>
           {account?.anonymous
-            ? "匿名の操作履歴をアカウントに引き継ぐ"
+            ? "酒帳と操作履歴をアカウントに引き継ぐ"
             : account?.signedIn
               ? "ログイン方法を追加"
               : "ログイン"}
         </h1>
         <p className="login-description">
           {account?.anonymous
-            ? "このブラウザで行った取扱情報の変更を保ったまま、別の端末でも利用できるようになります。"
+            ? "このブラウザで記録した酒帳や取扱情報の変更を引き継ぎ、別の端末でも利用できるようになります。"
             : "Google、X、Facebookのいずれかを利用できます。表示名はあとから変更できます。"}
         </p>
         {error && <ToastOnMount message={error} tone="error" />}

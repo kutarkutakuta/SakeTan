@@ -239,7 +239,7 @@ export function ShopBrandList({
       </div>
       {selecting && (
         <p className="visit-selection-hint">
-          購入した銘柄にチェックして酒帳に記帳できます。
+          立ち寄っただけでも足跡を残せます。購入した銘柄はチェックして記帳しましょう。
         </p>
       )}
       <span className="sr-only" role="status">

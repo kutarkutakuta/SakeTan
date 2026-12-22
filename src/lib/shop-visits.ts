@@ -3,6 +3,19 @@ import { supabase } from "@/lib/supabase/browser";
 
 export type VisitFilter = "all" | "unvisited" | "visited";
 
+export const publicLedgerThreshold = 10;
+
+export function publicLedgerQuery(excludeAdmin = true) {
+  return {
+    p_query: "",
+    p_prefecture: null as string | null,
+    p_city: null as string | null,
+    p_has_footprint: false,
+    p_has_brands: false,
+    p_exclude_admin_messages: excludeAdmin,
+  };
+}
+
 export const shopPostFields =
   "id,shop_id,user_id,comment,commented_on,is_deleted,posted_anonymously,is_visited,created_at,users(name,image_url,avatar_mode,custom_avatar),shop_post_brands(brands(id,name,name_kana,brewery_id,is_active,registration_status,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name,breweries(id,name,name_kana,prefecture,social_urls,is_active,instagram_profile:brewery_instagram_profiles(username,image_url))))";
 
@@ -51,7 +64,7 @@ export async function loadVisitedShopIds(signal: AbortSignal) {
   const {
     data: { user },
   } = await db.auth.getUser();
-  if (!user || user.is_anonymous) return null;
+  if (!user) return null;
   const ids = new Set<string>();
   const limit = 1000;
   for (let offset = 0; ; offset += limit) {

@@ -4,11 +4,8 @@ import { useEffect, useState, type FocusEvent, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Bell,
   CircleQuestionMark,
-  TrendingUp,
   History,
-  Map,
   Menu,
   Plus,
   Settings,
@@ -16,11 +13,10 @@ import {
   X,
 } from "lucide-react";
 import { HeaderAuth, type HeaderViewer } from "@/components/header-auth";
-import { SakeLedgerIcon } from "@/components/sake-ledger-icon";
-import { BrandBottleArt } from "@/components/brand-card-art";
-import { PlaceCardArt } from "@/components/place-card-art";
+import { NavigationIcon } from "@/components/navigation-icon";
 import { latestAnnouncementTime } from "@/lib/announcements";
 import { supabase } from "@/lib/supabase/browser";
+import { publicLedgerThreshold } from "@/lib/shop-visits";
 import { fetchJson } from "@/lib/client";
 import { masterRegistrationHref } from "@/lib/master-navigation";
 
@@ -28,28 +24,44 @@ const directoryLinks = [
   {
     href: "/shops",
     label: "酒屋",
-    icon: <PlaceCardArt type="shop" className="header-directory-menu-icon" />,
+    icon: (
+      <NavigationIcon
+        name="shop"
+        size={24}
+        className="header-directory-menu-icon"
+      />
+    ),
   },
   {
     href: "/brands",
     label: "銘柄",
-    icon: <BrandBottleArt className="header-directory-menu-icon" />,
+    icon: (
+      <NavigationIcon
+        name="brand"
+        size={24}
+        className="header-directory-menu-icon"
+      />
+    ),
   },
   {
     href: "/breweries",
     label: "酒蔵",
     icon: (
-      <PlaceCardArt type="brewery" className="header-directory-menu-icon" />
+      <NavigationIcon
+        name="brewery"
+        size={24}
+        className="header-directory-menu-icon"
+      />
     ),
   },
   {
     href: "/shun",
     label: "旬",
     icon: (
-      <TrendingUp
+      <NavigationIcon
+        name="trending"
+        size={24}
         className="header-directory-menu-icon"
-        size={19}
-        aria-hidden="true"
       />
     ),
   },
@@ -57,7 +69,7 @@ const directoryLinks = [
 
 const seenAnnouncementKey = "saketan:announcements:seen";
 
-function AnnouncementLink({ current }: { current: boolean }) {
+function useAnnouncementUnread(current: boolean) {
   const [hasUpdate, setHasUpdate] = useState(false);
 
   useEffect(() => {
@@ -81,18 +93,32 @@ function AnnouncementLink({ current }: { current: boolean }) {
     return () => window.removeEventListener("storage", onStorage);
   }, [current]);
 
-  const unread = !current && hasUpdate;
+  return !current && hasUpdate;
+}
+
+function AnnouncementLink({
+  current,
+  unread,
+  inMenu = false,
+}: {
+  current: boolean;
+  unread: boolean;
+  inMenu?: boolean;
+}) {
   const label = unread ? "お知らせ（新着あり）" : "お知らせ";
   return (
     <Link
       href="/announcements"
-      className="header-announcement-link"
+      className={
+        inMenu ? "header-menu-announcement" : "header-announcement-link"
+      }
       aria-label={label}
       title={label}
       aria-current={current ? "page" : undefined}
       data-unread={unread}
     >
-      <Bell size={20} aria-hidden="true" />
+      <span className="header-notification-art" aria-hidden="true" />
+      {inMenu && <span>{label}</span>}
     </Link>
   );
 }
@@ -119,18 +145,27 @@ function DirectoryLinks() {
   const pathname = usePathname();
   const [showFootprints, setShowFootprints] = useState(false);
   useEffect(() => {
-    let active = true;
-    void (async () => {
+    let controller: AbortController | undefined;
+    async function refreshLedgerLink() {
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
       const db = await supabase();
-      if (!db) return;
-      const { count } = await db
+      if (!db || signal.aborted) return;
+      const { data } = await db
         .from("shop_comments")
-        .select("id", { head: true, count: "exact" })
-        .eq("is_deleted", false);
-      if (active) setShowFootprints((count ?? 0) >= 10);
-    })();
+        .select("id")
+        .eq("is_deleted", false)
+        .limit(publicLedgerThreshold)
+        .abortSignal(signal);
+      if (!signal.aborted && data)
+        setShowFootprints(data.length >= publicLedgerThreshold);
+    }
+    void refreshLedgerLink();
+    window.addEventListener("saketan:ledger-changed", refreshLedgerLink);
     return () => {
-      active = false;
+      controller?.abort();
+      window.removeEventListener("saketan:ledger-changed", refreshLedgerLink);
     };
   }, [pathname]);
   return (
@@ -141,7 +176,7 @@ function DirectoryLinks() {
         title="地図"
         aria-current={pathname === "/" ? "page" : undefined}
       >
-        <Map size={19} aria-hidden="true" />
+        <NavigationIcon name="map" size={26} />
         <span>地図</span>
       </Link>
       {[
@@ -152,9 +187,10 @@ function DirectoryLinks() {
                 href: "/visits",
                 label: "酒帳",
                 icon: (
-                  <SakeLedgerIcon
+                  <NavigationIcon
+                    name="ledger"
+                    size={24}
                     className="header-directory-menu-icon"
-                    size={19}
                   />
                 ),
               },
@@ -195,6 +231,8 @@ function closeOnFocusOut(event: FocusEvent<HTMLDetailsElement>) {
 export function HeaderNavigation() {
   const pathname = usePathname();
   const [viewer, setViewer] = useState<HeaderViewer | null>();
+  const announcementCurrent = pathname === "/announcements";
+  const announcementUnread = useAnnouncementUnread(announcementCurrent);
 
   useEffect(() => {
     let controller: AbortController | undefined;
@@ -228,10 +266,23 @@ export function HeaderNavigation() {
         <DirectoryLinks />
       </div>
 
-      <AnnouncementLink current={pathname === "/announcements"} />
+      <AnnouncementLink
+        current={announcementCurrent}
+        unread={announcementUnread}
+      />
+
+      <Link
+        href="/my-ledger"
+        className="header-personal-ledger-link"
+        aria-label="わたしの酒帳"
+        title="わたしの酒帳"
+        aria-current={pathname === "/my-ledger" ? "page" : undefined}
+      >
+        <NavigationIcon name="personal-ledger" size={26} />
+      </Link>
 
       <div className="header-account">
-        <HeaderAuth viewer={viewer} />
+        <HeaderAuth viewer={viewer} current={pathname === "/account"} />
       </div>
 
       <details
@@ -245,7 +296,10 @@ export function HeaderNavigation() {
           event.currentTarget.querySelector("summary")?.focus();
         }}
       >
-        <summary className="header-menu-trigger">
+        <summary
+          className="header-menu-trigger"
+          data-announcement-unread={announcementUnread}
+        >
           <Menu
             className="header-menu-open-icon"
             size={21}
@@ -260,6 +314,11 @@ export function HeaderNavigation() {
             <DirectoryLinks />
           </div>
           <div className="header-menu-section">
+            <AnnouncementLink
+              current={announcementCurrent}
+              unread={announcementUnread}
+              inMenu
+            />
             <HistoryLink />
             <Link
               href="/help"

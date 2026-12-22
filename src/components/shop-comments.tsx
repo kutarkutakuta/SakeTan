@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { FootprintIcon } from "@/components/footprint-icon";
 import { errorMessage, mutate } from "@/lib/client";
+import { masterDetailHref, masterDetailPath } from "@/lib/master-navigation";
 import type { ShopComment } from "@/lib/types";
 import { UserAvatar } from "./user-avatar";
 import { BrandTag } from "./brand-tag";
@@ -91,10 +92,10 @@ export function ShopComments({
         const automaticAction = item.comment.trim()
           ? null
           : shopPostActionText(isVisited, brandCount);
-        const authorName =
-          item.posted_anonymously || !item.user_id
-            ? "名無しの吞兵衛"
-            : (item.users?.name ?? "名無しの吞兵衛");
+        const anonymous = item.posted_anonymously || !item.user_id;
+        const authorName = anonymous
+          ? "名無しの吞兵衛"
+          : (item.users?.name ?? "名無しの吞兵衛");
         const showCard = cardLayout || Boolean(item.shops);
         const shopLocation = [item.shops?.prefecture, item.shops?.city]
           .filter(Boolean)
@@ -123,11 +124,7 @@ export function ShopComments({
           <div
             className={`footprint-author${action ? " footprint-author-visit" : ""}`}
           >
-            <UserAvatar
-              profile={
-                item.posted_anonymously || !item.user_id ? null : item.users
-              }
-            />
+            <UserAvatar profile={anonymous ? null : item.users} />
             <span>
               {authorName}
               {action && (
@@ -151,7 +148,9 @@ export function ShopComments({
                   href={
                     personalLedger && brand.is_active === false
                       ? undefined
-                      : `/brands/${brand.id}${personalLedger ? "?return_to=%2Faccount%23footprints" : ""}`
+                      : personalLedger
+                        ? masterDetailHref("brand", brand.id, "/my-ledger")
+                        : masterDetailPath("brand", brand.id)
                   }
                   art={
                     showBrandIcons ? (
@@ -224,7 +223,13 @@ export function ShopComments({
               title="削除"
               disabled={busy}
               onClick={() => {
-                if (window.confirm("この投稿を削除しますか？"))
+                if (
+                  window.confirm(
+                    brandCount
+                      ? "この記帳を削除しますか？\n記帳に紐づく銘柄の確認記録も取り消します。過去の紐づきのない確認記録は残ります。\n取扱自体の誤りは「取扱銘柄の編集」で修正してください。"
+                      : "この投稿を削除しますか？",
+                  )
+                )
                   void updateComment(item, true);
               }}
             >

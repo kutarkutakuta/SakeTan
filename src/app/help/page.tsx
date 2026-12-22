@@ -111,7 +111,6 @@ export default function HelpPage() {
               掲載されていても購入できるとは限らないため、ご注意ください。
             </p>
           </article>
-
         </div>
       </section>
 
@@ -191,19 +190,27 @@ export default function HelpPage() {
         </p>
         <ul className="brand-ranking-legend">
           <li>
-            <span className="brand-ranking-tag" data-ranking="national-top">金</span>
+            <span className="brand-ranking-tag" data-ranking="national-top">
+              金
+            </span>
             <span>全国ランキング20位以内</span>
           </li>
           <li>
-            <span className="brand-ranking-tag" data-ranking="national">銀</span>
+            <span className="brand-ranking-tag" data-ranking="national">
+              銀
+            </span>
             <span>全国ランキング21位以下</span>
           </li>
           <li>
-            <span className="brand-ranking-tag" data-ranking="regional-top">銅</span>
+            <span className="brand-ranking-tag" data-ranking="regional-top">
+              銅
+            </span>
             <span>地域ランキング5位以内</span>
           </li>
           <li>
-            <span className="brand-ranking-tag" data-ranking="unranked">通常</span>
+            <span className="brand-ranking-tag" data-ranking="unranked">
+              通常
+            </span>
             <span>地域ランキング6位以下・ランキング情報のない銘柄</span>
           </li>
         </ul>
@@ -218,7 +225,7 @@ export default function HelpPage() {
       <section className="info-section" aria-labelledby="usage-title">
         <h2 id="usage-title">ログインは必要なときだけ</h2>
         <p className="info-section-intro">
-          探す・見る・取扱情報を更新する基本機能は、ログインせず利用できます。アカウントが必要なのは、酒屋情報や自分の記録を継続して管理するときです。
+          探す・見る・取扱情報の更新や酒帳への記帳は、ログインせず利用できます。ログインすると酒帳を別の端末でも利用できます。
         </p>
 
         <div className="help-access-grid">
@@ -238,7 +245,9 @@ export default function HelpPage() {
               </li>
               <li>
                 <strong>匿名でコメントする</strong>
-                <span>お店を訪ねたときの様子や、見かけた銘柄を共有できます。</span>
+                <span>
+                  お店を訪ねたときの様子や、見かけた銘柄を共有できます。
+                </span>
               </li>
               <li>
                 <strong>新しい銘柄の登録を申請する</strong>
@@ -259,14 +268,12 @@ export default function HelpPage() {
               </li>
               <li>
                 <strong>表示名でコメントする</strong>
-                <span>
-                  自分の表示名で投稿し、投稿したコメントを編集・削除できます。
-                </span>
+                <span>自分の表示名とプロフィール画像で記帳できます。</span>
               </li>
               <li>
-                <strong>自分の貢献を引き継ぐ</strong>
+                <strong>酒帳を引き継ぐ</strong>
                 <span>
-                  ログイン前の操作履歴を引き継ぎ、表示名や貢献記録を確認できます。
+                  ログイン前の酒帳と操作履歴を引き継ぎ、別の端末でも確認できます。
                 </span>
               </li>
             </ul>
@@ -291,20 +298,19 @@ export default function HelpPage() {
             <h3>お寄せいただきたい情報</h3>
             <ul>
               <li>
-                <strong>取扱銘柄・代表銘柄</strong>
-                {" "}店舗ごとの取扱銘柄や酒蔵の代表銘柄
+                <strong>取扱銘柄・代表銘柄</strong>{" "}
+                店舗ごとの取扱銘柄や酒蔵の代表銘柄
               </li>
               <li>
-                <strong>特約店・正規取扱店</strong>
-                {" "}店名・支店名・所在地や、公式の取扱店一覧
+                <strong>特約店・正規取扱店</strong>{" "}
+                店名・支店名・所在地や、公式の取扱店一覧
               </li>
               <li>
-                <strong>店舗・酒蔵の情報</strong>
-                {" "}公式サイト・通販サイト・SNSのURL
+                <strong>店舗・酒蔵の情報</strong>{" "}
+                公式サイト・通販サイト・SNSのURL
               </li>
               <li>
-                <strong>掲載用のロゴ画像</strong>
-                {" "}掲載可能な画像のURL
+                <strong>掲載用のロゴ画像</strong> 掲載可能な画像のURL
               </li>
             </ul>
             <p>

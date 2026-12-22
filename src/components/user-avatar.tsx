@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+
 export type AvatarProfile = {
   image_url?: string | null;
   avatar_mode?: string;
@@ -22,49 +23,32 @@ export function UserAvatar({ profile }: { profile?: AvatarProfile | null }) {
       {url && !isSiteLogo && failed !== url ? (
         <img src={url} alt="" onError={() => setFailed(url)} />
       ) : (
-        <svg className="default-user-avatar" viewBox="0 0 32 32">
-          <circle cx="16" cy="16" r="15.5" fill="#e8ede9" />
-          <ellipse cx="16" cy="26" rx="8" ry="1.5" fill="#bfcac3" />
+        <svg className="sake-drinker-avatar" viewBox="0 0 64 64" fill="#393431">
+          <circle cx="32" cy="32" r="32" fill="#f1e9d8" />
+          <path d="M19.5 24C19.5 15 24 9 32 9s12.5 6 12.5 15c3.6 0 2.5 7.3-1.6 8q-1.4 4.7-4.7 6.7V42L32 52l-6.2-10v-3.3Q22.5 36.7 21 32c-4-.7-5-8-1.5-8Z" />
+          <path d="m24 40 8 12 8-12 4 4c6 3 9 3 12 9a32 32 0 0 1-48 0c3-6 6-6 12-9Z" />
           <path
-            d="M5.5 11.5 9.2 23c.6 3 13 3 13.6 0l3.7-11.5Z"
-            fill="#fffdf7"
-            stroke="#405d69"
-            strokeWidth="1.35"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M8 18q8 4 16 0M9 21q7 3 14 0"
+            d="m24 40 8 12 8-12M20 44l8.5 14M32 52l-7 12m19-20L32 64"
             fill="none"
-            stroke="#52798a"
+            stroke="#f1e9d8"
             strokeWidth="1.5"
           />
-          <ellipse
-            cx="16"
-            cy="11.5"
-            rx="10.5"
-            ry="4.6"
-            fill="#fffdf7"
-            stroke="#405d69"
-            strokeWidth="1.35"
+          <path
+            d="M24 30h2.3M37.7 30H40"
+            stroke="#d25438"
+            strokeWidth="2.4"
+            strokeLinecap="round"
           />
-          <ellipse
-            cx="16"
-            cy="11.5"
-            rx="7.5"
-            ry="3"
-            fill="#dcebf0"
-            stroke="#52798a"
-            strokeWidth="1"
-          />
-          <ellipse
-            cx="16"
-            cy="11.5"
-            rx="3.2"
-            ry="1.25"
-            fill="none"
-            stroke="#52798a"
-            strokeWidth="1"
-          />
+          <g
+            fill="#fff8e9"
+            stroke="#393431"
+            strokeWidth="1.1"
+            strokeLinejoin="round"
+          >
+            <path d="M19 22.5v-5Q32 13 45 17.5v5q-4-4-8-4-9 .4-18 4Z" />
+            <path d="m38 18-5-3.2 2.2-3 4 5 4.7-5.5 2.8 3.2-6.7 4Z" />
+            <path d="M38 15.2q4 0 3 3.1-.7 2-4.2.8 1.2-1.6 1.2-3.9Z" />
+          </g>
         </svg>
       )}
     </span>

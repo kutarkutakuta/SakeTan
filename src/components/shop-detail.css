@@ -421,6 +421,7 @@
 }
 .visit-selection-hint {
   font-size: 14px;
+  line-height: 1.6;
   color: var(--shop-secondary);
   margin-block: 6px;
 }
@@ -460,6 +461,47 @@
   background: var(--shop-paper);
   border-top: 1px solid var(--shop-rule);
   font-size: 14px;
+}
+.shop-visit-summary {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--shop-secondary);
+  line-height: 1.5;
+  min-width: 0;
+}
+.shop-visit-summary ul {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: min(16dvh, 76px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shop-visit-summary li {
+  min-width: 0;
+}
+.shop-visit-summary button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 4px 8px;
+  background: var(--selection-bg);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  color: var(--link, #30576c);
+  overflow-wrap: anywhere;
+}
+.shop-visit-summary button svg {
+  flex: none;
 }
 .shop-visit-editor textarea {
   width: 100%;
@@ -869,6 +911,8 @@
   }
   .shop-visit-editor .shop-visit-controls {
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
   }
 }
 

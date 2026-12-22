@@ -24,10 +24,7 @@ import { ShopDetailMap } from "@/components/shop-detail-map";
 import { ShopEditDialog } from "@/components/shop-edit-dialog";
 import { MasterExternalLinks } from "@/components/master-external-links";
 import { ShopCardArt } from "@/components/shop-card-art";
-import {
-  ShopVisitEditor,
-  ShopVisitLoginDialog,
-} from "@/components/shop-visit-editor";
+import { ShopVisitEditor } from "@/components/shop-visit-editor";
 import { HomeRedirect } from "@/components/home-redirect";
 import { DetailHistoryButton } from "@/components/detail-history-button";
 import {
@@ -48,9 +45,8 @@ import { useDetailCanonical } from "./use-detail-canonical";
 import { useFootprintView } from "./use-footprint-view";
 import { TokkuriIcon } from "./tokkuri-icon";
 import { googleMapsShopUrl } from "@/lib/utils";
-import { currentUser } from "@/lib/supabase/browser";
 import type { Brand } from "@/lib/types";
-import { ToastOnMount, useToast } from "./toast-provider";
+import { ToastOnMount } from "./toast-provider";
 
 export function ShopPageLoader({
   shopId,
@@ -69,14 +65,10 @@ export function ShopPageLoader({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
-  const [visitOpen, setVisitOpen] = useState(false);
-  const [visitSelection, setVisitSelection] = useState<Map<
-    string,
-    Brand
-  > | null>(null);
+  const [visitSelection, setVisitSelection] = useState<Map<string, Brand>>(
+    () => new Map(),
+  );
   const [visitSaving, setVisitSaving] = useState(false);
-  const [visitBusy, setVisitBusy] = useState(true);
-  const { showToast } = useToast();
   useFootprintView("shop", id, Boolean(data?.shop.is_active && !missing));
   const [commentsOpen, setCommentsOpen] = useState(false);
   const commentTrigger = useRef<HTMLButtonElement>(null);
@@ -165,28 +157,12 @@ export function ShopPageLoader({
   }, [id, requestedEdit]);
 
   useEffect(() => {
-    let active = true;
-    setVisitBusy(true);
-    setVisitSelection(null);
-    void currentUser()
-      .then((user) => {
-        if (active && user && !user.is_anonymous) setVisitSelection(new Map());
-      })
-      .catch(() => {
-        if (active) showToast("ログイン状態を確認できませんでした", "error");
-      })
-      .finally(() => {
-        if (active) setVisitBusy(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [id, showToast]);
+    setVisitSelection(new Map());
+  }, [id]);
 
   function toggleVisitBrand(brand: Brand) {
     if (visitSaving) return;
     setVisitSelection((current) => {
-      if (!current) return current;
       const next = new Map(current);
       if (next.has(brand.id)) next.delete(brand.id);
       else next.set(brand.id, brand);
@@ -413,7 +389,7 @@ export function ShopPageLoader({
           items={listedBrands}
           shopId={id}
           visitSelection={
-            data.shop.is_active && visitSelection
+            data.shop.is_active
               ? {
                   selected: visitSelection,
                   onToggle: toggleVisitBrand,
@@ -428,12 +404,11 @@ export function ShopPageLoader({
           key={id}
           shopId={id}
           selected={visitSelection}
-          checkingLogin={visitBusy}
+          onRemove={toggleVisitBrand}
           saving={visitSaving}
           onSavingChange={setVisitSaving}
-          onLogin={() => setVisitOpen(true)}
           onSaved={() => {
-            if (visitSelection) setVisitSelection(new Map());
+            setVisitSelection(new Map());
             void load();
             void commentThread.load();
           }}
@@ -444,12 +419,6 @@ export function ShopPageLoader({
           shop={data.shop}
           {...commentThread}
           onClose={closeComments}
-        />
-      )}
-      {visitOpen && data.shop.is_active && (
-        <ShopVisitLoginDialog
-          shop={data.shop}
-          onClose={() => setVisitOpen(false)}
         />
       )}
       {editReturnPath && (

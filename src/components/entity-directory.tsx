@@ -3,7 +3,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, MapPinned } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { NavigationIcon } from "./navigation-icon";
 import { DirectoryCard } from "./directory-card";
 import { ToastOnMount } from "./toast-provider";
 import {
@@ -321,7 +322,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
                       href={mapHref}
                       title="銘柄・地域の条件を地図で表示"
                     >
-                      <MapPinned size={16} aria-hidden="true" />
+                      <NavigationIcon name="map" size={20} />
                       地図で確認
                     </a>
                   ),

@@ -53,7 +53,7 @@ export async function GET(
   const response: ShopCommentThread = {
     comments: (commentResult.data ?? []) as unknown as ShopComment[],
     total: commentResult.count ?? commentResult.data?.length ?? 0,
-    userId: user?.is_anonymous ? null : (user?.id ?? null),
+    userId: user?.id ?? null,
     admin,
     ready: configured(),
   };

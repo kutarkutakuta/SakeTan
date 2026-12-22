@@ -54,8 +54,8 @@ export default {
       url.pathname === "/account/footprints" ||
       url.pathname === "/account/footprints/"
     ) {
-      url.pathname = "/account";
-      url.hash = "footprints";
+      url.pathname = "/my-ledger";
+      url.hash = "";
       return Response.redirect(url, 308);
     }
 

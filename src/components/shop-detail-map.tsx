@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { MapPin, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { NavigationIcon } from "./navigation-icon";
 import { googleMapId, loadGoogleMaps } from "@/lib/google-maps";
 
 export function ShopDetailMap({
@@ -83,12 +84,13 @@ export function ShopDetailMap({
       )}
       {hasPosition && !failed ? (
         <Link className="shop-detail-map-open" href={mapHref}>
+          <NavigationIcon name="map" size={18} />
           <span>地図を開く</span>
           <ChevronRight size={14} aria-hidden="true" />
         </Link>
       ) : (
         <Link className="shop-detail-map-fallback" href={mapHref}>
-          <MapPin size={22} aria-hidden="true" />
+          <NavigationIcon name="map" size={22} />
           地図を開く
         </Link>
       )}

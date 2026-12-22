@@ -22,10 +22,15 @@ type Toast = {
   id: number;
   message: string;
   tone: ToastTone;
+  ledger?: "brands" | "visits";
 };
 
 type ToastContextValue = {
-  showToast: (message: string, tone?: ToastTone) => void;
+  showToast: (
+    message: string,
+    tone?: ToastTone,
+    ledger?: Toast["ledger"],
+  ) => void;
 };
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -39,9 +44,12 @@ function ToastItem({
 }) {
   useEffect(() => {
     if (toast.tone === "error") return;
-    const timer = window.setTimeout(() => dismiss(toast.id), 5000);
+    const timer = window.setTimeout(
+      () => dismiss(toast.id),
+      toast.ledger ? 8000 : 5000,
+    );
     return () => window.clearTimeout(timer);
-  }, [dismiss, toast.id, toast.tone]);
+  }, [dismiss, toast.id, toast.tone, toast.ledger]);
 
   return (
     <div
@@ -49,14 +57,32 @@ function ToastItem({
       role={toast.tone === "error" ? "alert" : "status"}
       aria-atomic="true"
     >
-      <span className="toast-icon" aria-hidden="true">
-        {toast.tone === "error" ? (
+      <span
+        className={
+          toast.ledger ? "footprint-card-stamp toast-stamp" : "toast-icon"
+        }
+        aria-hidden="true"
+      >
+        {toast.ledger ? (
+          "記"
+        ) : toast.tone === "error" ? (
           <TriangleAlert size={17} />
         ) : (
           <Check size={17} />
         )}
       </span>
-      <p>{toast.message}</p>
+      <p>
+        {toast.message}
+        {toast.ledger && (
+          <a
+            href={
+              toast.ledger === "brands" ? "/my-ledger#brands" : "/my-ledger"
+            }
+          >
+            わたしの酒帳を見る
+          </a>
+        )}
+      </p>
       <button
         type="button"
         aria-label="通知を閉じる"
@@ -158,8 +184,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const showToast = useCallback(
-    (message: string, tone: ToastTone = "success") => {
-      const toast = { id: ++nextId.current, message, tone };
+    (
+      message: string,
+      tone: ToastTone = "success",
+      ledger?: Toast["ledger"],
+    ) => {
+      const toast = { id: ++nextId.current, message, tone, ledger };
       setToasts((current) =>
         current.some(
           (active) => active.message === message && active.tone === tone,

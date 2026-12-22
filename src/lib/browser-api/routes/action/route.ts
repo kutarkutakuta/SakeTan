@@ -27,7 +27,7 @@ export async function handleAction(
     p.kind === "post" ||
     p.kind === "shop_brand_status" ||
     p.kind === "shop_comment" ||
-    (p.kind === "shop_post" && !p.is_visited) ||
+    p.kind === "shop_post" ||
     p.kind === "brand_application";
   if (!user && guestAllowed) {
     const anonymous = await db.auth.signInAnonymously();
@@ -40,6 +40,8 @@ export async function handleAction(
         { status: 503 },
       );
     user = anonymous.data.user;
+    if (typeof window !== "undefined")
+      window.dispatchEvent(new Event("saketan:profile-changed"));
   }
   if (!user)
     return Response.json(
@@ -47,15 +49,19 @@ export async function handleAction(
       { status: 401 },
     );
   let result;
-  if (p.kind === "shop_post")
-    result = await db.rpc("record_shop_post", {
+  if (p.kind === "shop_post") {
+    const args = {
       p_id: p.id,
       p_is_visited: p.is_visited,
       p_shop_id: p.shop_id,
       p_brand_ids: p.brand_ids,
       p_comment: p.comment,
-    });
-  else if (p.kind === "post")
+    };
+    result = await db.rpc("record_shop_post_with_progress", args);
+    // Keep older databases usable during deployment. Never retry a failed write.
+    if (result.error?.code === "PGRST202")
+      result = await db.rpc("record_shop_post", args);
+  } else if (p.kind === "post")
     result = await db.rpc("post_sighting", {
       p_shop_id: p.shop_id,
       p_brand_id: p.brand_id,
@@ -219,5 +225,14 @@ export async function handleAction(
       { status: code === "42501" ? 403 : 400 },
     );
   }
+  if (
+    typeof window !== "undefined" &&
+    (p.kind === "shop_post" ||
+      p.kind === "shop_comment" ||
+      p.kind === "shop_comment_edit")
+  )
+    window.dispatchEvent(new Event("saketan:ledger-changed"));
+  if (p.kind === "shop_post" && typeof result.data === "object")
+    return Response.json(result.data);
   return Response.json({ id: result.data });
 }

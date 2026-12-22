@@ -147,10 +147,16 @@ for (const [file, path] of [
 const shell = load(
   readFileSync(join(root, ".open-next/assets/detail-shell.html"), "utf8"),
 );
-const personal = load(
+const account = load(
   readFileSync(join(root, ".open-next/assets/account.html"), "utf8"),
 );
-assert.ok(personal("main h1").text().includes("自分の酒帳"));
+assert.equal(account("main h1").text(), "アカウント設定");
+assert.ok(account("meta[name=robots]").attr("content")?.includes("noindex"));
+const personal = load(
+  readFileSync(join(root, ".open-next/assets/my-ledger.html"), "utf8"),
+);
+assert.ok(personal("main h1").text().includes("わたしの酒帳"));
+assert.ok(!sitemapUrls.has("https://xn--l8jsqp0k5g.jp/my-ledger"));
 assert.ok(personal("meta[name=robots]").attr("content")?.includes("noindex"));
 assert.ok(!sitemapUrls.has("https://xn--l8jsqp0k5g.jp/account"));
 assert.ok(!sitemapUrls.has("https://xn--l8jsqp0k5g.jp/account/footprints"));

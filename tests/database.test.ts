@@ -3644,6 +3644,59 @@ test("footprints saved from the shared composer use the submission day in Japan"
     await db.exec("rollback; reset role");
   }
 });
+test("ledger stamps count distinct discoveries and deleting an entry retracts only its sightings", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const shop = await scalar<string>(
+      "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude) values('朱印試験','しゅいんしけん','島根県','松江市',35.4,133) returning id",
+    );
+    const brand = await scalar<string>(
+      "insert into public.brands(name) values('朱印銘柄') returning id",
+    );
+    const record = (id: string, visit: boolean) =>
+      scalar<{
+        progress: {
+          firstShop: boolean;
+          firstPrefecture: string | null;
+          newBrands: number;
+          shopCount: number;
+        };
+      }>(
+        "select public.record_shop_post_with_progress($1,$2,$3,array[$4::uuid],'')",
+        [id, shop, visit, brand],
+      );
+    await asUser(alice);
+    const first = "10000000-0000-4000-8000-000000008081";
+    const repeat = "10000000-0000-4000-8000-000000008082";
+    const result = await record(first, true);
+    assert.equal(result.progress.firstPrefecture, "島根県");
+    assert.equal(result.progress.firstShop, true);
+    assert.equal(result.progress.newBrands, 1);
+    assert.deepEqual(await record(first, true), result);
+    assert.deepEqual((await record(repeat, true)).progress, {
+      firstPrefecture: null,
+      firstShop: false,
+      newBrands: 0,
+      shopCount: result.progress.shopCount,
+    });
+    await asUser(bob);
+    const other = "10000000-0000-4000-8000-000000008083";
+    assert.equal((await record(other, false)).progress.newBrands, 1);
+    await asUser(alice);
+    await db.query("select public.edit_shop_comment($1,'',true)", [first]);
+    await db.exec("reset role");
+    const deleted = (id: string) =>
+      scalar<boolean>(
+        "select s.is_deleted from public.shop_post_brands b join public.sightings s on s.id=b.sighting_id where b.post_id=$1",
+        [id],
+      );
+    assert.equal(await deleted(first), true);
+    assert.equal(await deleted(repeat), false);
+    assert.equal(await deleted(other), false);
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
 test("unified shop posts support all seven valid content combinations and count only visited posts", async () => {
   await db.exec("reset role; begin");
   try {
@@ -3902,5 +3955,109 @@ test("switching avatar styles preserves the uploaded image and can restore it", 
     await db.exec("rollback to anonymous_avatar");
   } finally {
     await db.exec("rollback; reset role");
+  }
+});
+
+test("anonymous ledger records, filters, edits and transfers are scoped to their owner", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const anonymousId = await scalar<string>(
+      "insert into auth.users(id,email,is_anonymous) values(gen_random_uuid(),'ledger-guest@example.invalid',true) returning id",
+    );
+    const target = await scalar<string>(
+      "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude) values('匿名酒帳試験','とくめいしゅちょうしけん','東京都','台東区',35.6,139.7) returning id",
+    );
+    const postId = "10000000-0000-4000-8000-000000008051";
+    await asUser(anonymousId);
+    const record = (id: string) =>
+      scalar<string>("select public.record_shop_post($1,$2,true,$3,'')", [
+        id,
+        target,
+        [brand],
+      ]);
+    assert.equal(await record(postId), postId);
+    assert.equal(await record(postId), postId);
+    assert.equal(
+      await scalar(
+        "select posted_anonymously from public.shop_comments where id=$1",
+        [postId],
+      ),
+      true,
+    );
+    const summary = await scalar<{ shop_count: number; brand_count: number }>(
+      "select public.my_footprint_posts()",
+    );
+    assert.equal(summary.shop_count, 1);
+    assert.equal(summary.brand_count, 1);
+    assert.equal(
+      await scalar("select shop_id from public.my_footprint_shop_ids()"),
+      target,
+    );
+    assert.equal(
+      await scalar(
+        "select count(*)::int from public.search_shops_by_footprint('visited') where id=$1",
+        [target],
+      ),
+      1,
+    );
+    await db.exec("savepoint anonymous_rate_limit");
+    await assert.rejects(record("10000000-0000-4000-8000-000000008052"), {
+      code: "PT429",
+    });
+    await db.exec("rollback to anonymous_rate_limit");
+    await db.query("select public.edit_shop_comment($1,'購入記録',false)", [
+      postId,
+    ]);
+    const token = await scalar(
+      "select public.begin_anonymous_account_transfer()",
+    );
+    await asUser(bob);
+    assert.equal(
+      await scalar(
+        "select count(*)::int from public.my_footprint_shop_ids() where shop_id=$1",
+        [target],
+      ),
+      0,
+    );
+    await db.exec("savepoint other_user_edit");
+    await assert.rejects(
+      db.query("select public.edit_shop_comment($1,'変更',false)", [postId]),
+      { code: "42501" },
+    );
+    await db.exec("rollback to other_user_edit");
+    await scalar("select public.claim_anonymous_account_transfer($1)", [token]);
+    assert.equal(
+      await scalar(
+        "select count(*)::int from public.my_footprint_shop_ids() where shop_id=$1",
+        [target],
+      ),
+      1,
+    );
+    assert.equal(
+      await scalar("select user_id from public.shop_comments where id=$1", [
+        postId,
+      ]),
+      bob,
+    );
+    assert.equal(
+      await scalar(
+        "select posted_anonymously from public.shop_comments where id=$1",
+        [postId],
+      ),
+      false,
+    );
+    await db.query("select public.edit_shop_comment($1,'購入記録',true)", [
+      postId,
+    ]);
+    assert.equal(
+      await scalar(
+        "select count(*)::int from public.my_footprint_shop_ids() where shop_id=$1",
+        [target],
+      ),
+      0,
+    );
+    await db.exec("set constraints all immediate");
+  } finally {
+    await db.exec("rollback");
   }
 });

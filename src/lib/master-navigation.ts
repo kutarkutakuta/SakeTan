@@ -14,6 +14,7 @@ export function masterReturnPath(value: string | null | undefined) {
       "/footprints",
       "/shun",
       "/account",
+      "/my-ledger",
       "/account/footprints",
       "/edit",
       "/history",

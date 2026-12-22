@@ -13,7 +13,7 @@ export const announcements: readonly Announcement[] = [
     publishedAt: "2026-12-21T20:23:35+09:00",
     title: "酒帳を追加しました",
     body: "訪れた酒屋や買った・見かけた銘柄を記録できます。訪問済みの酒屋は地図でも確認できます。従来の閲覧ランキングは「旬」としてご覧いただけます。",
-    link: { href: "/account#footprints", label: "自分の酒帳を見る" },
+    link: { href: "/my-ledger", label: "わたしの酒帳を見る" },
   },
   {
     id: "footprints",

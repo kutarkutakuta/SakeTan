@@ -79,6 +79,7 @@ export async function mutate<T = string>(
 ) {
   const result = await fetchJson<{
     id: T;
+    progress?: import("./shop-post-content").LedgerProgress;
     instagramProfileStatus?: InstagramProfileStatus;
   }>(
     source === "instagram"

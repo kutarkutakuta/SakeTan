@@ -256,7 +256,7 @@ export function ShopCommentPanel({
                 maxLength={1000}
                 rows={1}
                 disabled={busy}
-                placeholder="コメントを書く"
+                placeholder="公開コメントを書く"
                 required
               />
               <button

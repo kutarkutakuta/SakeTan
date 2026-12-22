@@ -104,16 +104,16 @@ export function ProfileForm({
   return (
     <form
       className="card profile-form"
+      aria-label="プロフィール"
       onSubmit={(event) => {
         event.preventDefault();
         void save();
       }}
     >
-      <h2>プロフィール</h2>
       <div className="profile-avatar-panel">
         <UserAvatar profile={avatar} />
         <div className="profile-avatar-details">
-          <h3>プロフィール画像</h3>
+          <h2>プロフィール画像</h2>
           <input
             ref={fileInput}
             type="file"
@@ -157,7 +157,7 @@ export function ProfileForm({
               disabled={avatarBusy}
               onClick={() => void saveAvatar("default")}
             >
-              和風アイコン
+              デフォルトアイコン
             </button>
             <button
               type="button"

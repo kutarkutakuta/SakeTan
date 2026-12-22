@@ -49,9 +49,6 @@
   gap: 7px;
   font-size: 18px;
 }
-.footprint-ranking-heading h2 svg {
-  color: var(--primary);
-}
 .footprint-ranking-heading p {
   font-size: 14px;
 }

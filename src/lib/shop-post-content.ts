@@ -10,3 +10,21 @@ export function shopPostActionText(isVisited: boolean, brandCount: number) {
   if (brandCount > 0) return isVisited ? "購入しました" : "記録しました";
   return isVisited ? "立ち寄りました" : null;
 }
+
+export type LedgerProgress = {
+  firstPrefecture: string | null;
+  firstShop: boolean;
+  shopCount: number | null;
+  newBrands: number;
+};
+
+export function ledgerStampMessage(progress?: LedgerProgress) {
+  if (!progress) return null;
+  const { firstPrefecture, firstShop, shopCount, newBrands } = progress;
+  const lines: string[] = [];
+  if (firstPrefecture)
+    lines.push(`${firstPrefecture}に初めての足跡を残しました`);
+  if (firstShop && shopCount) lines.push(`訪問した酒屋 ${shopCount}軒`);
+  if (newBrands) lines.push(`新たに${newBrands}銘柄を記録しました`);
+  return lines.join("\n") || null;
+}

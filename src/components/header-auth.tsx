@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { LogIn } from "lucide-react";
 import { UserAvatar, type AvatarProfile } from "./user-avatar";
 
 export type HeaderViewer = {
@@ -14,10 +13,11 @@ export type HeaderViewer = {
 
 export function HeaderAuth({
   viewer,
+  current = false,
 }: {
   viewer: HeaderViewer | null | undefined;
+  current?: boolean;
 }) {
-  // Undefined is pending; null is a failed lookup, not a signed-out viewer.
   if (viewer === undefined)
     return (
       <span
@@ -30,29 +30,20 @@ export function HeaderAuth({
       </span>
     );
 
-  if (viewer === null || viewer.signedIn)
-    return (
-      <Link
-        className="button small ghost header-auth-link header-auth-avatar"
-        href="/account"
-        prefetch={false}
-        aria-label={viewer?.name ?? "アカウント"}
-        title={viewer?.name ?? "アカウント"}
-      >
-        <UserAvatar profile={viewer?.avatar} />
-      </Link>
-    );
-
-  const label = viewer.anonymous ? "アカウントを保存" : "ログイン";
   return (
     <Link
-      className="button small ghost header-auth-link"
-      href="/login"
+      className="button small ghost header-auth-link header-auth-avatar"
+      href="/account"
       prefetch={false}
-      aria-label={label}
+      aria-current={current ? "page" : undefined}
+      aria-label="アカウント設定"
+      title={
+        viewer?.name && viewer.signedIn
+          ? viewer.name + "（アカウント設定）"
+          : "アカウント設定"
+      }
     >
-      <LogIn size={17} />
-      <span className="header-auth-label">{label}</span>
+      <UserAvatar profile={viewer?.signedIn ? viewer.avatar : null} />
     </Link>
   );
 }

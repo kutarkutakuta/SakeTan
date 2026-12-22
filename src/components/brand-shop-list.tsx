@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ChevronRight, MapPinned } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { NavigationIcon } from "./navigation-icon";
 import {
   groupBrandShops,
   loadBrandShops,
@@ -253,7 +254,7 @@ export function BrandShopList({
                       href={brandPrefectureMapPath(brandId, group.prefecture)}
                       aria-label={`${group.prefecture}の取扱店舗を地図で確認`}
                     >
-                      <MapPinned size={16} aria-hidden="true" />
+                      <NavigationIcon name="map" size={20} />
                       地図で確認
                     </a>
                   )}

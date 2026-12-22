@@ -1,14 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  MapPinned,
-  Store,
-  TrendingUp,
-} from "lucide-react";
-import { FootprintIcon } from "@/components/footprint-icon";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { NavigationIcon } from "./navigation-icon";
 import { DirectoryCard } from "./directory-card";
 import { ToastOnMount } from "./toast-provider";
 import { directoryLabels, type DirectoryItem } from "@/lib/directory-index";
@@ -176,7 +170,6 @@ export function FootprintRankingList({
   rows: RankingRow[];
 }) {
   const trend = kind === "trend";
-  const Icon = trend ? TrendingUp : FootprintIcon;
   const [page, setPage] = useState(1);
   const sectionRef = useRef<HTMLElement>(null);
   const pageCount = Math.ceil(rows.length / pageSize);
@@ -196,7 +189,7 @@ export function FootprintRankingList({
     >
       <header className="footprint-ranking-heading">
         <h2 id={`footprint-${kind}-heading`}>
-          <Icon size={19} aria-hidden="true" />
+          <NavigationIcon name={trend ? "recent-trend" : "views"} size={24} />
           {rankingLabels[kind]}
         </h2>
         <p>
@@ -218,7 +211,7 @@ export function FootprintRankingList({
                 )}
                 className="footprint-shop-action"
               >
-                <MapPinned size={16} aria-hidden="true" />
+                <NavigationIcon name="map" size={20} />
                 地図で確認
               </a>
             );
@@ -246,7 +239,7 @@ export function FootprintRankingList({
                               href={`/shops?${new URLSearchParams({ brand_id: rank.id })}`}
                               className="footprint-shop-action"
                             >
-                              <Store size={16} aria-hidden="true" />
+                              <NavigationIcon name="shop" size={20} />
                               取扱酒屋を見る
                             </a>
                             {mapLink}

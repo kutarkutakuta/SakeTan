@@ -22,7 +22,7 @@ test("a failed lookup does not claim the viewer is signed out", () => {
   assert.doesNotMatch(html, /ログイン|aria-busy/);
 });
 
-test("confirmed viewers get the appropriate account or login link", () => {
+test("all confirmed viewers can open account settings with a state-appropriate icon", () => {
   const signedIn = render({
     signedIn: true,
     anonymous: false,
@@ -30,7 +30,7 @@ test("confirmed viewers get the appropriate account or login link", () => {
     avatar: { image_url: "https://example.com/avatar.png" },
   });
   assert.match(signedIn, /href="\/account"/);
-  assert.match(signedIn, /aria-label="日本酒さん"/);
+  assert.match(signedIn, /aria-label="アカウント設定"/);
   assert.match(signedIn, /class="user-avatar"/);
   assert.match(signedIn, /src="https:\/\/example.com\/avatar.png"/);
   assert.doesNotMatch(signedIn, />日本酒さん</);
@@ -41,15 +41,20 @@ test("confirmed viewers get the appropriate account or login link", () => {
   );
 
   const signedOut = render({ signedIn: false, anonymous: false, name: null });
-  assert.match(signedOut, /href="\/login"/);
-  assert.match(signedOut, /ログイン/);
+  assert.match(signedOut, /href="\/account"/);
+  assert.match(signedOut, /アカウント設定/);
+  assert.match(signedOut, /sake-drinker-avatar/);
+  assert.doesNotMatch(signedOut, /<img/);
+  assert.doesNotMatch(signedOut, /ログイン/);
 
   const anonymous = render({ signedIn: false, anonymous: true, name: null });
-  assert.match(anonymous, /href="\/login"/);
-  assert.match(anonymous, /アカウントを保存/);
+  assert.match(anonymous, /href="\/account"/);
+  assert.match(anonymous, /アカウント設定/);
+  assert.match(anonymous, /sake-drinker-avatar/);
+  assert.doesNotMatch(anonymous, /<img/);
   assert.doesNotMatch(anonymous, /ログイン/);
 });
-test("unset and site-default profile images use the dedicated sake-cup avatar", () => {
+test("unset and site-default profile images use the same person icon", () => {
   for (const avatar of [
     undefined,
     { avatar_mode: "default", image_url: "https://example.com/avatar.png" },
@@ -61,7 +66,7 @@ test("unset and site-default profile images use the dedicated sake-cup avatar", 
       name: "日本酒さん",
       avatar,
     });
-    assert.match(html, /class="default-user-avatar"/);
+    assert.match(html, /sake-drinker-avatar/);
     assert.doesNotMatch(html, /<img/);
   }
   const custom = render({

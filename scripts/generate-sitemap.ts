@@ -59,6 +59,7 @@ export function toRobotsTxt() {
   return `User-agent: *
 Allow: /
 Disallow: /account
+Disallow: /my-ledger
 Disallow: /admin
 Disallow: /edit
 Disallow: /history

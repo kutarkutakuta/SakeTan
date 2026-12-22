@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
-import { ArrowRight, Store } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { NavigationIcon } from "./navigation-icon";
 import { useEffect, useRef, useState } from "react";
 import { errorMessage, fetchJson } from "@/lib/client";
 import { addressComponent, municipality } from "@/lib/google-address";
@@ -225,7 +226,7 @@ export function LocationPicker({
         {duplicateCheckEnabled && exactDuplicate && (
           <section className="duplicate-shop-panel exact" role="alert">
             <div className="duplicate-shop-heading">
-              <Store size={20} aria-hidden="true" />
+              <NavigationIcon name="shop" />
               <div>
                 <strong>この店舗は登録済みです</strong>
                 <p>新しく登録せず、既存の店舗ページを利用してください。</p>
@@ -239,7 +240,7 @@ export function LocationPicker({
           nearbyDuplicates.length > 0 && (
             <section className="duplicate-shop-panel" aria-live="polite">
               <div className="duplicate-shop-heading">
-                <Store size={20} aria-hidden="true" />
+                <NavigationIcon name="shop" />
                 <div>
                   <strong>近くに登録済みの酒屋があります</strong>
                   <p>

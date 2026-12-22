@@ -55,11 +55,7 @@ function RecordedBrandCard({ brand }: { brand: RecordedBrand }) {
             ) : (
               <a
                 className="recorded-brand-identity brand-name-link"
-                href={masterDetailHref(
-                  "brand",
-                  brand.id,
-                  "/account#footprints",
-                )}
+                href={masterDetailHref("brand", brand.id, "/my-ledger")}
               >
                 <strong>{brand.name}</strong>
               </a>
@@ -75,11 +71,7 @@ function RecordedBrandCard({ brand }: { brand: RecordedBrand }) {
             {brewery?.id && brewery.is_active !== false ? (
               <a
                 className="recorded-brand-brewery directory-brewery-link"
-                href={masterDetailHref(
-                  "brewery",
-                  brewery.id,
-                  "/account#footprints",
-                )}
+                href={masterDetailHref("brewery", brewery.id, "/my-ledger")}
               >
                 {breweryName}
               </a>

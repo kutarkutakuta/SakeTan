@@ -1,79 +1,30 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { SakeLedgerIcon } from "@/components/sake-ledger-icon";
 import { FootprintIcon } from "@/components/footprint-icon";
-import { useBackdropDismiss, useModalDialog } from "./use-modal-dialog";
-import { LoginOptions } from "./login-options";
 import { useToast } from "./toast-provider";
 import { errorMessage, mutate } from "@/lib/client";
-import { hasShopPostContent } from "@/lib/shop-post-content";
-import type { Brand, Shop } from "@/lib/types";
-
-export function ShopVisitLoginDialog({
-  shop,
-  onClose,
-}: {
-  shop: Pick<Shop, "id" | "name">;
-  onClose: () => void;
-}) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  useModalDialog(dialogRef);
-  const backdrop = useBackdropDismiss(onClose);
-  return (
-    <dialog
-      ref={dialogRef}
-      className="shop-copy-overlay"
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      {...backdrop}
-    >
-      <section className="shop-copy-dialog shop-visit-dialog">
-        <div className="shop-copy-handle" aria-hidden="true" />
-        <header className="shop-copy-head">
-          <h2 id={titleId}>
-            <SakeLedgerIcon size={18} /> 記帳
-          </h2>
-          <button
-            type="button"
-            className="shop-copy-close"
-            aria-label="閉じる"
-            onClick={onClose}
-          >
-            <X size={20} />
-          </button>
-        </header>
-        <h3>{shop.name}</h3>
-        <div className="form-stack">
-          <p>ログインすると訪れた酒屋や買ったお酒を酒帳に記録できます。</p>
-          <LoginOptions next={`/shops/${shop.id}`} />
-        </div>
-      </section>
-    </dialog>
-  );
-}
+import {
+  hasShopPostContent,
+  ledgerStampMessage,
+} from "@/lib/shop-post-content";
+import type { Brand } from "@/lib/types";
 
 export function ShopVisitEditor({
   shopId,
   selected,
-  checkingLogin,
+  onRemove,
   saving,
   onSavingChange,
   onSaved,
-  onLogin,
 }: {
   shopId: string;
-  selected: ReadonlyMap<string, Brand> | null;
-  checkingLogin: boolean;
+  selected: ReadonlyMap<string, Brand>;
+  onRemove: (brand: Brand) => void;
   saving: boolean;
   onSavingChange: (saving: boolean) => void;
   onSaved: (visit: boolean) => void;
-  onLogin: () => void;
 }) {
   const requestId = useRef<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -83,7 +34,7 @@ export function ShopVisitEditor({
   const [visited, setVisited] = useState(true);
   const [focused, setFocused] = useState(false);
   const hasComment = Boolean(comment.trim());
-  const brandCount = selected?.size ?? 0;
+  const brandCount = selected.size;
   const expanded = focused || hasComment;
 
   useEffect(() => {
@@ -123,29 +74,27 @@ export function ShopVisitEditor({
   async function save(visit: boolean) {
     if (submitting.current || !hasShopPostContent(visit, brandCount, comment))
       return;
-    if (visit && !selected) {
-      onLogin();
-      return;
-    }
     submitting.current = true;
     onSavingChange(true);
     try {
       requestId.current ??= crypto.randomUUID();
-      await mutate({
+      const { progress } = await mutate({
         kind: "shop_post",
         id: requestId.current,
         shop_id: shopId,
         is_visited: visit,
-        brand_ids: [...(selected?.keys() ?? [])],
+        brand_ids: [...selected.keys()],
         comment,
       });
       requestId.current = null;
       setComment("");
       setFocused(false);
-      showToast(
-        visit || brandCount ? "記帳しました" : "コメントを投稿しました",
-        "success",
-      );
+      const stamp = ledgerStampMessage(progress);
+      if (stamp) showToast(stamp, "success", visit ? "visits" : "brands");
+      else
+        showToast(
+          visit || brandCount ? "記帳しました" : "コメントを投稿しました",
+        );
       onSaved(visit);
     } catch (reason) {
       showToast(
@@ -177,6 +126,30 @@ export function ShopVisitEditor({
         void save(visited);
       }}
     >
+      <div className="shop-visit-summary">
+        <span id="shop-visit-disclosure">
+          {brandCount
+            ? "酒帳に公開し、選んだ銘柄を取扱情報に反映します。"
+            : "記帳内容は酒帳に公開されます。"}
+        </span>
+        {brandCount > 0 && (
+          <ul aria-label="選択した銘柄">
+            {[...selected.values()].map((brand) => (
+              <li key={brand.id}>
+                <button
+                  type="button"
+                  disabled={saving}
+                  aria-label={`${brand.name}の選択を解除`}
+                  onClick={() => onRemove(brand)}
+                >
+                  {brand.name}
+                  <X size={15} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <textarea
         rows={expanded ? 2 : 1}
         aria-label="公開コメント（任意）"
@@ -200,19 +173,18 @@ export function ShopVisitEditor({
         </label>
         <button
           type="submit"
+          aria-describedby="shop-visit-disclosure"
           className="button small"
-          disabled={
-            saving ||
-            checkingLogin ||
-            !hasShopPostContent(visited, brandCount, comment)
-          }
+          disabled={saving || !hasShopPostContent(visited, brandCount, comment)}
         >
           {saving ? (
             "保存中…"
           ) : (
             <span>
-              記帳
-              <span className="shop-visit-count">（{brandCount}銘柄）</span>
+              {visited || brandCount ? "記帳" : "投稿"}
+              {brandCount > 0 && (
+                <span className="shop-visit-count">（{brandCount}銘柄）</span>
+              )}
             </span>
           )}
         </button>

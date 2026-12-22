@@ -12,7 +12,7 @@ export function HelpAccountLink() {
     let active = true;
     void currentUser()
       .then((user) => {
-        if (active) setSignedIn(Boolean(user && !user.is_anonymous));
+        if (active) setSignedIn(Boolean(user));
       })
       .catch(() => {
         if (active) setSignedIn(false);
@@ -28,7 +28,7 @@ export function HelpAccountLink() {
       className="button small ghost"
       prefetch={false}
     >
-      {signedIn ? "アカウント" : "ログイン"}
+      {signedIn ? "アカウント設定" : "ログイン"}
       <ArrowRight size={16} aria-hidden="true" />
     </Link>
   );

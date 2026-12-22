@@ -6,7 +6,7 @@ const config: NextConfig = {
       { source: "/footprints", destination: "/shun", permanent: true },
       {
         source: "/account/footprints",
-        destination: "/account#footprints",
+        destination: "/my-ledger",
         permanent: true,
       },
       {

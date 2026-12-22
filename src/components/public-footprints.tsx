@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase/browser";
 import type { ShopComment } from "@/lib/types";
 import { ShopComments } from "@/components/shop-comments";
 import { ToastOnMount } from "@/components/toast-provider";
-import { shopPostFields } from "@/lib/shop-visits";
+import { publicLedgerQuery, shopPostFields } from "@/lib/shop-visits";
 import type { MapRegion } from "@/lib/map-view";
 import { BrandListFilters } from "./brand-list-filters";
 import type { FilterChipProps } from "./brand-filter-controls";
@@ -48,7 +48,9 @@ export function PublicFootprints() {
   const [allCount, setAllCount] = useState<number | null>(null);
   const [retry, setRetry] = useState(0);
   const hasPostFilters = Object.values(postFilters).some(Boolean);
-  const filtered = Boolean(searchQuery || region || hasPostFilters);
+  const filtered = Boolean(
+    searchQuery || region || postFilters.visited || postFilters.brands,
+  );
   useEffect(() => {
     const abort = new AbortController();
     setLoading(true);
@@ -81,9 +83,13 @@ export function PublicFootprints() {
               .abortSignal(abort.signal),
             filtered
               ? db
-                  .from("shop_comments")
-                  .select("id,shops!inner(id)", { count: "exact", head: true })
-                  .eq("is_deleted", false)
+                  .rpc(
+                    "search_public_shop_posts",
+                    publicLedgerQuery(postFilters.excludeAdmin),
+                    { count: "exact" },
+                  )
+                  .select("id,shops!inner(id)")
+                  .limit(1)
                   .abortSignal(abort.signal)
               : Promise.resolve(null),
           ]);
@@ -250,7 +256,9 @@ export function PublicFootprints() {
       ) : (
         <>
           <p className="directory-count" aria-live="polite">
-            {items.length ? `${totalCount}件中 1–${items.length}件` : "0件"}
+            {hasMore
+              ? `${totalCount}件中 1–${items.length}件`
+              : `${totalCount}件`}
             {filtered && allCount !== null && <span>（全{allCount}件）</span>}
           </p>
           {items.length === 0 && filtered ? (

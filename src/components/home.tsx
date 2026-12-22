@@ -16,8 +16,8 @@ import {
   X,
   LocateFixed,
   Plus,
-  Store,
 } from "lucide-react";
+import { NavigationIcon } from "./navigation-icon";
 import { FootprintIcon } from "@/components/footprint-icon";
 import Map from "./map";
 import { ShopCommentPanelLoader } from "./shop-comment-panel";
@@ -910,7 +910,7 @@ export function Home({
                   {resolvingInitialArea ? (
                     <LocateFixed size={32} />
                   ) : (
-                    <Store size={32} />
+                    <NavigationIcon name="shop" size={32} />
                   )}
                   <h3>
                     {resolvingInitialArea

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { PostForm } from "@/components/post-form";
+import { NavigationIcon } from "@/components/navigation-icon";
 import { PostPageHeader } from "@/components/post-page-header";
 import { HomeRedirect } from "@/components/home-redirect";
 import { ToastOnMount } from "@/components/toast-provider";
@@ -113,6 +114,7 @@ export function PostPageLoader() {
           地図から酒屋を開き、「取扱状況を変更」を選んでください。
         </p>
         <Link href="/" className="button">
+          <NavigationIcon name="map" />
           地図から酒屋を探す
         </Link>
       </main>

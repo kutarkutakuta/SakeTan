@@ -6,6 +6,7 @@ import { load } from "cheerio";
 import { ShopBrandList } from "../src/components/shop-brand-list";
 import { ShopComments } from "../src/components/shop-comments";
 import { ShopVisitEditor } from "../src/components/shop-visit-editor";
+import { ledgerStampMessage } from "../src/lib/shop-post-content";
 import { PublicFootprints } from "../src/components/public-footprints";
 import { RecordedBrands } from "../src/components/recorded-brands";
 import { ToastProvider } from "../src/components/toast-provider";
@@ -111,11 +112,10 @@ test("the shared visit composer initially shows one comment line and the visit b
         children: createElement(ShopVisitEditor, {
           shopId: relation.shop_id,
           selected: new Map([[relation.brand_id, relation.brands]]),
-          checkingLogin: false,
+          onRemove: () => undefined,
           saving: false,
           onSavingChange: () => undefined,
           onSaved: () => undefined,
-          onLogin: () => undefined,
         }),
       }),
     ),
@@ -130,7 +130,50 @@ test("the shared visit composer initially shows one comment line and the visit b
   assert.equal($("textarea").attr("rows"), "1");
   assert.equal($("button[type=submit]").text().trim(), "記帳（1銘柄）");
   assert.equal($(".shop-visit-count").text(), "（1銘柄）");
-  assert.equal($("button[type=button]").length, 0);
+  assert.equal(
+    $("button[type=button]").attr("aria-label"),
+    "試験の酒の選択を解除",
+  );
+  assert.match($("#shop-visit-disclosure").text(), /公開.*取扱情報/);
+});
+
+test("a stop without a purchase has a simple ledger action and a public disclosure", () => {
+  const $ = load(
+    renderToStaticMarkup(
+      createElement(ToastProvider, {
+        children: createElement(ShopVisitEditor, {
+          shopId: relation.shop_id,
+          selected: new Map(),
+          saving: false,
+          onRemove: () => undefined,
+          onSavingChange: () => undefined,
+          onSaved: () => undefined,
+        }),
+      }),
+    ),
+  );
+  assert.equal($("button[type=submit]").text(), "記帳");
+  assert.equal($("button[type=submit]").is(":disabled"), false);
+  assert.match($("#shop-visit-disclosure").text(), /公開/);
+  const repeat = {
+    firstShop: false,
+    firstPrefecture: null,
+    shopCount: 2,
+    newBrands: 0,
+  };
+  assert.equal(ledgerStampMessage(repeat), null);
+  assert.equal(
+    ledgerStampMessage({ ...repeat, newBrands: 1 }),
+    "新たに1銘柄を記録しました",
+  );
+  assert.match(
+    ledgerStampMessage({
+      ...repeat,
+      firstShop: true,
+      firstPrefecture: "島根県",
+    })!,
+    /島根県.*\n訪問した酒屋 2軒/,
+  );
 });
 
 test("the latest footprint uses map brand tags sorted by popularity", () => {
@@ -220,6 +263,36 @@ test("footprint lists use plain brand tags and show the comment author beside th
   assert.equal($(".footprint-author").length, 1);
   assert.equal($(".visit-brand-tags .brand-tag").text(), relation.brands.name);
   assert.equal($(".visit-brand-tags img, .visit-brand-tags svg").length, 0);
+});
+
+test("anonymous and retired authors use a person icon", () => {
+  for (const user_id of ["anonymous-user", null]) {
+    const $ = load(
+      renderToStaticMarkup(
+        createElement(ShopComments, {
+          comments: [
+            {
+              id: "anonymous-comment",
+              shop_id: relation.shop_id,
+              user_id,
+              comment: "コメント",
+              commented_on: "2026-12-22",
+              is_deleted: false,
+              posted_anonymously: Boolean(user_id),
+              is_visited: false,
+              users: {
+                name: "投稿者",
+                image_url: "https://example.com/avatar.png",
+              },
+            },
+          ],
+        }),
+      ),
+    );
+    assert.equal($(".footprint-author").text(), "名無しの吞兵衛");
+    assert.equal($(".user-avatar .sake-drinker-avatar").length, 1);
+    assert.equal($(".user-avatar img").length, 0);
+  }
 });
 
 test("the ledger body follows the seven valid visit, brand and comment combinations", () => {
@@ -331,7 +404,7 @@ test("the ledger body follows the seven valid visit, brand and comment combinati
         if (selected) {
           assert.equal(
             $(".visit-brand-tags a").attr("href"),
-            "/brands/brand-id?return_to=%2Faccount%23footprints",
+            "/brands/brand-id?return_to=%2Fmy-ledger",
           );
           assert.equal($(".visit-brand-tags .brand-card-art").length, 1);
         }
@@ -447,18 +520,18 @@ test("public footprints use the same shop header with or without a comment and s
   assert.equal(commentFooter.find("p").text(), "品揃えが豊富でした");
   assert.equal(row.find(".footprint-author").length, 0);
   assert.equal($(".footprint-author").length, 2);
-  assert.equal($(".visit-brand-tags img").length, 1);
-  assert.equal($(".visit-brand-tags img").attr("src"), image);
-  const imageLink = $(".visit-brand-tags img").closest("a");
+  assert.equal($(".visit-brand-tags .instagram-profile-thumbnail img").length, 1);
+  assert.equal($(".visit-brand-tags .instagram-profile-thumbnail img").attr("src"), image);
+  const imageLink = $(".visit-brand-tags .instagram-profile-thumbnail img").closest("a");
   assert.equal(imageLink.attr("href"), `/brands/${brandWithImage.id}`);
   assert.equal(imageLink.find(".brand-tag-name").text(), brandWithImage.name);
   assert.equal($(".visit-brand-tags a").length, 2);
   assert.equal($(".visit-brand-tags a.brand-tag").length, 2);
-  assert.equal(imageLink.find("svg.brand-card-art").length, 1);
+  assert.equal(imageLink.find("img.brand-card-art").attr("src"), "/header-icons/brand.png");
   assert.equal(
-    $(".visit-brand-tags a[href='/brands/no-image'] > svg.brand-card-art")
-      .length,
-    1,
+    $(".visit-brand-tags a[href='/brands/no-image'] > img.brand-card-art")
+      .attr("src"),
+    "/header-icons/brand.png",
   );
   assert.equal($(".visit-brand-tags .brand-tag > .brand-card-art").length, 2);
 });
@@ -511,7 +584,7 @@ test("recorded brand cards show newest encounters first, rank, artwork and expan
   assert.equal(first.find(".directory-related-count").length, 0);
   assert.equal(
     first.find("a.recorded-brand-brewery").attr("href"),
-    `/breweries/${relation.brands.breweries?.id}?return_to=%2Faccount%23footprints`,
+    `/breweries/${relation.brands.breweries?.id}?return_to=%2Fmy-ledger`,
   );
   assert.equal(first.find(".recorded-brand-count").text(), "2回");
   assert.equal(
@@ -522,10 +595,10 @@ test("recorded brand cards show newest encounters first, rank, artwork and expan
     first.find(".recorded-brand-side > .brand-ranking-tag").text(),
     "全国24位",
   );
-  assert.equal(first.find(".recorded-brand-art img").attr("src"), image);
+  assert.equal(first.find(".recorded-brand-art .instagram-profile-thumbnail img").attr("src"), image);
   assert.equal(
     first.find(".recorded-brand-identity").attr("href"),
-    "/brands/newer?return_to=%2Faccount%23footprints",
+    "/brands/newer?return_to=%2Fmy-ledger",
   );
   assert.equal(
     first.find(".recorded-brand-latest-shop a").attr("href"),
