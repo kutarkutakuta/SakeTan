@@ -52,7 +52,7 @@ export async function refreshScheduledInstagramProfiles(
         method: "POST",
         headers,
         body: JSON.stringify(args),
-        redirect: "error",
+        redirect: "manual",
         signal: AbortSignal.timeout(8000),
       },
     );
