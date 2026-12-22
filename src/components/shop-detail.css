@@ -183,17 +183,17 @@
 }
 .shop-detail-comment-band {
   container-type: inline-size;
-  background: var(--shop-comment-surface);
+  background: #fdfbf5;
   border-bottom: 1px solid var(--shop-rule);
 }
 .shop-detail-comment-trigger {
   position: relative;
   display: flex;
   width: 100%;
-  min-height: 52px;
+  min-height: 42px;
   align-items: center;
   gap: 15px;
-  padding-block: 7px;
+  padding-block: 5px;
   text-align: left;
 }
 .shop-detail-comment-action:focus-visible {
@@ -212,11 +212,12 @@
 .shop-detail-comment-action {
   margin-left: auto;
   gap: 4px;
-  min-height: 36px;
-  padding: 4px 9px 4px 12px;
-  border: 1px solid var(--button-line);
-  background: var(--button-light);
+  min-height: 28px;
+  padding: 2px 7px;
+  border: 1px solid var(--selection-border);
+  background: var(--interaction-hover);
   border-radius: var(--button-radius);
+  color: var(--selection-ink);
   line-height: 1.5;
 }
 .shop-detail-comment-action svg {
@@ -233,10 +234,13 @@
   position: absolute;
   inset: 0;
 }
-.shop-detail-comment-action:is(:hover, :focus-visible, [aria-expanded="true"]) {
+.shop-detail-comment-action:is(:hover, :focus-visible) {
   background: var(--selection-bg);
   color: var(--selection-ink);
-  border-color: var(--selection-border);
+}
+.shop-detail-comment-action[aria-expanded="true"] {
+  background: var(--selection-bg);
+  color: var(--selection-ink);
 }
 .shop-detail-comment-action:is(:hover, :focus-visible, [aria-expanded="true"])
   svg:last-child {
@@ -802,31 +806,23 @@
 }
 @container (max-width: 800px) {
   .shop-detail-comment-trigger {
-    gap: 8px;
-    padding-block: 6px;
-  }
-}
-@media (max-width: 800px) {
-  .shop-detail-comment-trigger {
+    min-height: 0;
+    padding-block: 5px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 8px;
+    grid-template-columns: max-content max-content minmax(0, 1fr) max-content;
+    gap: 4px 7px;
   }
   .shop-detail-comment-label {
     grid-column: 1;
     grid-row: 1;
   }
-  .shop-detail-comment-trigger > .footprint-latest {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
   .shop-detail-comment-action {
-    grid-column: 2;
+    grid-column: 4;
     grid-row: 1;
     justify-content: center;
-    min-width: 56px;
-    min-height: 40px;
-    padding: 3px;
+    min-width: 0;
+    min-height: 28px;
+    padding: 2px 6px;
     gap: 4px;
   }
   .shop-detail-comment-action-label,
@@ -836,6 +832,8 @@
   .shop-detail-comment-action-count {
     display: inline;
   }
+}
+@media (max-width: 800px) {
   .shop-detail-brand-list .shop-brand-item {
     min-height: 66px;
     padding: 5px 4px;

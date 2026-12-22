@@ -40,6 +40,7 @@ export async function GET(
       .select("comment,commented_on", { count: "exact" })
       .eq("shop_id", id.data)
       .eq("is_deleted", false)
+      .order("commented_on", { ascending: false })
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .limit(1),

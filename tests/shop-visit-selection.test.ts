@@ -162,6 +162,12 @@ test("a stop without a purchase has a simple ledger action and a public disclosu
     newBrands: 0,
   };
   assert.equal(ledgerStampMessage(repeat), null);
+  assert.equal(ledgerStampMessage(repeat, 2), "2銘柄を記帳しました");
+  assert.equal(ledgerStampMessage(undefined, 2), "2銘柄を記帳しました");
+  assert.equal(
+    ledgerStampMessage({ ...repeat, newBrands: 1 }, 2),
+    "2銘柄を記帳しました\n新たに1銘柄を記録しました",
+  );
   assert.equal(
     ledgerStampMessage({ ...repeat, newBrands: 1 }),
     "新たに1銘柄を記録しました",

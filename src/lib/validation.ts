@@ -198,6 +198,11 @@ export const actionSchema = z.discriminatedUnion("kind", [
     is_deleted: z.boolean(),
   }),
   z.object({
+    kind: z.literal("shop_comment_date"),
+    id: z.uuid(),
+    commented_on: observedDate,
+  }),
+  z.object({
     kind: z.literal("master"),
     type: z.enum(["shop", "brand", "brewery"]),
     id: z.uuid().nullable(),

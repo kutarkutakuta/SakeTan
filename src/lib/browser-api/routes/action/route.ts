@@ -136,6 +136,11 @@ export async function handleAction(
       p_comment: p.comment,
       p_delete: p.is_deleted,
     });
+  else if (p.kind === "shop_comment_date")
+    result = await db.rpc("edit_shop_comment_date", {
+      p_id: p.id,
+      p_commented_on: p.commented_on,
+    });
   else if (p.kind === "restore")
     result = await db.rpc("restore_history", { p_history_id: p.id });
   else if (p.kind === "restore_entity")
@@ -229,7 +234,8 @@ export async function handleAction(
     typeof window !== "undefined" &&
     (p.kind === "shop_post" ||
       p.kind === "shop_comment" ||
-      p.kind === "shop_comment_edit")
+      p.kind === "shop_comment_edit" ||
+      p.kind === "shop_comment_date")
   )
     window.dispatchEvent(new Event("saketan:ledger-changed"));
   if (p.kind === "shop_post" && typeof result.data === "object")

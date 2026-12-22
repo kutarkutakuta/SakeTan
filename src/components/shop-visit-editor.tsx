@@ -89,12 +89,11 @@ export function ShopVisitEditor({
       requestId.current = null;
       setComment("");
       setFocused(false);
-      const stamp = ledgerStampMessage(progress);
+      const stamp =
+        ledgerStampMessage(progress, brandCount) ??
+        (visit ? "足跡を残しました" : null);
       if (stamp) showToast(stamp, "success", visit ? "visits" : "brands");
-      else
-        showToast(
-          visit || brandCount ? "記帳しました" : "コメントを投稿しました",
-        );
+      else showToast("コメントを投稿しました");
       onSaved(visit);
     } catch (reason) {
       showToast(

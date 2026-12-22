@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { JapanMapIcon } from "@/components/japan-map-icon";
 import { NavigationIcon } from "./navigation-icon";
 import { BrandBottleArt } from "./brand-card-art";
@@ -8,23 +8,38 @@ import { PlaceCardArt } from "./place-card-art";
 import { RecordedBrands } from "./recorded-brands";
 import { ShopComments } from "./shop-comments";
 import { ToastOnMount } from "./toast-provider";
-import { currentUser, supabase } from "@/lib/supabase/browser";
-import { shopPostFields, type ShopVisitPage } from "@/lib/shop-visits";
+import { authorization, supabase } from "@/lib/supabase/browser";
+import {
+  publicLedgerQuery,
+  shopPostFields,
+  type ShopVisitPage,
+} from "@/lib/shop-visits";
 import type { ShopComment } from "@/lib/types";
+import { LedgerPagination, ledgerPageSize } from "./ledger-pagination";
 
-const pageSize = 10;
 type PersonalLedgerPage = Omit<ShopVisitPage, "visits"> & {
-  visits: ShopComment[];
-  nextOffset: number;
   userId: string | null;
   anonymous: boolean;
+  admin: boolean;
+  recordCount: number;
 };
 
 export function MyFootprints() {
   const [tab, setTab] = useState<"visits" | "brands">("visits");
   const [data, setData] = useState<PersonalLedgerPage | null>(null);
   const [error, setError] = useState("");
-  const [offset, setOffset] = useState(0);
+  const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<"recent" | "oldest">("recent");
+  const [hasFootprint, setHasFootprint] = useState(false);
+  const [hasBrands, setHasBrands] = useState(false);
+  const [excludeAdmin, setExcludeAdmin] = useState(true);
+  const [history, setHistory] = useState<{
+    items: ShopComment[];
+    count: number;
+  } | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const historyRef = useRef<HTMLDivElement>(null);
   const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
 
@@ -37,7 +52,10 @@ export function MyFootprints() {
     setLoading(true);
     setError("");
     void (async () => {
-      const [db, user] = await Promise.all([supabase(), currentUser()]);
+      const [db, { user, admin }] = await Promise.all([
+        supabase(),
+        authorization(),
+      ]);
       if (controller.signal.aborted) return;
       if (!user) {
         setData({
@@ -45,58 +63,46 @@ export function MyFootprints() {
           shop_count: 0,
           prefecture_count: 0,
           brand_count: 0,
-          visits: [],
           prefectures: [],
           recorded_brands: [],
-          nextOffset: 0,
           userId: null,
           anonymous: true,
+          admin: false,
+          recordCount: 0,
         });
         return;
       }
       if (!db) throw new Error("酒帳を取得できませんでした");
-      const result = await db
-        .rpc("my_footprint_posts", { p_offset: offset, p_limit: pageSize })
-        .abortSignal(controller.signal);
+      const [result, recordCountResult] = await Promise.all([
+        db
+          .rpc("my_footprint_posts", { p_offset: 0, p_limit: 1 })
+          .abortSignal(controller.signal),
+        db
+          .rpc(
+            "search_public_shop_posts",
+            {
+              ...publicLedgerQuery(false),
+              p_has_footprint: true,
+              p_has_brands: true,
+            },
+            { count: "exact" },
+          )
+          .select("id")
+          .eq("user_id", user.id)
+          .limit(1)
+          .abortSignal(controller.signal),
+      ]);
       if (controller.signal.aborted) return;
       if (result.error) throw result.error;
-      const page = result.data as ShopVisitPage;
-      const ids = page.visits.map((visit) => visit.id);
-      const posts = ids.length
-        ? await db
-            .from("shop_comments")
-            .select(
-              `${shopPostFields},shops!inner(name,prefecture,city,is_active)`,
-            )
-            .in("id", ids)
-            .eq("user_id", user.id)
-            .eq("is_visited", true)
-            .eq("is_deleted", false)
-            .abortSignal(controller.signal)
-        : null;
-      if (controller.signal.aborted) return;
-      if (posts?.error) throw posts.error;
-      const postsById = new Map(
-        ((posts?.data ?? []) as unknown as ShopComment[]).map((post) => [
-          post.id,
-          post,
-        ]),
-      );
-      setData((previous) => ({
-        ...page,
+      if (recordCountResult.error) throw recordCountResult.error;
+      const summary = result.data as ShopVisitPage;
+      setData({
+        ...summary,
         userId: user.id,
         anonymous: Boolean(user.is_anonymous),
-        nextOffset: offset + ids.length,
-        visits: [
-          ...(offset && previous
-            ? previous.visits.filter((post) => !postsById.has(post.id))
-            : []),
-          ...ids.flatMap((id) => {
-            const post = postsById.get(id);
-            return post ? [post] : [];
-          }),
-        ],
-      }));
+        admin,
+        recordCount: recordCountResult.count ?? 0,
+      });
     })()
       .catch(() => {
         if (!controller.signal.aborted) setError("酒帳を取得できませんでした");
@@ -105,7 +111,71 @@ export function MyFootprints() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [offset, retry]);
+  }, [retry]);
+
+  const userId = data?.userId;
+  const excludeAdminMessages = Boolean(data?.admin && excludeAdmin);
+  const historyFiltered = hasFootprint || hasBrands || excludeAdminMessages;
+  useEffect(() => {
+    if (userId === undefined) return;
+    if (userId === null) {
+      setHistory({ items: [], count: 0 });
+      setHistoryError("");
+      setHistoryLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    setHistoryLoading(true);
+    setHistoryError("");
+    void (async () => {
+      const db = await supabase();
+      if (!db) throw new Error("酒帳を取得できませんでした");
+      const offset = (page - 1) * ledgerPageSize;
+      const result = await db
+        .rpc(
+          "search_public_shop_posts",
+          {
+            ...publicLedgerQuery(excludeAdminMessages),
+            p_has_footprint: hasFootprint,
+            p_has_brands: hasBrands,
+          },
+          { count: "exact" },
+        )
+        .select(`${shopPostFields},shops!inner(name,prefecture,city,is_active)`)
+        .eq("user_id", userId)
+        .order("commented_on", { ascending: sort === "oldest" })
+        .order("created_at", { ascending: sort === "oldest" })
+        .order("id", { ascending: sort === "oldest" })
+        .range(offset, offset + ledgerPageSize - 1)
+        .abortSignal(controller.signal);
+      if (controller.signal.aborted) return;
+      if (result.error) throw result.error;
+      const items = (result.data ?? []) as unknown as ShopComment[];
+      const count = result.count ?? offset + items.length;
+      const lastPage = Math.max(1, Math.ceil(count / ledgerPageSize));
+      if (page > lastPage) {
+        setPage(lastPage);
+      } else {
+        setHistory({ items, count });
+      }
+    })()
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setHistoryError("記帳履歴を取得できませんでした");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setHistoryLoading(false);
+      });
+    return () => controller.abort();
+  }, [
+    userId,
+    page,
+    sort,
+    hasFootprint,
+    hasBrands,
+    excludeAdminMessages,
+    retry,
+  ]);
 
   return (
     <section
@@ -124,34 +194,51 @@ export function MyFootprints() {
       </div>
       {data && (
         <>
-          <section
-            className="card footprint-summary"
-            aria-label="訪問記録の集計"
-          >
+          <section className="card footprint-summary" aria-label="酒帳の集計">
             <div className="footprint-stats">
               <div>
-                <PlaceCardArt type="shop" className="footprint-stat-art" />
-                <strong>
-                  {data.shop_count}
-                  <small> 軒</small>
-                </strong>
+                <div className="footprint-stat-value">
+                  <PlaceCardArt type="shop" className="footprint-stat-art" />
+                  <strong>
+                    {data.shop_count}
+                    <small> 軒</small>
+                  </strong>
+                </div>
                 <span>訪問した酒屋</span>
               </div>
               <div>
-                <JapanMapIcon size={28} />
-                <strong>
-                  {data.prefecture_count}
-                  <small> / 47</small>
-                </strong>
+                <div className="footprint-stat-value">
+                  <JapanMapIcon size={28} />
+                  <strong>
+                    {data.prefecture_count}
+                    <small> / 47</small>
+                  </strong>
+                </div>
                 <span>制覇都道府県</span>
               </div>
               <div>
-                <BrandBottleArt className="footprint-stat-art" />
-                <strong>
-                  {data.brand_count}
-                  <small> 銘柄</small>
-                </strong>
+                <div className="footprint-stat-value">
+                  <BrandBottleArt className="footprint-stat-art" />
+                  <strong>
+                    {data.brand_count}
+                    <small> 銘柄</small>
+                  </strong>
+                </div>
                 <span>出会った銘柄</span>
+              </div>
+              <div>
+                <div className="footprint-stat-value">
+                  <NavigationIcon
+                    name="ledger"
+                    size={29}
+                    className="footprint-stat-art"
+                  />
+                  <strong>
+                    {data.recordCount.toLocaleString("ja-JP")}
+                    <small> 回</small>
+                  </strong>
+                </div>
+                <span>記帳回数</span>
               </div>
             </div>
             <div className="prefecture-stamps">
@@ -181,7 +268,7 @@ export function MyFootprints() {
               aria-pressed={tab === "visits"}
               onClick={() => setTab("visits")}
             >
-              訪問履歴
+              記帳履歴
             </button>
             <button
               className="button ghost"
@@ -193,41 +280,132 @@ export function MyFootprints() {
           </div>
           {tab === "brands" && <RecordedBrands brands={data.recorded_brands} />}
           {tab === "visits" && (
-            <>
-              {data.visits.length === 0 && (
+            <div ref={historyRef} className="personal-ledger-history">
+              <div className="recorded-brands-toolbar">
+                <div className="personal-ledger-history-controls">
+                  <label>
+                    並べ替え
+                    <select
+                      value={sort}
+                      onChange={(event) => {
+                        setSort(event.target.value as "recent" | "oldest");
+                        setPage(1);
+                      }}
+                    >
+                      <option value="recent">新しい順</option>
+                      <option value="oldest">古い順</option>
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="button ghost small"
+                    aria-pressed={hasFootprint}
+                    onClick={() => {
+                      setHasFootprint((value) => !value);
+                      setPage(1);
+                    }}
+                  >
+                    足跡あり
+                  </button>
+                  <button
+                    type="button"
+                    className="button ghost small"
+                    aria-pressed={hasBrands}
+                    onClick={() => {
+                      setHasBrands((value) => !value);
+                      setPage(1);
+                    }}
+                  >
+                    銘柄あり
+                  </button>
+                  {data.admin && (
+                    <button
+                      type="button"
+                      className="button ghost small"
+                      aria-pressed={excludeAdmin}
+                      onClick={() => {
+                        setExcludeAdmin((value) => !value);
+                        setPage(1);
+                      }}
+                    >
+                      管理メッセージは除く
+                    </button>
+                  )}
+                </div>
+                <span aria-live="polite">
+                  {history &&
+                    !historyLoading &&
+                    !historyError &&
+                    (history.count > ledgerPageSize
+                      ? `${history.count}件中 ${(page - 1) * ledgerPageSize + 1}–${(page - 1) * ledgerPageSize + history.items.length}件`
+                      : `${history.count}件`)}
+                </span>
+              </div>
+              {historyError ? (
+                <p>
+                  <ToastOnMount message={historyError} tone="error" />
+                  <button
+                    className="inline-link"
+                    onClick={() => setRetry((value) => value + 1)}
+                  >
+                    再読み込み
+                  </button>
+                </p>
+              ) : historyLoading || !history ? (
+                <p role="status" className="muted">
+                  記帳履歴を読み込んでいます…
+                </p>
+              ) : history.items.length === 0 ? (
                 <div className="card empty">
                   <p>
-                    まだ訪問履歴がありません。酒屋の詳細から足跡を残しましょう。
+                    {historyFiltered
+                      ? "条件に合う記帳がありません。"
+                      : "まだ記帳履歴がありません。酒屋の詳細から記帳しましょう。"}
                   </p>
-                  <a href="/" className="button ghost">
-                    <NavigationIcon name="map" />
-                    酒屋を探す
-                  </a>
+                  {historyFiltered ? (
+                    <button
+                      type="button"
+                      className="button ghost"
+                      onClick={() => {
+                        setHasFootprint(false);
+                        setHasBrands(false);
+                        setExcludeAdmin(false);
+                        setPage(1);
+                      }}
+                    >
+                      絞り込みを解除
+                    </button>
+                  ) : (
+                    <a href="/" className="button ghost">
+                      <NavigationIcon name="map" />
+                      酒屋を探す
+                    </a>
+                  )}
                 </div>
+              ) : (
+                <>
+                  <ShopComments
+                    comments={history.items}
+                    userId={data.userId}
+                    showBrandIcons
+                    personalLedger
+                    onChanged={() => {
+                      setPage(1);
+                      setRetry((value) => value + 1);
+                    }}
+                  />
+                  <LedgerPagination
+                    page={page}
+                    count={history.count}
+                    label="記帳履歴"
+                    onChange={(next) => {
+                      setPage(next);
+                      historyRef.current?.scrollIntoView({ block: "start" });
+                    }}
+                  />
+                </>
               )}
-              {data.visits.length > 0 && (
-                <ShopComments
-                  comments={data.visits}
-                  userId={data.userId}
-                  showBrandIcons
-                  personalLedger
-                  onChanged={() => {
-                    setOffset(0);
-                    setRetry((value) => value + 1);
-                  }}
-                />
-              )}
-              {data.nextOffset < data.visit_count && (
-                <button
-                  type="button"
-                  className="button ghost full"
-                  disabled={loading || Boolean(error)}
-                  onClick={() => setOffset(data.nextOffset)}
-                >
-                  もっと表示
-                </button>
-              )}
-            </>
+            </div>
           )}
         </>
       )}

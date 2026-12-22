@@ -18,8 +18,8 @@
   font-weight: 700;
   white-space: nowrap;
 }
-.footprint-category-tabs button:hover,
-.footprint-ranking-tabs button:hover {
+.footprint-category-tabs button:is(:hover, :focus-visible),
+.footprint-ranking-tabs button:is(:hover, :focus-visible) {
   background: var(--interaction-hover);
 }
 .footprint-category-tabs button[aria-pressed="true"],
@@ -201,7 +201,7 @@
   padding: 20px 8px;
   font-size: 14px;
 }
-.footprint-ranking-section button.directory-page-number:hover {
+.footprint-ranking-section button.directory-page-number:is(:hover, :focus-visible) {
   background: var(--interaction-hover);
 }
 @media (max-width: 800px) {

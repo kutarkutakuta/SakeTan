@@ -18,13 +18,15 @@ export type LedgerProgress = {
   newBrands: number;
 };
 
-export function ledgerStampMessage(progress?: LedgerProgress) {
-  if (!progress) return null;
-  const { firstPrefecture, firstShop, shopCount, newBrands } = progress;
+export function ledgerStampMessage(progress?: LedgerProgress, brandCount = 0) {
+  const { firstPrefecture, firstShop, shopCount, newBrands = 0 } =
+    progress ?? {};
   const lines: string[] = [];
   if (firstPrefecture)
     lines.push(`${firstPrefecture}に初めての足跡を残しました`);
   if (firstShop && shopCount) lines.push(`訪問した酒屋 ${shopCount}軒`);
+  if (brandCount > 0 && newBrands !== brandCount)
+    lines.push(`${brandCount}銘柄を記帳しました`);
   if (newBrands) lines.push(`新たに${newBrands}銘柄を記録しました`);
   return lines.join("\n") || null;
 }

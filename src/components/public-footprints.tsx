@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/lib/supabase/browser";
+import { currentUser, supabase } from "@/lib/supabase/browser";
 import type { ShopComment } from "@/lib/types";
 import { ShopComments } from "@/components/shop-comments";
 import { ToastOnMount } from "@/components/toast-provider";
@@ -47,10 +47,22 @@ export function PublicFootprints() {
   const [totalCount, setTotalCount] = useState(0);
   const [allCount, setAllCount] = useState<number | null>(null);
   const [retry, setRetry] = useState(0);
+  const [userId, setUserId] = useState<string | null>(null);
   const hasPostFilters = Object.values(postFilters).some(Boolean);
   const filtered = Boolean(
     searchQuery || region || postFilters.visited || postFilters.brands,
   );
+  useEffect(() => {
+    let active = true;
+    void currentUser()
+      .then((user) => {
+        if (active) setUserId(user?.id ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
   useEffect(() => {
     const abort = new AbortController();
     setLoading(true);
@@ -77,6 +89,7 @@ export function PublicFootprints() {
               .select(
                 `${shopPostFields},shops!inner(name,prefecture,city,is_active)`,
               )
+              .order("commented_on", { ascending: sort === "oldest" })
               .order("created_at", { ascending: sort === "oldest" })
               .order("id", { ascending: sort === "oldest" })
               .range(offset, offset + pageSize - 1)
@@ -264,7 +277,15 @@ export function PublicFootprints() {
           {items.length === 0 && filtered ? (
             <p className="muted">条件に合う記帳がありません。</p>
           ) : (
-            <ShopComments comments={items} showBrandIcons />
+            <ShopComments
+              comments={items}
+              userId={userId}
+              showBrandIcons
+              onChanged={() => {
+                setOffset(0);
+                setRetry((value) => value + 1);
+              }}
+            />
           )}
           {hasMore && (
             <button

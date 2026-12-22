@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { CalendarDays, Pencil, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { FootprintIcon } from "@/components/footprint-icon";
 import { errorMessage, mutate } from "@/lib/client";
 import { masterDetailHref, masterDetailPath } from "@/lib/master-navigation";
@@ -12,10 +13,15 @@ import { BrandCardArt } from "./brand-card-art";
 import { compareShopBrands } from "@/lib/shop-brand-order";
 import { CommentText } from "@/components/comment-text";
 import { ToastOnMount } from "./toast-provider";
+import { todayJapan } from "@/lib/utils";
 import {
   hasShopPostContent,
   shopPostActionText,
 } from "@/lib/shop-post-content";
+
+const LedgerDateEditor = dynamic(() => import("./ledger-date-editor"), {
+  ssr: false,
+});
 
 export function ShopComments({
   comments,
@@ -38,6 +44,7 @@ export function ShopComments({
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
+  const [editingDate, setEditingDate] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
@@ -79,6 +86,27 @@ export function ShopComments({
     }
   }
 
+  async function updateDate(item: ShopComment, date: string) {
+    if (!onChanged || busy || !date || date > todayJapan()) return;
+    setBusy(true);
+    setFeedback("");
+    setError("");
+    try {
+      await mutate({
+        kind: "shop_comment_date",
+        id: item.id,
+        commented_on: date,
+      });
+      setEditingDate(null);
+      setFeedback("記帳日を変更しました");
+      onChanged(0);
+    } catch (reason) {
+      setError(errorMessage(reason, "記帳日を変更できませんでした"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="comments-list">
       {feedback && <ToastOnMount message={feedback} />}
@@ -103,15 +131,39 @@ export function ShopComments({
         const authorInTopRow = authorInHeader && Boolean(item.comment.trim());
         const canEdit =
           onChanged && (admin || (userId !== null && item.user_id === userId));
-        const date = (
-          <time>
-            {(item.created_at
-              ? new Date(item.created_at).toLocaleDateString("sv-SE", {
-                  timeZone: "Asia/Tokyo",
-                })
-              : item.commented_on
-            ).replaceAll("-", ".")}
+        const dateLabel = (
+          <time dateTime={item.commented_on}>
+            {item.commented_on.replaceAll("-", ".")}
           </time>
+        );
+        const date = canEdit ? (
+          <>
+            {dateLabel}
+            <button
+              type="button"
+              className="ledger-date-button"
+              aria-label={`${item.commented_on}の記帳日を編集`}
+              title="記帳日を編集"
+              disabled={busy}
+              onClick={() => {
+                setEditing(null);
+                setEditingDate(item.id);
+              }}
+            >
+              <CalendarDays size={15} aria-hidden="true" />
+            </button>
+            {editingDate === item.id && (
+              <LedgerDateEditor
+                key={item.id}
+                initialDate={item.commented_on}
+                busy={busy}
+                onSave={(value) => void updateDate(item, value)}
+                onCancel={() => setEditingDate(null)}
+              />
+            )}
+          </>
+        ) : (
+          dateLabel
         );
         const visitIcon = isVisited ? (
           <FootprintIcon
@@ -212,6 +264,7 @@ export function ShopComments({
               title="編集"
               onClick={() => {
                 setEditing(item.id);
+                setEditingDate(null);
                 setEditText(item.comment);
               }}
             >

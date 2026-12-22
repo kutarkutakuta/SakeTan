@@ -3683,6 +3683,54 @@ test("ledger stamps count distinct discoveries and deleting an entry retracts on
     const other = "10000000-0000-4000-8000-000000008083";
     assert.equal((await record(other, false)).progress.newBrands, 1);
     await asUser(alice);
+    const createdBefore = await scalar<string>(
+      "select created_at::text from public.shop_comments where id=$1",
+      [first],
+    );
+    await db.query("select public.edit_shop_comment_date($1,'2000-01-01')", [
+      first,
+    ]);
+    assert.equal(
+      await scalar<string>(
+        "select created_at::text from public.shop_comments where id=$1",
+        [first],
+      ),
+      createdBefore,
+    );
+    assert.equal(
+      await scalar<string>(
+        "select commented_on::text from public.shop_comments where id=$1",
+        [first],
+      ),
+      "2000-01-01",
+    );
+    const corrected = await scalar<any>("select public.my_footprint_posts()");
+    assert.equal(
+      corrected.visits.find((post: any) => post.id === first).visited_on,
+      "2000-01-01",
+    );
+    assert.equal(
+      corrected.recorded_brands
+        .find((b: any) => b.id === brand)
+        .encounters.at(-1).visited_on,
+      "2000-01-01",
+    );
+    await db.exec("reset role");
+    assert.equal(
+      await scalar<string>(
+        "select s.observed_at::text from public.shop_post_brands b join public.sightings s on s.id=b.sighting_id where b.post_id=$1",
+        [first],
+      ),
+      "2000-01-01",
+    );
+    assert.notEqual(
+      await scalar<string>(
+        "select s.observed_at::text from public.shop_post_brands b join public.sightings s on s.id=b.sighting_id where b.post_id=$1",
+        [other],
+      ),
+      "2000-01-01",
+    );
+    await asUser(alice);
     await db.query("select public.edit_shop_comment($1,'',true)", [first]);
     await db.exec("reset role");
     const deleted = (id: string) =>
