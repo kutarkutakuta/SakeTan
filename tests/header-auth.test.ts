@@ -27,9 +27,13 @@ test("confirmed viewers get the appropriate account or login link", () => {
     signedIn: true,
     anonymous: false,
     name: "日本酒さん",
+    avatar: { image_url: "https://example.com/avatar.png" },
   });
   assert.match(signedIn, /href="\/account"/);
-  assert.match(signedIn, /日本酒さん/);
+  assert.match(signedIn, /aria-label="日本酒さん"/);
+  assert.match(signedIn, /class="user-avatar"/);
+  assert.match(signedIn, /src="https:\/\/example.com\/avatar.png"/);
+  assert.doesNotMatch(signedIn, />日本酒さん</);
   assert.doesNotMatch(signedIn, /ログイン/);
   assert.match(
     render({ signedIn: true, anonymous: false, name: null }),
@@ -44,4 +48,30 @@ test("confirmed viewers get the appropriate account or login link", () => {
   assert.match(anonymous, /href="\/login"/);
   assert.match(anonymous, /アカウントを保存/);
   assert.doesNotMatch(anonymous, /ログイン/);
+});
+test("unset and site-default profile images use the dedicated sake-cup avatar", () => {
+  for (const avatar of [
+    undefined,
+    { avatar_mode: "default", image_url: "https://example.com/avatar.png" },
+    { image_url: "/brand-icon.png" },
+  ]) {
+    const html = render({
+      signedIn: true,
+      anonymous: false,
+      name: "日本酒さん",
+      avatar,
+    });
+    assert.match(html, /class="default-user-avatar"/);
+    assert.doesNotMatch(html, /<img/);
+  }
+  const custom = render({
+    signedIn: true,
+    anonymous: false,
+    name: "日本酒さん",
+    avatar: {
+      avatar_mode: "custom",
+      custom_avatar: "https://example.com/brand-icon.png",
+    },
+  });
+  assert.match(custom, /<img/);
 });

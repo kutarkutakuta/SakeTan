@@ -12,8 +12,8 @@ export const metadata: Metadata = publicMetadata(
 export default function ShunPage() {
   return (
     <main id="main" className="page directory-page footprints-page">
-      <header className="page-head directory-page-head footprints-heading">
-        <div>
+      <header className="page-head directory-page-head">
+        <div className="directory-heading-inline">
           <h1>旬</h1>
           <p>いま探されている旬の銘柄・話題の酒屋</p>
         </div>

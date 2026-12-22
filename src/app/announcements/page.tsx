@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { announcements } from "@/lib/announcements";
 
 export const metadata: Metadata = {
@@ -21,10 +20,6 @@ export default function AnnouncementsPage() {
 
   return (
     <main id="main" className="page narrow info-page">
-      <Link className="back" href="/">
-        <ArrowLeft size={17} aria-hidden="true" />
-        地図に戻る
-      </Link>
       <div className="page-head">
         <h1>お知らせ</h1>
       </div>

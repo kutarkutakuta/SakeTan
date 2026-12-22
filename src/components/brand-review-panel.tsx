@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BrandReviewActions } from "./brand-review-actions";
+import { ToastOnMount } from "./toast-provider";
 import { errorMessage, fetchJson } from "@/lib/client";
 import type { BrandReviewItem } from "@/lib/types";
 
@@ -40,9 +41,10 @@ export function BrandReviewPanel({
   return (
     <div className="brand-review-panel">
       {error ? (
-        <p className="notice error" role="alert">
-          {error}
-        </p>
+        <>
+          <ToastOnMount message={error} tone="error" />
+          <p className="muted">申請情報を表示できません。</p>
+        </>
       ) : !brand ? (
         <p role="status">申請情報を読み込んでいます…</p>
       ) : (

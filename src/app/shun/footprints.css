@@ -1,11 +1,6 @@
 .page.footprints-page {
   max-width: 1200px;
 }
-.footprints-heading p {
-  margin-top: 4px;
-  font-size: 14px;
-  color: var(--shop-secondary);
-}
 .footprint-category-tabs,
 .footprint-ranking-tabs {
   display: flex;

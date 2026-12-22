@@ -14,7 +14,8 @@ import { PrefectureRadioGroup } from "@/components/prefecture-radio-group";
 import { BreweryCreateFields } from "@/components/brewery-create-fields";
 import { PlaceIconFields } from "@/components/place-icon-fields";
 import { SocialLinkFields } from "@/components/social-link-fields";
-import { useToast } from "@/components/toast-provider";
+import { ToastOnMount, useToast } from "@/components/toast-provider";
+import { queueNavigationToast } from "@/lib/navigation-toast";
 const entityLabels = { shop: "酒屋", brand: "銘柄", brewery: "酒蔵" };
 export function MasterForm({
   type,
@@ -49,8 +50,7 @@ export function MasterForm({
   const compactClass = compact ? " master-form-compact" : "";
   const websiteField =
     type === "brewery" ? "website_url" : "official_website_url";
-  const showIcon =
-    type !== "brand" && admin && initial.is_active !== false;
+  const showIcon = type !== "brand" && admin && initial.is_active !== false;
   const icon = (initial as { icon?: PlaceIcon | null }).icon;
   const pendingBrand =
     type === "brand" &&
@@ -64,7 +64,6 @@ export function MasterForm({
       : `${entityLabels[type]}を登録`;
   const [searchError, setSearchError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [saveError, setSaveError] = useState("");
   const [brewery, setBrewery] = useState(initialBrewery);
   const [query, setQuery] = useState(
     type === "brand" && !initialBrewery
@@ -141,16 +140,18 @@ export function MasterForm({
   function setSaving(saving: boolean) {
     setBusy(saving);
     onSavingChange?.(saving);
-    if (saving) setSaveError("");
   }
-  function finishSave(resultId: string) {
-    if (onSaved) onSaved();
-    else window.location.assign(destinationAfterSave(resultId));
+  function finishSave(resultId: string, message: string) {
+    if (onSaved) {
+      showToast(message);
+      onSaved();
+    } else {
+      queueNavigationToast(message);
+      window.location.assign(destinationAfterSave(resultId));
+    }
   }
   function reportSaveError(reason: unknown) {
-    const message = errorMessage(reason, "保存できませんでした");
-    if (onSavingChange) setSaveError(message);
-    else showToast(message, "error");
+    showToast(errorMessage(reason, "保存できませんでした"), "error");
   }
   async function saveKana(form: HTMLFormElement) {
     if (!id || type === "shop" || busy) return;
@@ -167,8 +168,7 @@ export function MasterForm({
         name_kana: text("name_kana") || null,
         reason: text("reason") || null,
       });
-      showToast(`${entityLabels[type]}のかなを保存しました`);
-      finishSave(result.id);
+      finishSave(result.id, `${entityLabels[type]}のかなを保存しました`);
     } catch (e) {
       reportSaveError(e);
     } finally {
@@ -255,14 +255,15 @@ export function MasterForm({
         ? {
             saved: "Instagramアイコンを取得しました",
             "no-image": "Instagramからアイコン画像が返りませんでした",
-            "rate-limited": "Instagramの利用制限によりアイコンを取得できませんでした",
+            "rate-limited":
+              "Instagramの利用制限によりアイコンを取得できませんでした",
             unavailable: "Instagramアイコンを取得できませんでした",
           }[profileStatus]
         : null;
-      showToast(
+      finishSave(
+        result.id,
         profileMessage ? `${savedMessage}。 ${profileMessage}` : savedMessage,
       );
-      finishSave(result.id);
     } catch (e) {
       reportSaveError(e);
     } finally {
@@ -321,11 +322,6 @@ export function MasterForm({
             <small>2文字以上で、変更内容が分かる理由を入力してください。</small>
           )}
         </label>
-        {saveError && (
-          <p className="notice error" role="alert">
-            {saveError}
-          </p>
-        )}
         <button disabled={busy} type="submit" className="button full">
           {busy ? "保存しています…" : "かなを保存"}
         </button>
@@ -632,16 +628,7 @@ export function MasterForm({
           </label>
         </>
       )}
-      {searchError && (
-        <p className="notice error" role="alert">
-          {searchError}
-        </p>
-      )}
-      {saveError && (
-        <p className="notice error" role="alert">
-          {saveError}
-        </p>
-      )}
+      {searchError && <ToastOnMount message={searchError} tone="error" />}
       <button
         disabled={
           busy ||

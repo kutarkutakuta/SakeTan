@@ -5,6 +5,7 @@ import {
   shopMarkerLevel,
   shopMarkerStatus,
   shopMarkerTitle,
+  shopMarkerZIndex,
 } from "@/lib/shop-marker";
 
 test("shop marker status distinguishes loading, registered, and unregistered shops", () => {
@@ -64,4 +65,24 @@ test("wide views show some labels and the limit grows as users zoom in", () => {
   assert.equal(pickShopLabelIds(shops, 7, undefined, (shop) => shop).size, 8);
   assert.equal(pickShopLabelIds(shops, 11, undefined, (shop) => shop).size, 20);
   assert.equal(pickShopLabelIds(shops, 13, undefined, (shop) => shop).size, 28);
+});
+
+test("visited markers are layered ahead of unvisited markers within the same interaction level", () => {
+  const rankCount = 12;
+  const index = (
+    visited: boolean,
+    brandRank: number,
+    interactionPriority = 0,
+    hasLabel = false,
+  ) =>
+    shopMarkerZIndex({
+      visited,
+      brandRank,
+      brandRankCount: rankCount,
+      interactionPriority,
+      hasLabel,
+    });
+  assert.ok(index(true, 0) > index(false, rankCount - 1, 0, true));
+  assert.ok(index(false, 0, 1) > index(true, rankCount - 1, 0, true));
+  assert.ok(index(true, 4, 0, true) > index(true, 4));
 });

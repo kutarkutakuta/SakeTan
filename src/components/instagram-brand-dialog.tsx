@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ExternalLink, X } from "lucide-react";
 import { useBackdropDismiss, useModalDialog } from "./use-modal-dialog";
-import { useToast } from "./toast-provider";
+import { ToastOnMount, useToast } from "./toast-provider";
 import { RecordDate } from "./record-date";
 import { brandPrefecture } from "@/lib/brand-index";
 import { errorMessage, fetchJson } from "@/lib/client";
@@ -110,7 +110,6 @@ export function InstagramBrandDialog({
   const [loadRequest, setLoadRequest] = useState<{ after?: string }>({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [error, setError] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [breweries, setBreweries] = useState<Brewery[]>([]);
   const [breweryError, setBreweryError] = useState(false);
@@ -188,7 +187,6 @@ export function InstagramBrandDialog({
     if (!canManage || saving.current || !chosen.length) return;
     saving.current = true;
     setBusy(true);
-    setError("");
     const failed = new Set<string>();
     try {
       for (const brand of chosen) {
@@ -198,9 +196,10 @@ export function InstagramBrandDialog({
       if (added) showToast(added + "銘柄を「取扱あり」にしました");
       setSelected(failed);
       if (failed.size)
-        setError(
+        showToast(
           failed.size +
             "銘柄を追加できませんでした。選択したまま再試行できます。",
+          "error",
         );
     } finally {
       saving.current = false;
@@ -232,17 +231,10 @@ export function InstagramBrandDialog({
             <X size={20} aria-hidden="true" />
           </button>
         </header>
-        {error && (
-          <p className="notice error" role="alert">
-            {error}
-          </p>
-        )}
         {!feed &&
           (loadError ? (
             <>
-              <p className="notice error" role="alert">
-                {loadError}
-              </p>
+              <ToastOnMount message={loadError} tone="error" />
               <button
                 type="button"
                 className="button ghost small"
@@ -259,9 +251,10 @@ export function InstagramBrandDialog({
         {feed && (
           <>
             {breweryError && (
-              <p className="muted" role="status">
-                酒蔵一覧を取得できなかったため、銘柄名で照合しています。
-              </p>
+              <ToastOnMount
+                message="酒蔵一覧を取得できなかったため、銘柄名で照合しています。"
+                tone="error"
+              />
             )}
             {batches.map(
               ({ postCount, candidates, breweryCandidates }, index) => (
@@ -353,8 +346,7 @@ export function InstagramBrandDialog({
                                   </>
                                 ) : (
                                   <span className="instagram-brand-excerpt muted">
-                                    <PostDate post={source} />{" "}
-                                    {excerpt.before}
+                                    <PostDate post={source} /> {excerpt.before}
                                     <mark>{excerpt.match}</mark>
                                     {excerpt.after}
                                   </span>
@@ -376,11 +368,7 @@ export function InstagramBrandDialog({
                 </section>
               ),
             )}
-            {loadError && (
-              <p className="notice error" role="alert">
-                {loadError}
-              </p>
-            )}
+            {loadError && <ToastOnMount message={loadError} tone="error" />}
             {!nextCursor && !loading && !loadError && (
               <p className="muted" role="status">
                 取得できる投稿はここまでです。

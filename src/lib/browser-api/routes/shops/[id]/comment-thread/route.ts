@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { configured, supabase } from "@/lib/supabase/browser";
 import type { ShopComment, ShopCommentThread } from "@/lib/types";
+import { shopPostFields } from "@/lib/shop-visits";
 
 export async function GET(
   _request: Request,
@@ -8,10 +9,7 @@ export async function GET(
 ) {
   const id = z.uuid().safeParse((await params).id);
   if (!id.success)
-    return Response.json(
-      { error: "コメントの指定が不正です" },
-      { status: 400 },
-    );
+    return Response.json({ error: "酒屋の指定が不正です" }, { status: 400 });
 
   const db = await supabase();
   if (!db) {
@@ -27,9 +25,7 @@ export async function GET(
   const [commentResult, authResult] = await Promise.all([
     db
       .from("shop_comments")
-      .select(
-        "id,shop_id,user_id,comment,commented_on,is_deleted,posted_anonymously,users(name)",
-      )
+      .select(shopPostFields, { count: "exact" })
       .eq("shop_id", id.data)
       .eq("is_deleted", false)
       .order("created_at", { ascending: false })
@@ -38,7 +34,7 @@ export async function GET(
   ]);
   if (commentResult.error)
     return Response.json(
-      { error: "コメントを取得できませんでした" },
+      { error: "酒帳を取得できませんでした" },
       { status: 500 },
     );
 
@@ -56,6 +52,7 @@ export async function GET(
 
   const response: ShopCommentThread = {
     comments: (commentResult.data ?? []) as unknown as ShopComment[],
+    total: commentResult.count ?? commentResult.data?.length ?? 0,
     userId: user?.is_anonymous ? null : (user?.id ?? null),
     admin,
     ready: configured(),

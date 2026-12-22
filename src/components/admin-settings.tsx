@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { InstagramProfileSettings } from "@/components/instagram-profile-settings";
+import { ToastOnMount } from "@/components/toast-provider";
 import { authorization } from "@/lib/supabase/browser";
 
 export function AdminSettings() {
@@ -41,9 +42,13 @@ export function AdminSettings() {
       )}
       {access === "denied" && <p className="notice">管理者権限が必要です。</p>}
       {access === "error" && (
-        <p className="notice" role="alert">
-          管理者権限を確認できませんでした。
-        </p>
+        <>
+          <ToastOnMount
+            message="管理者権限を確認できませんでした。"
+            tone="error"
+          />
+          <p className="notice">管理画面を表示できません。</p>
+        </>
       )}
     </main>
   );

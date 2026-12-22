@@ -3,6 +3,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { load } from "cheerio";
+import { ShopListCard } from "../src/components/home/shop-list-card";
 import { DirectoryCard } from "../src/components/directory-card";
 import type { Brand, Brewery, Shop } from "../src/lib/types";
 
@@ -292,4 +293,52 @@ test("footprint directory cards retain profile artwork and display view counts",
       );
     }
   }
+});
+
+test("map shop cards show the shared bare-foot badge for visited stores only", () => {
+  const shop: Shop = {
+    id: "visited-shop",
+    name: "試験酒店",
+    name_kana: "しけんさけてん",
+    prefecture: "長野県",
+    city: "長野市",
+    latitude: 36.6,
+    longitude: 138.2,
+    is_active: true,
+  };
+  const noop = () => undefined;
+  const render = (visited: boolean) =>
+    load(
+      renderToStaticMarkup(
+        createElement(ShopListCard, {
+          shop,
+          shopHref: "/shops/visited-shop",
+          visited,
+          brandCount: 0,
+          commentOpen: false,
+          expanded: false,
+          commentCount: 0,
+          loading: false,
+          selected: false,
+          onBrandSelect: noop,
+          onCommentToggle: noop,
+          onHighlight: noop,
+          onSelect: noop,
+          onShopNavigate: noop,
+          onToggleBrands: noop,
+        }),
+      ),
+    );
+  const visited = render(true);
+  assert.equal(visited(".shop-visited-icon").text().trim(), "");
+  assert.equal(visited(".shop-visited-icon").attr("aria-label"), "訪問済み");
+  assert.equal(
+    visited(".shop-card-brand-count > .shop-visited-icon")
+      .next()
+      .hasClass("shop-card-count-dot"),
+    true,
+  );
+  assert.equal(visited(".shop-visited-icon svg circle").length, 10);
+  assert.equal(visited(".shop-visited-icon svg").attr("height"), "19");
+  assert.equal(render(false)(".shop-visited-icon").length, 0);
 });

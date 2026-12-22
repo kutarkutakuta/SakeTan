@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { LogIn, UserRound } from "lucide-react";
+import { LogIn } from "lucide-react";
+import { UserAvatar, type AvatarProfile } from "./user-avatar";
 
 export type HeaderViewer = {
   signedIn: boolean;
   admin?: boolean;
   anonymous: boolean;
   name: string | null;
+  avatar?: AvatarProfile | null;
 };
 
 export function HeaderAuth({
@@ -19,31 +21,25 @@ export function HeaderAuth({
   if (viewer === undefined)
     return (
       <span
-        className="button small ghost header-auth-link header-auth-pending"
+        className="button small ghost header-auth-link header-auth-avatar header-auth-pending"
         role="status"
         aria-label="アカウント情報を確認中"
         aria-busy="true"
       >
-        <UserRound size={17} aria-hidden="true" />
-        <span
-          className="header-auth-label header-auth-placeholder"
-          aria-hidden="true"
-        />
+        <UserAvatar />
       </span>
     );
 
   if (viewer === null || viewer.signedIn)
     return (
       <Link
-        className="button small ghost header-auth-link"
+        className="button small ghost header-auth-link header-auth-avatar"
         href="/account"
         prefetch={false}
         aria-label={viewer?.name ?? "アカウント"}
+        title={viewer?.name ?? "アカウント"}
       >
-        <UserRound size={17} />
-        <span className="account-name header-auth-label">
-          {viewer?.name ?? "アカウント"}
-        </span>
+        <UserAvatar profile={viewer?.avatar} />
       </Link>
     );
 

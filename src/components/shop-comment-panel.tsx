@@ -8,6 +8,7 @@ import { errorMessage, mutate } from "@/lib/client";
 import { useBackdropDismiss } from "./use-modal-dialog";
 import { ShopComments } from "./shop-comments";
 import { useShopCommentThread } from "./shop-comments-loader";
+import { ToastOnMount, ToastProvider } from "./toast-provider";
 import "./shop-detail.css";
 
 type CommentPanelShop = Pick<
@@ -57,6 +58,7 @@ export function ShopCommentPanel({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const swipeStart = useRef<number | null>(null);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
@@ -131,11 +133,14 @@ export function ShopCommentPanel({
     try {
       await mutate({ kind: "shop_comment", shop_id: shop.id, comment: text });
       setComment("");
-      listRef.current?.scrollTo({ top: 0 });
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && formRef.current?.contains(active))
+        active.blur();
       setPosted(true);
       await load();
+      listRef.current?.scrollTo({ top: 0 });
     } catch (reason) {
-      setPostError(errorMessage(reason, "コメントできませんでした"));
+      setPostError(errorMessage(reason, "コメントを投稿できませんでした"));
     } finally {
       setBusy(false);
     }
@@ -152,126 +157,126 @@ export function ShopCommentPanel({
         if (!busy) onClose();
       }}
       onKeyDown={(event) => {
-        if (event.key === "Escape" && !busy) {
+        if (event.key === "Escape") {
           event.preventDefault();
-          onClose();
+          if (!busy) onClose();
         }
       }}
       {...backdrop}
     >
       <div className="shop-detail-comment-panel-inner">
-        <header
-          className="shop-detail-comment-panel-head"
-          onTouchStart={(event) => {
-            swipeStart.current = event.touches[0]?.clientY ?? null;
-          }}
-          onTouchEnd={(event) => {
-            const start = swipeStart.current;
-            swipeStart.current = null;
-            if (
-              !busy &&
-              start !== null &&
-              event.changedTouches[0].clientY - start > 65 &&
-              window.matchMedia("(max-width: 800px)").matches
-            )
-              onClose();
-          }}
-        >
-          <span className="shop-detail-comment-handle" aria-hidden="true" />
-          <div>
-            <h2 id={titleId}>
-              コメント{thread ? `（${thread.comments.length}）` : ""}
-            </h2>
-            <p className="shop-detail-comment-shop-name">{shop.name}</p>
-            {location && <p>{location}</p>}
-          </div>
-          <button
-            ref={closeRef}
-            type="button"
-            className="shop-copy-close"
-            aria-label="閉じる"
-            disabled={busy}
-            onClick={onClose}
-          >
-            <X size={22} aria-hidden="true" />
-          </button>
-        </header>
-        <div
-          ref={listRef}
-          className="shop-detail-comment-scroll"
-          aria-busy={loading}
-        >
-          {error && (
-            <div className="shop-detail-comment-error">
-              <p className="notice error" role="alert">
-                {error}
-              </p>
-              <button
-                className="button small ghost"
-                type="button"
-                disabled={loading}
-                onClick={() => void load()}
-              >
-                再読み込み
-              </button>
-            </div>
-          )}
-          {loading && !thread && !error && (
-            <p className="muted" role="status">
-              コメントを読み込んでいます…
-            </p>
-          )}
-          {thread && (
-            <ShopComments
-              comments={thread.comments}
-              userId={thread.userId}
-              admin={thread.admin}
-              onChanged={() => void load()}
-            />
-          )}
-        </div>
-        {thread?.ready && shop.is_active && (
-          <form
-            className="comment-form shop-detail-comment-compose"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void postComment();
+        <ToastProvider>
+          <header
+            className="shop-detail-comment-panel-head"
+            onTouchStart={(event) => {
+              swipeStart.current = event.touches[0]?.clientY ?? null;
+            }}
+            onTouchEnd={(event) => {
+              const start = swipeStart.current;
+              swipeStart.current = null;
+              if (
+                !busy &&
+                start !== null &&
+                event.changedTouches[0].clientY - start > 65 &&
+                window.matchMedia("(max-width: 800px)").matches
+              )
+                onClose();
             }}
           >
-            <textarea
-              aria-label="コメント"
-              value={comment}
-              onChange={(event) => setComment(event.target.value)}
-              maxLength={1000}
-              disabled={busy}
-              placeholder="コメントを書く"
-              required
-            />
-            {postError && (
-              <p className="notice error" role="alert">
-                {postError}
-              </p>
-            )}
-            {posted && (
-              <p className="muted" role="status">
-                コメントを投稿しました
-              </p>
-            )}
+            <span className="shop-detail-comment-handle" aria-hidden="true" />
+            <div>
+              <h2 id={titleId}>
+                酒帳
+                {thread ? `（${thread.total ?? thread.comments.length}）` : ""}
+              </h2>
+              <p className="shop-detail-comment-shop-name">{shop.name}</p>
+              {location && <p>{location}</p>}
+            </div>
             <button
-              className="button small"
-              type="submit"
-              disabled={busy || !comment.trim()}
+              ref={closeRef}
+              type="button"
+              className="shop-copy-close"
+              aria-label="閉じる"
+              disabled={busy}
+              onClick={onClose}
             >
-              <MessageSquareText size={17} aria-hidden="true" />
-              {busy ? "投稿しています…" : "投稿する"}
+              <X size={22} aria-hidden="true" />
             </button>
-          </form>
-        )}
-        {thread && !thread.ready && (
-          <p className="shop-detail-comment-compose muted">
-            コメント機能を利用できません。
-          </p>
-        )}
+          </header>
+          <div
+            ref={listRef}
+            className="shop-detail-comment-scroll"
+            aria-busy={loading}
+          >
+            {error && (
+              <div className="shop-detail-comment-error">
+                <ToastOnMount message={error} tone="error" />
+                <button
+                  className="button small ghost"
+                  type="button"
+                  disabled={loading}
+                  onClick={() => void load()}
+                >
+                  再読み込み
+                </button>
+              </div>
+            )}
+            {loading && !thread && !error && (
+              <p className="muted" role="status">
+                酒帳を読み込んでいます…
+              </p>
+            )}
+            {thread && (
+              <ShopComments
+                comments={thread.comments}
+                userId={thread.userId}
+                admin={thread.admin}
+                showBrandIcons
+                cardLayout
+                onChanged={() => void load()}
+              />
+            )}
+          </div>
+          {thread?.ready && shop.is_active && (
+            <form
+              ref={formRef}
+              className="comment-form shop-detail-comment-compose"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void postComment();
+              }}
+            >
+              <textarea
+                aria-label="コメント"
+                value={comment}
+                onChange={(event) => {
+                  setComment(event.target.value);
+                  setPosted(false);
+                }}
+                maxLength={1000}
+                rows={1}
+                disabled={busy}
+                placeholder="コメントを書く"
+                required
+              />
+              <button
+                className="button small"
+                type="submit"
+                disabled={busy || !comment.trim()}
+              >
+                <MessageSquareText size={17} aria-hidden="true" />
+                {busy ? "投稿中" : "投稿"}
+              </button>
+              {postError && <ToastOnMount message={postError} tone="error" />}
+              {posted && <ToastOnMount message="コメントを投稿しました" />}
+            </form>
+          )}
+          {thread && !thread.ready && (
+            <p className="shop-detail-comment-compose muted">
+              酒帳を利用できません。
+            </p>
+          )}
+        </ToastProvider>
       </div>
     </dialog>,
     document.body,

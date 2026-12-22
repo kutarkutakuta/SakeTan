@@ -2,20 +2,37 @@
 
 import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
+import { FootprintIcon } from "@/components/footprint-icon";
 import { errorMessage, mutate } from "@/lib/client";
 import type { ShopComment } from "@/lib/types";
-import { dateLabel } from "@/lib/utils";
+import { UserAvatar } from "./user-avatar";
+import { BrandTag } from "./brand-tag";
+import { BrandCardArt } from "./brand-card-art";
+import { compareShopBrands } from "@/lib/shop-brand-order";
 import { CommentText } from "@/components/comment-text";
+import { ToastOnMount } from "./toast-provider";
+import {
+  hasShopPostContent,
+  shopPostActionText,
+} from "@/lib/shop-post-content";
 
 export function ShopComments({
   comments,
   userId = null,
   admin = false,
+  authorInHeader = true,
+  showBrandIcons = false,
+  cardLayout = false,
+  personalLedger = false,
   onChanged,
 }: {
   comments: ShopComment[];
   userId?: string | null;
   admin?: boolean;
+  authorInHeader?: boolean;
+  showBrandIcons?: boolean;
+  cardLayout?: boolean;
+  personalLedger?: boolean;
   onChanged?: (countDelta: number) => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
@@ -25,7 +42,17 @@ export function ShopComments({
   const [error, setError] = useState("");
 
   async function updateComment(item: ShopComment, remove = false) {
-    if (!onChanged || busy || (!remove && !editText.trim())) return;
+    if (
+      !onChanged ||
+      busy ||
+      (!remove &&
+        !hasShopPostContent(
+          item.is_visited === true,
+          item.shop_post_brands?.length ?? 0,
+          editText,
+        ))
+    )
+      return;
     setBusy(true);
     setFeedback("");
     setError("");
@@ -37,10 +64,15 @@ export function ShopComments({
         is_deleted: remove,
       });
       setEditing(null);
-      setFeedback(remove ? "コメントを削除しました" : "コメントを変更しました");
+      setFeedback(remove ? "投稿を削除しました" : "投稿を変更しました");
       onChanged(remove ? -1 : 0);
     } catch (reason) {
-      setError(errorMessage(reason, "変更できませんでした"));
+      setError(
+        errorMessage(
+          reason,
+          remove ? "削除できませんでした" : "変更できませんでした",
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -48,91 +80,232 @@ export function ShopComments({
 
   return (
     <div className="comments-list">
-      {feedback && (
-        <p role="status" className="muted">
-          {feedback}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="notice error">
-          {error}
-        </p>
-      )}
+      {feedback && <ToastOnMount message={feedback} />}
+      {error && <ToastOnMount message={error} tone="error" />}
       {comments.map((item) => {
+        const brands = (item.shop_post_brands ?? [])
+          .flatMap(({ brands }) => (brands ? [brands] : []))
+          .sort(compareShopBrands);
+        const brandCount = item.shop_post_brands?.length ?? 0;
+        const isVisited = item.is_visited === true;
+        const automaticAction = item.comment.trim()
+          ? null
+          : shopPostActionText(isVisited, brandCount);
+        const authorName =
+          item.posted_anonymously || !item.user_id
+            ? "名無しの吞兵衛"
+            : (item.users?.name ?? "名無しの吞兵衛");
+        const showCard = cardLayout || Boolean(item.shops);
+        const shopLocation = [item.shops?.prefecture, item.shops?.city]
+          .filter(Boolean)
+          .join(" ");
+        const authorInTopRow = authorInHeader && Boolean(item.comment.trim());
         const canEdit =
           onChanged && (admin || (userId !== null && item.user_id === userId));
-        return (
-          <article className="comment-item" key={item.id}>
-            <div className="comment-meta">
-              <strong>
-                {item.posted_anonymously
-                  ? "匿名"
-                  : (item.users?.name ?? "ユーザー")}
-              </strong>
-              <span>{dateLabel(item.commented_on)}</span>
-            </div>
-            {canEdit && editing === item.id ? (
-              <form
-                className="comment-edit"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void updateComment(item);
-                }}
-              >
-                <textarea
-                  aria-label="コメントを編集"
-                  value={editText}
-                  onChange={(event) => setEditText(event.target.value)}
-                  maxLength={1000}
-                  required
+        const date = (
+          <time>
+            {(item.created_at
+              ? new Date(item.created_at).toLocaleDateString("sv-SE", {
+                  timeZone: "Asia/Tokyo",
+                })
+              : item.commented_on
+            ).replaceAll("-", ".")}
+          </time>
+        );
+        const visitIcon = isVisited ? (
+          <FootprintIcon
+            className="shop-visited-icon"
+            size={19}
+            aria-label="訪問"
+          />
+        ) : null;
+        const renderAuthor = (action?: string | null) => (
+          <div
+            className={`footprint-author${action ? " footprint-author-visit" : ""}`}
+          >
+            <UserAvatar
+              profile={
+                item.posted_anonymously || !item.user_id ? null : item.users
+              }
+            />
+            <span>
+              {authorName}
+              {action && (
+                <span className="footprint-visit-message">
+                  {` さんが${action}`}
+                </span>
+              )}
+            </span>
+          </div>
+        );
+        const author = renderAuthor(automaticAction);
+        const brandTags = brands.length ? (
+          <ul
+            className="visit-brand-tags"
+            data-brand-icons={showBrandIcons || undefined}
+          >
+            {brands.map((brand) => (
+              <li key={brand.id}>
+                <BrandTag
+                  brand={brand}
+                  href={
+                    personalLedger && brand.is_active === false
+                      ? undefined
+                      : `/brands/${brand.id}${personalLedger ? "?return_to=%2Faccount%23footprints" : ""}`
+                  }
+                  art={
+                    showBrandIcons ? (
+                      <BrandCardArt
+                        brewery={
+                          brand.breweries
+                            ? { ...brand.breweries, icon: null }
+                            : null
+                        }
+                      />
+                    ) : undefined
+                  }
                 />
-                <div className="actions">
-                  <button
-                    className="button small"
-                    type="submit"
-                    disabled={busy}
-                  >
-                    保存
-                  </button>
-                  <button type="button" onClick={() => setEditing(null)}>
-                    キャンセル
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <p>
-                <CommentText>{item.comment}</CommentText>
-              </p>
-            )}
-            {canEdit && editing !== item.id && (
-              <div className="comment-actions">
+              </li>
+            ))}
+          </ul>
+        ) : null;
+        const body =
+          canEdit && editing === item.id ? (
+            <form
+              className="comment-edit"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void updateComment(item);
+              }}
+            >
+              <textarea
+                aria-label="コメントを編集"
+                value={editText}
+                onChange={(event) => setEditText(event.target.value)}
+                maxLength={1000}
+                required={!isVisited && brandCount === 0}
+              />
+              <div className="actions">
                 <button
-                  type="button"
-                  onClick={() => {
-                    setEditing(item.id);
-                    setEditText(item.comment);
-                  }}
+                  className="button small"
+                  type="submit"
+                  disabled={
+                    busy || !hasShopPostContent(isVisited, brandCount, editText)
+                  }
                 >
-                  <Pencil size={15} />
-                  編集
+                  保存
                 </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    if (window.confirm("このコメントを削除しますか？"))
-                      void updateComment(item, true);
-                  }}
-                >
-                  <Trash2 size={15} />
-                  削除
+                <button type="button" onClick={() => setEditing(null)}>
+                  キャンセル
                 </button>
               </div>
+            </form>
+          ) : item.comment.trim() ? (
+            <p>
+              <CommentText>{item.comment}</CommentText>
+            </p>
+          ) : null;
+        const actions = canEdit && editing !== item.id && (
+          <div className="comment-actions">
+            <button
+              type="button"
+              aria-label="編集"
+              title="編集"
+              onClick={() => {
+                setEditing(item.id);
+                setEditText(item.comment);
+              }}
+            >
+              <Pencil size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="削除"
+              title="削除"
+              disabled={busy}
+              onClick={() => {
+                if (window.confirm("この投稿を削除しますか？"))
+                  void updateComment(item, true);
+              }}
+            >
+              <Trash2 size={16} aria-hidden="true" />
+            </button>
+          </div>
+        );
+        return (
+          <article
+            className={`comment-item footprint-ledger${showCard ? " footprint-card" : automaticAction && !brandCount && editing !== item.id ? " footprint-ledger-compact" : ""}`}
+            key={item.id}
+          >
+            {showCard ? (
+              <>
+                <div className="footprint-card-header">
+                  <div className="footprint-card-place">
+                    <span className="footprint-card-stamp" aria-hidden="true">
+                      記
+                    </span>
+                    <div className="footprint-card-identity">
+                      <div className="footprint-card-date">
+                        {date}
+                        {!item.shops && visitIcon}
+                      </div>
+                      {item.shops && (
+                        <>
+                          <div className="footprint-card-shop">
+                            {personalLedger && !item.shops.is_active ? (
+                              <span>{item.shops.name}</span>
+                            ) : (
+                              <a href={`/shops/${item.shop_id}`}>
+                                {item.shops.name}
+                              </a>
+                            )}
+                            {visitIcon}
+                          </div>
+                          {shopLocation && (
+                            <div className="footprint-card-location">
+                              {shopLocation}
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  {actions}
+                  {brandTags && (
+                    <div className="footprint-card-brands">{brandTags}</div>
+                  )}
+                </div>
+                {(!personalLedger || body) && (
+                  <div
+                    className="footprint-card-footer"
+                    data-has-comment={Boolean(body) || undefined}
+                  >
+                    {!personalLedger &&
+                      (canEdit && editing === item.id
+                        ? renderAuthor()
+                        : author)}
+                    {body}
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="footprint-ledger-date">
+                  {date}
+                  {visitIcon}
+                  {authorInTopRow && author}
+                </div>
+                {automaticAction && !authorInTopRow && author}
+                {body}
+                {brandTags}
+                {!automaticAction && !authorInTopRow && author}
+                {actions}
+              </>
             )}
           </article>
         );
       })}
-      {!comments.length && <p className="muted">まだコメントがありません。</p>}
+      {!comments.length && <p className="muted">まだ記帳がありません。</p>}
     </div>
   );
 }

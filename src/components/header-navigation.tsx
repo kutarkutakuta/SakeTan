@@ -16,9 +16,11 @@ import {
   X,
 } from "lucide-react";
 import { HeaderAuth, type HeaderViewer } from "@/components/header-auth";
+import { SakeLedgerIcon } from "@/components/sake-ledger-icon";
 import { BrandBottleArt } from "@/components/brand-card-art";
 import { PlaceCardArt } from "@/components/place-card-art";
 import { latestAnnouncementTime } from "@/lib/announcements";
+import { supabase } from "@/lib/supabase/browser";
 import { fetchJson } from "@/lib/client";
 import { masterRegistrationHref } from "@/lib/master-navigation";
 
@@ -115,6 +117,22 @@ function HistoryLink() {
 
 function DirectoryLinks() {
   const pathname = usePathname();
+  const [showFootprints, setShowFootprints] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const db = await supabase();
+      if (!db) return;
+      const { count } = await db
+        .from("shop_comments")
+        .select("id", { head: true, count: "exact" })
+        .eq("is_deleted", false);
+      if (active) setShowFootprints((count ?? 0) >= 10);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
   return (
     <>
       <Link
@@ -126,7 +144,23 @@ function DirectoryLinks() {
         <Map size={19} aria-hidden="true" />
         <span>地図</span>
       </Link>
-      {directoryLinks.map(({ href, label, icon }) => (
+      {[
+        ...directoryLinks,
+        ...(showFootprints
+          ? [
+              {
+                href: "/visits",
+                label: "酒帳",
+                icon: (
+                  <SakeLedgerIcon
+                    className="header-directory-menu-icon"
+                    size={19}
+                  />
+                ),
+              },
+            ]
+          : []),
+      ].map(({ href, label, icon }) => (
         <Link
           key={href}
           href={href}
@@ -163,17 +197,29 @@ export function HeaderNavigation() {
   const [viewer, setViewer] = useState<HeaderViewer | null>();
 
   useEffect(() => {
-    const controller = new AbortController();
-    void fetchJson<HeaderViewer>(
-      "/api/viewer",
-      { cache: "no-store", signal: controller.signal },
-      "アカウント情報を取得できませんでした",
-    )
-      .then(setViewer)
-      .catch(() => {
-        if (!controller.signal.aborted) setViewer(null);
-      });
-    return () => controller.abort();
+    let controller: AbortController | undefined;
+    function refreshViewer() {
+      controller?.abort();
+      const request = new AbortController();
+      controller = request;
+      void fetchJson<HeaderViewer>(
+        "/api/viewer",
+        { cache: "no-store", signal: request.signal },
+        "アカウント情報を取得できませんでした",
+      )
+        .then((result) => {
+          if (!request.signal.aborted) setViewer(result);
+        })
+        .catch(() => {
+          if (!request.signal.aborted) setViewer(null);
+        });
+    }
+    refreshViewer();
+    window.addEventListener("saketan:profile-changed", refreshViewer);
+    return () => {
+      controller?.abort();
+      window.removeEventListener("saketan:profile-changed", refreshViewer);
+    };
   }, []);
 
   return (
@@ -184,7 +230,7 @@ export function HeaderNavigation() {
 
       <AnnouncementLink current={pathname === "/announcements"} />
 
-      <div className="header-desktop-auth">
+      <div className="header-account">
         <HeaderAuth viewer={viewer} />
       </div>
 
@@ -253,9 +299,6 @@ export function HeaderNavigation() {
               <Plus size={19} aria-hidden="true" />
               新しい酒屋を登録
             </a>
-            <div className="mobile-header-account">
-              <HeaderAuth viewer={viewer} />
-            </div>
           </div>
         </div>
       </details>

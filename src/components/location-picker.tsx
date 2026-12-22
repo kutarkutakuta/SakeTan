@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { errorMessage, fetchJson } from "@/lib/client";
 import { addressComponent, municipality } from "@/lib/google-address";
 import { loadGoogleGeocoding } from "@/lib/google-maps";
+import { ToastOnMount } from "@/components/toast-provider";
 
 type Position = { latitude: number; longitude: number };
 type PlaceSelection = Position & {
@@ -216,9 +217,10 @@ export function LocationPicker({
           </p>
         )}
         {duplicateCheckEnabled && duplicateError && (
-          <p className="location-message error" role="alert">
-            {duplicateError}。時間をおいて再度お試しください。
-          </p>
+          <ToastOnMount
+            message={`${duplicateError}。時間をおいて再度お試しください。`}
+            tone="error"
+          />
         )}
         {duplicateCheckEnabled && exactDuplicate && (
           <section className="duplicate-shop-panel exact" role="alert">
@@ -276,11 +278,7 @@ export function LocationPicker({
           {resolvingArea ? "地域情報を確認しています…" : area || "地域情報なし"}
         </strong>
       </div>
-      {areaError && (
-        <p className="location-message error" role="alert">
-          {areaError}
-        </p>
-      )}
+      {areaError && <ToastOnMount message={areaError} tone="error" />}
       <p className="location-status" aria-live="polite">
         {position
           ? selectedPlace

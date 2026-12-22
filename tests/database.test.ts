@@ -1520,19 +1520,24 @@ test("shop and brewery registration save custom icons atomically", async () => {
     ] as const) {
       const sql = `select public.save_${type}_with_icon(null,$1,null,$2)`;
       await db.exec("savepoint invalid_new_icon");
-      await assert.rejects(db.query(sql, [data, "http://example.com/logo.png"]), /check constraint/);
+      await assert.rejects(
+        db.query(sql, [data, "http://example.com/logo.png"]),
+        /check constraint/,
+      );
       await db.exec("rollback to savepoint invalid_new_icon");
       assert.equal(
-        await scalar<number>(`select count(*)::int from public.${table} where name=$1`, [
-          data.name,
-        ]),
+        await scalar<number>(
+          `select count(*)::int from public.${table} where name=$1`,
+          [data.name],
+        ),
         0,
       );
       const id = await scalar(sql, [data, image]);
       assert.equal(
-        await scalar(`select image_url from public.${type}_icons where ${type}_id=$1 and use_image_url`, [
-          id,
-        ]),
+        await scalar(
+          `select image_url from public.${type}_icons where ${type}_id=$1 and use_image_url`,
+          [id],
+        ),
         image,
       );
     }
@@ -1558,9 +1563,10 @@ test("shop URL icons follow the public setting and can switch back to Instagram"
           name: string;
           icon: { image_url: string; use_image_url: boolean } | null;
           instagram_profile: { image_url: string } | null;
-        }>("select name,icon,instagram_profile from public.shop_directory() where id=$1", [
-          shop,
-        ])
+        }>(
+          "select name,icon,instagram_profile from public.shop_directory() where id=$1",
+          [shop],
+        )
       ).rows[0];
     await db.query(
       "insert into public.shop_instagram_profiles(shop_id,username,image_url) values($1,'test_shop',$2) on conflict (shop_id) do update set image_url=excluded.image_url",
@@ -1572,7 +1578,9 @@ test("shop URL icons follow the public setting and can switch back to Instagram"
     await db.exec("rollback to savepoint shop_icon_permission");
 
     await asUser(admin);
-    await db.exec("update public.instagram_profile_settings set show_publicly=false");
+    await db.exec(
+      "update public.instagram_profile_settings set show_publicly=false",
+    );
     assert.equal(await saveIcon(url), shop);
     assert.deepEqual((await directoryEntry()).icon, {
       image_url: url,
@@ -1581,7 +1589,9 @@ test("shop URL icons follow the public setting and can switch back to Instagram"
     await asUser(null);
     assert.equal((await directoryEntry()).icon, null);
     await asUser(admin);
-    await db.exec("update public.instagram_profile_settings set show_publicly=true");
+    await db.exec(
+      "update public.instagram_profile_settings set show_publicly=true",
+    );
     await asUser(null);
     assert.equal((await directoryEntry()).name, "アイコン検証酒店");
     assert.equal((await directoryEntry()).icon?.image_url, url);
@@ -2383,7 +2393,10 @@ test("only administrators can remove shop brands while preserving their audit tr
   try {
     const target = [shop, otherBrand];
     const status = () =>
-      scalar("select status from public.shop_brands where shop_id=$1 and brand_id=$2", target);
+      scalar(
+        "select status from public.shop_brands where shop_id=$1 and brand_id=$2",
+        target,
+      );
     const remove = () =>
       scalar("select public.admin_remove_shop_brand($1,$2)", target);
     await asUser(alice);
@@ -2405,11 +2418,16 @@ test("only administrators can remove shop brands while preserving their audit tr
     assert.equal(await remove(), relation);
     assert.equal(await status(), "removed");
     assert.equal(
-      await scalar<boolean>("select is_active from public.shop_brands where id=$1", [relation]),
+      await scalar<boolean>(
+        "select is_active from public.shop_brands where id=$1",
+        [relation],
+      ),
       false,
     );
     assert.equal(
-      await scalar("select shop_brand_id from public.sightings where id=$1", [observation]),
+      await scalar("select shop_brand_id from public.sightings where id=$1", [
+        observation,
+      ]),
       relation,
     );
     assert.equal(
@@ -2425,7 +2443,10 @@ test("only administrators can remove shop brands while preserving their audit tr
     await remove();
     await asUser(alice);
     assert.equal(
-      await scalar("select public.set_shop_brand_status($1,$2,'available')", target),
+      await scalar(
+        "select public.set_shop_brand_status($1,$2,'available')",
+        target,
+      ),
       relation,
     );
     assert.equal(await status(), "available");
@@ -2806,7 +2827,10 @@ test("shop directory returns active cards with their displayed brand counts", as
   );
   assert.ok(cards.some((card) => card.id === shop));
   assert.equal(
-    await scalar("select google_place_id from public.shop_directory() where id=$1", [mappedShop]),
+    await scalar(
+      "select google_place_id from public.shop_directory() where id=$1",
+      [mappedShop],
+    ),
     "test-directory-place-id",
   );
   const { rows: totals } = await db.query<{ shop_id: string; total: number }>(
@@ -3345,6 +3369,537 @@ test("current footprint rankings use consecutive positions, growth, rarity and d
         Array.from({ length: 50 }, (_, index) => index + 1),
       );
     }
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
+
+test("personal shop visits are private, atomic and idempotent and confirm availability", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const target = await scalar<string>(
+      "insert into public.shops(name,name_kana,prefecture,latitude,longitude) values('足あと試験店','あしあとしけんてん','東京都',35.6,139.7) returning id",
+    );
+    const targetBrand = await scalar<string>(
+      "insert into public.brands(name,brewery_id) values('足あと試験銘柄',$1) returning id",
+      [brewery],
+    );
+    const visit = "10000000-0000-4000-8000-000000008001";
+    const second = "10000000-0000-4000-8000-000000008002";
+    const invalid = "10000000-0000-4000-8000-000000008003";
+    const record = (
+      id: string,
+      daysAgo: number,
+      brands: string[],
+      memo: string,
+    ) =>
+      scalar<string>(
+        "select public.record_shop_visit($1,$2,(now() at time zone 'Asia/Tokyo')::date-$3::int,$4,$5)",
+        [id, target, daysAgo, brands, memo],
+      );
+    await asUser(alice);
+    assert.equal(
+      await record(visit, 0, [targetBrand, targetBrand], "私人メモ"),
+      visit,
+    );
+    assert.equal(await record(visit, 0, [targetBrand], "私人メモ"), visit);
+    assert.equal(await record(second, 5, [targetBrand], "再訪"), second);
+    assert.equal(
+      await scalar<number>("select count(*)::int from public.shop_visits"),
+      2,
+    );
+    const summary = await scalar<any>("select public.my_shop_visits()");
+    assert.equal(summary.shop_count, 1);
+    assert.equal(summary.prefecture_count, 1);
+    assert.equal(summary.brand_count, 1);
+    assert.equal(summary.visit_count, 2);
+    assert.equal(summary.visits[0].memo, "私人メモ");
+    assert.equal(summary.visits[0].brands.length, 1);
+    assert.equal(
+      await scalar<number>(
+        "select count(*)::int from public.search_shops_by_visit('visited') where id=$1",
+        [target],
+      ),
+      1,
+    );
+    assert.equal(
+      await scalar<number>(
+        "select count(*)::int from public.search_shops_by_visit('unvisited') where id=$1",
+        [target],
+      ),
+      0,
+    );
+    await db.exec("savepoint bad_visit");
+    await assert.rejects(
+      record(
+        invalid,
+        0,
+        [targetBrand, "10000000-0000-4000-8000-000000008004"],
+        "失敗",
+      ),
+      /銘柄が見つかりません/,
+    );
+    await db.exec("rollback to savepoint bad_visit");
+    assert.equal(
+      await scalar<number>("select count(*)::int from public.shop_visits"),
+      2,
+    );
+    await asUser(bob);
+    assert.equal(
+      await scalar<number>("select count(*)::int from public.shop_visits"),
+      0,
+    );
+    assert.equal(
+      await scalar<number>(
+        "select count(*)::int from public.shop_visit_brands",
+      ),
+      0,
+    );
+    assert.equal(
+      (await scalar<any>("select public.my_shop_visits()")).visit_count,
+      0,
+    );
+    assert.equal(
+      await scalar<number>(
+        "select count(*)::int from public.my_visited_shop_ids()",
+      ),
+      0,
+    );
+    assert.equal(
+      await scalar<number>(
+        "select count(*)::int from public.search_shops_by_visit('unvisited') where id=$1",
+        [target],
+      ),
+      1,
+    );
+    await asUser(guest);
+    await db.exec("savepoint guest_visit");
+    await assert.rejects(record(invalid, 0, [], ""), /ログイン/);
+    await db.exec("rollback to savepoint guest_visit");
+    await db.exec("reset role");
+    assert.equal(
+      await scalar<number>(
+        "select count(*)::int from public.sightings si join public.shop_brands sb on sb.id=si.shop_brand_id where sb.shop_id=$1 and sb.brand_id=$2",
+        [target, targetBrand],
+      ),
+      2,
+    );
+    assert.equal(
+      await scalar<number>(
+        "select count(*)::int from public.sightings si join public.shop_brands sb on sb.id=si.shop_brand_id where sb.shop_id=$1 and si.comment is not null",
+        [target],
+      ),
+      0,
+    );
+    assert.equal(
+      await scalar<boolean>(
+        "select last_seen_at=(now() at time zone 'Asia/Tokyo')::date from public.shop_brands where shop_id=$1 and brand_id=$2",
+        [target, targetBrand],
+      ),
+      true,
+    );
+    await asUser(null);
+    await db.exec("savepoint anon_visit");
+    await assert.rejects(
+      db.query("select * from public.shop_visits"),
+      /permission denied/,
+    );
+    await db.exec("rollback to savepoint anon_visit");
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
+
+test("a visit publishes one ordinary shop comment and keeps the visit and comment atomic", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const target = await scalar<string>(
+      "insert into public.shops(name,name_kana,latitude,longitude) values('コメント足あと試験店','こめんとあしあとてん',35.6,139.7) returning id",
+    );
+    const selectedBrand = await scalar<string>(
+      "insert into public.brands(name,brewery_id) values('コメント足あと銘柄',$1) returning id",
+      [brewery],
+    );
+    const visit = "10000000-0000-4000-8000-000000008011";
+    const emptyVisit = "10000000-0000-4000-8000-000000008012";
+    const invalidVisit = "10000000-0000-4000-8000-000000008013";
+    const record = (id: string, selected: string[], comment: string) =>
+      scalar<string>(
+        "select public.record_shop_visit_with_comment($1,$2,(now() at time zone 'Asia/Tokyo')::date,$3,$4)",
+        [id, target, selected, comment],
+      );
+    await asUser(alice);
+    assert.equal(await record(visit, [selectedBrand], "公開コメント"), visit);
+    assert.equal(await record(visit, [selectedBrand], "公開コメント"), visit);
+    assert.equal(await record(emptyVisit, [], "  "), emptyVisit);
+    const summary = await scalar<{
+      visits: { id: string; comment: string | null; memo: string | null }[];
+    }>("select public.my_shop_visits()");
+    assert.equal(
+      summary.visits.find((v) => v.id === visit)?.comment,
+      "公開コメント",
+    );
+    assert.equal(summary.visits.find((v) => v.id === visit)?.memo, null);
+    assert.equal(
+      summary.visits.find((v) => v.id === emptyVisit)?.comment,
+      null,
+    );
+    await db.exec("savepoint invalid_visit_comment");
+    await assert.rejects(
+      record(invalidVisit, [selectedBrand], "長".repeat(1001)),
+      /1000文字以内/,
+    );
+    await db.exec("rollback to savepoint invalid_visit_comment");
+    assert.equal(
+      await scalar<number>(
+        "select count(*)::int from public.shop_visits where shop_id=$1",
+        [target],
+      ),
+      2,
+    );
+    await asUser(null);
+    assert.equal(
+      await scalar<number>(
+        "select count(*)::int from public.shop_comments where shop_id=$1 and comment='公開コメント'",
+        [target],
+      ),
+      1,
+    );
+    await asUser(alice);
+    const commentId = await scalar<string>(
+      "select comment_id from public.shop_visits where id=$1",
+      [visit],
+    );
+    await db.query(
+      "select public.edit_shop_comment($1,'編集したコメント',false)",
+      [commentId],
+    );
+    assert.equal(
+      (
+        await scalar<{ visits: { id: string; comment: string | null }[] }>(
+          "select public.my_shop_visits()",
+        )
+      ).visits.find((v) => v.id === visit)?.comment,
+      "編集したコメント",
+    );
+    await db.query(
+      "select public.edit_shop_comment($1,'編集したコメント',true)",
+      [commentId],
+    );
+    assert.equal(
+      (
+        await scalar<{ visits: { id: string; comment: string | null }[] }>(
+          "select public.my_shop_visits()",
+        )
+      ).visits.find((v) => v.id === visit)?.comment,
+      null,
+    );
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
+
+test("footprints saved from the shared composer use the submission day in Japan", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const target = await scalar<string>(
+      "insert into public.shops(name,name_kana,latitude,longitude) values('投稿日足あと試験','とうこうびあしあとしけん',35.6,139.7) returning id",
+    );
+    const visit = "10000000-0000-4000-8000-000000008021";
+    await asUser(alice);
+    const record = () =>
+      scalar<string>("select public.record_shop_visit_today($1,$2,$3,$4)", [
+        visit,
+        target,
+        [],
+        "",
+      ]);
+    assert.equal(await record(), visit);
+    assert.equal(await record(), visit);
+    assert.equal(
+      await scalar<boolean>(
+        "select visited_on=(now() at time zone 'Asia/Tokyo')::date from public.shop_visits where id=$1",
+        [visit],
+      ),
+      true,
+    );
+    await db.query("select public.post_shop_comment($1,'コメントのみ')", [
+      target,
+    ]);
+    assert.equal(
+      await scalar<number>(
+        "select count(*)::int from public.shop_visits where shop_id=$1",
+        [target],
+      ),
+      1,
+    );
+    assert.equal(
+      await scalar<number>(
+        "select count(*)::int from public.shop_comments where shop_id=$1",
+        [target],
+      ),
+      1,
+    );
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
+test("unified shop posts support all seven valid content combinations and count only visited posts", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const target = await scalar<string>(
+      "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude) values('統合足跡試験','とうごうあしあと','東京都','台東区',35.6,139.7) returning id",
+    );
+    const selectedBrewery = await scalar<string>(
+      "insert into public.breweries(name,name_kana,social_urls) values('統合記帳蔵','とうごうきちょうくら',array['https://www.instagram.com/ledgerbrewery/']) returning id",
+    );
+    await db.query(
+      "insert into public.brewery_instagram_profiles(brewery_id,username,image_url) values($1,'ledgerbrewery','https://scontent.cdninstagram.com/ledgerbrewery.jpg')",
+      [selectedBrewery],
+    );
+    await db.exec(
+      "update public.instagram_profile_settings set show_publicly=true where singleton",
+    );
+    const selectedBrand = await scalar<string>(
+      "insert into public.brands(name,brewery_id,sakenowa_rank) values('統合記帳銘柄',$1,24) returning id",
+      [selectedBrewery],
+    );
+    const nonvisitBrand = await scalar<string>(
+      "insert into public.brands(name) values('未訪問記録専用銘柄') returning id",
+    );
+    const visit = "10000000-0000-4000-8000-000000008041";
+    const comment = "10000000-0000-4000-8000-000000008042";
+    await asUser(alice);
+    const record = (
+      id: string,
+      visited: boolean,
+      body: string,
+      brands: string[] = [],
+    ) =>
+      scalar<string>("select public.record_shop_post($1,$2,$3,$4,$5)", [
+        id,
+        target,
+        visited,
+        brands,
+        body,
+      ]);
+    assert.equal(await record(visit, true, ""), visit);
+    assert.equal(await record(visit, true, ""), visit);
+    assert.equal(await record(comment, false, "コメントのみ"), comment);
+    const brandOnly = "10000000-0000-4000-8000-000000008044";
+    const cases = [
+      [
+        "10000000-0000-4000-8000-000000008045",
+        true,
+        "コメントあり",
+        [selectedBrand],
+      ],
+      ["10000000-0000-4000-8000-000000008046", true, "", [selectedBrand]],
+      ["10000000-0000-4000-8000-000000008047", true, "コメントあり", []],
+      [
+        "10000000-0000-4000-8000-000000008048",
+        false,
+        "コメントあり",
+        [selectedBrand],
+      ],
+      [brandOnly, false, "", [selectedBrand, nonvisitBrand]],
+    ] as const;
+    for (const [id, visited, body, brands] of cases)
+      assert.equal(await record(id, visited, body, [...brands]), id);
+    assert.equal(
+      await record(brandOnly, false, "", [selectedBrand, nonvisitBrand]),
+      brandOnly,
+    );
+    await db.query("select public.edit_shop_comment($1,'説明を追加',false)", [
+      brandOnly,
+    ]);
+    await db.query("select public.edit_shop_comment($1,'',false)", [brandOnly]);
+    assert.equal(
+      await scalar("select comment from public.shop_comments where id=$1", [
+        brandOnly,
+      ]),
+      "",
+    );
+    assert.equal(
+      await scalar(
+        "select count(*)::int from public.shop_post_brands where post_id=$1",
+        [brandOnly],
+      ),
+      2,
+    );
+    await db.exec("set constraints all immediate");
+    const summary = await scalar<any>("select public.my_footprint_posts()");
+    assert.equal(
+      summary.visits.filter((v: any) => v.shop_id === target).length,
+      4,
+    );
+    const recordedBrand = summary.recorded_brands.find(
+      (b: any) => b.id === selectedBrand,
+    );
+    assert.equal(recordedBrand.sakenowa_rank, 24);
+    assert.deepEqual(recordedBrand.breweries.social_urls, [
+      "https://www.instagram.com/ledgerbrewery/",
+    ]);
+    assert.equal(
+      recordedBrand.breweries.instagram_profile.username,
+      "ledgerbrewery",
+    );
+    assert.equal(recordedBrand.encounters.length, 4);
+    assert.equal(summary.brand_count, summary.recorded_brands.length);
+    assert.equal(
+      summary.recorded_brands.find((b: any) => b.id === nonvisitBrand)
+        .encounters.length,
+      1,
+    );
+    assert.equal(recordedBrand.encounters[0].shop_active, true);
+    assert.equal(typeof recordedBrand.encounters[0].created_at, "string");
+    assert.equal(
+      await scalar<number>(
+        "select count(*)::int from public.my_footprint_shop_ids() where shop_id=$1",
+        [target],
+      ),
+      1,
+    );
+    assert.equal(
+      await scalar<number>(
+        "select count(*)::int from public.shop_comments where shop_id=$1 and not is_deleted",
+        [target],
+      ),
+      7,
+    );
+    await db.exec("savepoint blank_comment");
+    await assert.rejects(
+      record("10000000-0000-4000-8000-000000008043", false, " "),
+    );
+    await db.exec("rollback to blank_comment");
+    await db.exec("savepoint empty_edit");
+    await assert.rejects(
+      db.query("select public.edit_shop_comment($1,'',false)", [comment]),
+    );
+    await db.exec("rollback to empty_edit");
+    await asUser(null);
+    const searchCount = (
+      query: string,
+      prefecture: string | null,
+      city: string | null,
+      visitFilter = "all",
+    ) =>
+      scalar<number>(
+        "select count(*)::int from public.search_public_shop_posts($1,$2,$3,$4) where shop_id=$5",
+        [query, prefecture, city, visitFilter, target],
+      );
+    assert.equal(await searchCount("", null, null, "all"), 7);
+    assert.equal(await searchCount("", null, null, "recorded"), 6);
+    assert.equal(await searchCount("コメントのみ", null, null, "all"), 1);
+    assert.equal(await searchCount("コメントのみ", null, null, "recorded"), 0);
+    assert.equal(
+      await searchCount("統合記帳銘柄", "東京都", "台東区", "recorded"),
+      4,
+    );
+    await asUser(alice);
+    await db.query("select public.edit_shop_comment($1,'コメントのみ',true)", [
+      comment,
+    ]);
+    await asUser(null);
+    assert.equal(await searchCount("とうごうあしあと", null, null), 6);
+    assert.equal(await searchCount("統合記帳銘柄", null, null), 4);
+    assert.equal(
+      await searchCount("とうごうきちょうくら", "東京都", "台東区"),
+      4,
+    );
+    assert.equal(await searchCount("統合足跡試験 コメントあり", null, null), 3);
+    assert.equal(
+      await searchCount("統合記帳銘柄", "東京都", null, "visited"),
+      2,
+    );
+    assert.equal(
+      await searchCount("統合記帳銘柄", "東京都", null, "unvisited"),
+      2,
+    );
+    assert.equal(await searchCount("", "東京都", "新宿区"), 0);
+    assert.equal(await searchCount("コメントのみ", null, null), 0);
+    await asUser(alice);
+    await record("10000000-0000-4000-8000-000000008049", false, "一般コメント");
+    await asUser(admin);
+    await record(
+      "10000000-0000-4000-8000-000000008050",
+      false,
+      "管理メッセージ",
+    );
+    await record("10000000-0000-4000-8000-000000008051", true, "管理者の訪問");
+    await record(
+      "10000000-0000-4000-8000-000000008052",
+      false,
+      "管理者の銘柄記録",
+      [selectedBrand],
+    );
+    await asUser(null);
+    const filterCount = (
+      footprint: boolean,
+      brands: boolean,
+      excludeAdmin: boolean,
+      query = "",
+    ) =>
+      scalar<number>(
+        "select count(*)::int from public.search_public_shop_posts($1,'東京都','台東区',$2,$3,$4) where shop_id=$5",
+        [query, footprint, brands, excludeAdmin, target],
+      );
+    assert.equal(await filterCount(true, true, true), 8);
+    assert.equal(await filterCount(true, false, true), 5);
+    assert.equal(await filterCount(false, true, true), 5);
+    assert.equal(await filterCount(false, false, true), 9);
+    assert.equal(await filterCount(false, false, false), 10);
+    assert.equal(await filterCount(false, false, true, "管理メッセージ"), 0);
+    assert.equal(await filterCount(false, false, false, "管理メッセージ"), 1);
+    assert.equal(await filterCount(false, false, true, "一般コメント"), 1);
+    assert.equal(await filterCount(true, true, true, "管理者"), 2);
+    await asUser(alice);
+    await db.query("select public.edit_shop_comment($1,'',true)", [brandOnly]);
+    const afterDeletion = await scalar<any>(
+      "select public.my_footprint_posts()",
+    );
+    assert.equal(afterDeletion.visit_count, summary.visit_count);
+    assert.equal(afterDeletion.brand_count, summary.brand_count - 1);
+    assert.equal(
+      afterDeletion.recorded_brands.some((b: any) => b.id === nonvisitBrand),
+      false,
+    );
+    assert.equal(
+      afterDeletion.recorded_brands.find((b: any) => b.id === selectedBrand)
+        .encounters.length,
+      3,
+    );
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
+test("switching avatar styles preserves the uploaded image and can restore it", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const image = "data:image/png;base64,AA==";
+    await asUser(alice);
+    await db.query("select public.save_my_avatar('custom',$1)", [image]);
+    for (const mode of ["default", "provider", "custom"]) {
+      await db.query("select public.save_my_avatar($1,null)", [mode]);
+      assert.equal(
+        await scalar("select avatar_mode from public.users where id=$1", [
+          alice,
+        ]),
+        mode,
+      );
+      assert.equal(
+        await scalar("select custom_avatar from public.users where id=$1", [
+          alice,
+        ]),
+        image,
+      );
+    }
+    await asUser(guest);
+    await db.exec("savepoint anonymous_avatar");
+    await assert.rejects(
+      db.query("select public.save_my_avatar('default',null)"),
+    );
+    await db.exec("rollback to anonymous_avatar");
   } finally {
     await db.exec("rollback; reset role");
   }

@@ -15,7 +15,7 @@ export function ShopCommentTrigger({
     <button
       type="button"
       className={`shop-comment-trigger${open ? " active" : ""}`}
-      aria-label={`${shopName}のコメント${count}件を表示`}
+      aria-label={`${shopName}の酒帳${count}件を表示`}
       aria-expanded={open}
       aria-haspopup="dialog"
       aria-controls={open ? "latest-shop-comment" : undefined}

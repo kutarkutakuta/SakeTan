@@ -3,11 +3,13 @@
 import { useId, useRef, useState } from "react";
 import { useModalDialog } from "@/components/use-modal-dialog";
 import { errorMessage, fetchJson } from "@/lib/client";
+import { useToast } from "@/components/toast-provider";
+import { queueNavigationToast } from "@/lib/navigation-toast";
 
 export function DeleteAccountButton() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { showToast } = useToast();
   const [keepComments, setKeepComments] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -17,7 +19,6 @@ export function DeleteAccountButton() {
 
   async function deleteAccount() {
     setBusy(true);
-    setError("");
     try {
       await fetchJson(
         "/auth/delete-account",
@@ -28,9 +29,13 @@ export function DeleteAccountButton() {
         },
         "アカウントを削除できませんでした",
       );
+      queueNavigationToast("アカウントを削除しました");
       window.location.replace("/");
     } catch (reason) {
-      setError(errorMessage(reason, "アカウントを削除できませんでした"));
+      showToast(
+        errorMessage(reason, "アカウントを削除できませんでした"),
+        "error",
+      );
       setBusy(false);
     }
   }
@@ -42,7 +47,6 @@ export function DeleteAccountButton() {
         type="button"
         aria-haspopup="dialog"
         onClick={() => {
-          setError("");
           setKeepComments(false);
           setOpen(true);
         }}
@@ -76,11 +80,6 @@ export function DeleteAccountButton() {
           />
           コメントを匿名で残す
         </label>
-        {error && (
-          <p className="notice" role="alert">
-            {error}
-          </p>
-        )}
         <div className="actions">
           <button
             ref={cancelRef}

@@ -24,17 +24,21 @@ export async function GET(request: Request) {
         );
         transferFailed = Boolean(transferError);
       }
-      const response = NextResponse.redirect(
-        new URL(
-          transferFailed
-            ? "/login?error=" +
-                encodeURIComponent(
-                  "ログインしましたが、匿名の操作履歴を引き継げませんでした。",
-                )
-            : safeNext(url.searchParams.get("next")),
-          origin,
-        ),
+      const destination = new URL(
+        transferFailed
+          ? "/login?error=" +
+              encodeURIComponent(
+                "ログインしましたが、匿名の操作履歴を引き継げませんでした。",
+              )
+          : safeNext(url.searchParams.get("next")),
+        origin,
       );
+      if (!transferFailed)
+        destination.searchParams.set(
+          "toast",
+          url.searchParams.get("linking") === "1" ? "linked" : "login",
+        );
+      const response = NextResponse.redirect(destination);
       if (transferToken)
         response.cookies.set(anonymousTransferCookie, "", {
           ...anonymousTransferCookieOptions(),

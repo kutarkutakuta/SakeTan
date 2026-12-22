@@ -18,6 +18,7 @@ import {
   Plus,
   Store,
 } from "lucide-react";
+import { FootprintIcon } from "@/components/footprint-icon";
 import Map from "./map";
 import { ShopCommentPanelLoader } from "./shop-comment-panel";
 import { ShopListCard } from "./home/shop-list-card";
@@ -50,11 +51,17 @@ import {
 import { mapBoundsCenter, visibleShopList } from "@/lib/shop-order";
 import { mapShopCountLabel, mapShopLimit } from "@/lib/shop-api";
 import type { Brand, Bounds, Shop } from "@/lib/types";
+import { loadVisitedShopIds, type VisitFilter } from "@/lib/shop-visits";
 
 type MobileSheetSnap = "peek" | "half" | "full";
 const shopsPerPage = 20;
 const searchShopsPerPage = 10;
 const areaSearchDelay = 300;
+const visitFilterOptions = [
+  ["all", "すべて"],
+  ["unvisited", "未訪問"],
+  ["visited", "訪問済み"],
+] as const;
 
 const emptySearchResults = (): ExploreSearchResult => ({
   brands: [],
@@ -126,6 +133,12 @@ export function Home({
   const [shops, setShops] = useState<Shop[]>(
     initialArea?.shops ?? (initialShop ? [initialShop] : []),
   );
+  const [visitedIds, setVisitedIds] = useState<Set<string> | null>(null);
+  const [visitFilter, setVisitFilter] = useState<VisitFilter>("all");
+  const visitFilterLabel = visitFilterOptions.find(
+    ([value]) => value === visitFilter,
+  )?.[1];
+  const visitFilterRef = useRef<VisitFilter>("all");
   const [shopTotal, setShopTotal] = useState(
     initialArea?.total ?? (initialShop ? 1 : 0),
   );
@@ -172,7 +185,10 @@ export function Home({
   const [resolvingInitialArea, setResolvingInitialArea] = useState(
     ready && !initialArea,
   );
-  const [error, setError] = useState("");
+  const reportError = useCallback(
+    (message: string) => showToast(message, "error"),
+    [showToast],
+  );
   const [mobileSheetSnap, setMobileSheetSnap] =
     useState<MobileSheetSnap>("peek");
   const [draggingSheet, setDraggingSheet] = useState(false);
@@ -222,13 +238,15 @@ export function Home({
     refreshCommentCounts,
     loadingShopId: loadingBrandShop,
     toggleBrands: toggleShopBrands,
-  } = useShopMetadata(visibleShops, shops, setError, commentShops);
+  } = useShopMetadata(visibleShops, shops, reportError, commentShops);
   const openComment = commentShop?.id ?? null;
   function closeComment() {
+    const anchor =
+      document.querySelector<HTMLElement>(
+        '.shop-comment-trigger[aria-expanded="true"]',
+      ) ?? commentAnchorRef.current;
     setCommentShop(null);
-    window.requestAnimationFrame(() =>
-      commentAnchorRef.current?.focus({ preventScroll: true }),
-    );
+    window.requestAnimationFrame(() => anchor?.focus({ preventScroll: true }));
   }
   function toggleShopComment(shopId: string, anchor: HTMLElement) {
     if (openComment === shopId) {
@@ -274,13 +292,14 @@ export function Home({
       areaRequest.current = request;
       setBusy(true);
       setAreaSearchFailed(false);
-      setError("");
       try {
         const params = new URLSearchParams();
         const region = regionRef.current;
         if (region) params.set("prefecture", region.prefecture);
         if (region?.city) params.set("city", region.city);
         if (filter) params.set("brand_id", filter.id);
+        if (visitFilterRef.current !== "all")
+          params.set("visit_filter", visitFilterRef.current);
         if (area)
           Object.entries(area).forEach(([k, v]) => params.set(k, String(v)));
         const data = await fetchJson<{ shops: Shop[]; total: number }>(
@@ -316,7 +335,7 @@ export function Home({
       } catch (e) {
         if (areaRequest.current === request) {
           setAreaSearchFailed(true);
-          setError(errorMessage(e, "検索できませんでした"));
+          reportError(errorMessage(e, "検索できませんでした"));
         }
       } finally {
         if (areaRequest.current === request) {
@@ -325,8 +344,55 @@ export function Home({
         }
       }
     },
-    [cancelAreaSearch, collapseBrands, syncSelectedShopUrl],
+    [cancelAreaSearch, collapseBrands, reportError, syncSelectedShopUrl],
   );
+
+  useEffect(() => {
+    if (!ready) return;
+    const controller = new AbortController();
+    void loadVisitedShopIds(controller.signal)
+      .then((ids) => {
+        if (controller.signal.aborted) return;
+        setVisitedIds(ids);
+        const requested = new URLSearchParams(window.location.search).get(
+          "visit_filter",
+        );
+        if (ids && (requested === "visited" || requested === "unvisited")) {
+          visitFilterRef.current = requested;
+          setVisitFilter(requested);
+          manualMapFocus.current = true;
+          searchAtLocation.current = false;
+          setResolvingInitialArea(false);
+          void loadShops(
+            initialBrand,
+            undefined,
+            Boolean(initialShop),
+            undefined,
+            requested === "visited" && !initialShop,
+          );
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          showToast("訪問済みの酒屋を取得できませんでした", "error");
+      });
+    return () => controller.abort();
+  }, [ready, initialBrand, initialShop, loadShops, showToast]);
+
+  function changeVisitFilter(value: VisitFilter) {
+    if (visitFilterRef.current === value) return;
+    manualMapFocus.current = true;
+    searchAtLocation.current = false;
+    setResolvingInitialArea(false);
+    visitFilterRef.current = value;
+    setVisitFilter(value);
+    const url = new URL(window.location.href);
+    if (value === "all") url.searchParams.delete("visit_filter");
+    else url.searchParams.set("visit_filter", value);
+    window.history.replaceState(window.history.state, "", url);
+    loadedAreaKey.current = undefined;
+    void loadShops(brand, mapBoundsRef.current, true);
+  }
 
   function handleMapBounds(area: Bounds) {
     const previous = mapBoundsRef.current;
@@ -447,14 +513,14 @@ export function Home({
           });
       } catch (e) {
         if (!abort.signal.aborted)
-          setError(errorMessage(e, "検索できませんでした"));
+          reportError(errorMessage(e, "検索できませんでした"));
       }
     }, 250);
     return () => {
       clearTimeout(timer);
       abort.abort();
     };
-  }, [query, searchLatitude, searchLongitude]);
+  }, [query, reportError, searchLatitude, searchLongitude]);
 
   async function loadMoreSearchShops() {
     const normalizedQuery = query.trim();
@@ -487,7 +553,7 @@ export function Home({
       });
     } catch (e) {
       if (seq === searchSequence.current)
-        setError(errorMessage(e, "検索できませんでした"));
+        reportError(errorMessage(e, "検索できませんでした"));
     } finally {
       if (seq === searchSequence.current) setLoadingMoreSearchShops(false);
     }
@@ -561,6 +627,8 @@ export function Home({
     regionRef.current = undefined;
     setRegion(undefined);
     setBrand(null);
+    visitFilterRef.current = "all";
+    setVisitFilter("all");
     setQuery("");
     setResults(emptySearchResults());
     setShops([shop]);
@@ -577,6 +645,7 @@ export function Home({
     const url = new URL(window.location.href);
     url.searchParams.delete("brand_id");
     url.searchParams.delete("map_prefecture");
+    url.searchParams.delete("visit_filter");
     setMapRegionParams(url.searchParams);
     window.history.replaceState(window.history.state, "", url);
     selectShop(shop, false, true);
@@ -611,6 +680,10 @@ export function Home({
     recenter = true,
   ) {
     setSelected(shop.id);
+    if (commentShop && commentShop.id !== shop.id) {
+      commentAnchorRef.current = null;
+      setCommentShop(shop);
+    }
     syncSelectedShopUrl(shop.id);
     if (
       recenter &&
@@ -668,8 +741,9 @@ export function Home({
       event.currentTarget.releasePointerCapture(event.pointerId);
   }
   const returnPathForShop = useCallback(
-    (shopId: string) => mapReturnPath({ brandId: brand?.id, shopId, region }),
-    [brand?.id, region],
+    (shopId: string) =>
+      mapReturnPath({ brandId: brand?.id, shopId, region, visitFilter }),
+    [brand?.id, region, visitFilter],
   );
   const shopPagePath = useCallback(
     (shopId: string) => mapAwareShopPath(shopId, returnPathForShop(shopId)),
@@ -794,11 +868,6 @@ export function Home({
                 )}
               </button>
             </div>
-            {error && (
-              <p className="notice error" role="alert">
-                {error}
-              </p>
-            )}
             <div
               ref={shopListRef}
               id="map-shop-list"
@@ -832,6 +901,7 @@ export function Home({
                     selected={selected === s.id}
                     shop={s}
                     shopHref={shopPagePath(s.id)}
+                    visited={visitedIds?.has(s.id)}
                   />
                 );
               })}
@@ -846,14 +916,18 @@ export function Home({
                     {resolvingInitialArea
                       ? "現在地周辺の酒屋を探しています"
                       : ready
-                        ? "このエリアの酒屋はまだありません"
+                        ? visitFilter === "all"
+                          ? "このエリアの酒屋はまだありません"
+                          : "条件に合う酒屋がありません"
                         : "酒屋との出会いは、ここから。"}
                   </h3>
                   <p>
                     {resolvingInitialArea
                       ? "位置情報を確認しています。"
                       : ready
-                        ? "地図を動かしてエリアを広げるか、知っている酒屋を登録してみましょう。"
+                        ? visitFilter === "all"
+                          ? "地図を動かしてエリアを広げるか、知っている酒屋を登録してみましょう。"
+                          : "地図を動かすか、訪問状況の絞り込みを変更してください。"
                         : "接続設定後、銘柄を検索したり、酒屋での発見を記録できます。"}
                   </p>
                 </div>
@@ -894,10 +968,16 @@ export function Home({
         <section className="map-panel" aria-label="酒屋マップ">
           <Map
             shops={shops}
+            visitedShopIds={visitedIds ?? undefined}
             brandTotals={shopBrandTotals}
             selected={selected}
             highlighted={focusedShop}
             onSelect={(id) => {
+              if (id === selected) {
+                prepareShopNavigation(id);
+                window.location.assign(shopPagePath(id));
+                return;
+              }
               const shop = shops.find((item) => item.id === id);
               if (shop) selectShop(shop, true, true, false);
             }}
@@ -910,124 +990,177 @@ export function Home({
             mobileSelectionOffsetY={56}
           />
           <div className="map-search-controls">
-            <div
-              id="mobile-search-area"
-              className={`search-area${mobileSearchOpen ? " mobile-search-open" : ""}`}
-              onBlur={closeMobileSearchOnFocusOut}
-            >
-              <div className="search-row">
-                <label className="searchbox">
-                  <Search size={21} />
-                  <input
-                    ref={searchInputRef}
-                    value={query}
-                    onChange={(e) => {
-                      setHideSearchResults(false);
-                      setQuery(e.target.value);
-                    }}
-                    placeholder="銘柄名・酒蔵名・酒屋名で検索"
-                    aria-label="銘柄名・酒蔵名・酒屋名で検索"
-                  />
-                  {query && (
-                    <button
-                      onClick={() => {
+            <div className="map-control-row">
+              <div
+                id="mobile-search-area"
+                className={`search-area${mobileSearchOpen ? " mobile-search-open" : ""}`}
+                onBlur={closeMobileSearchOnFocusOut}
+              >
+                <div className="search-row">
+                  <label className="searchbox">
+                    <Search size={21} />
+                    <input
+                      ref={searchInputRef}
+                      value={query}
+                      onChange={(e) => {
                         setHideSearchResults(false);
-                        setQuery("");
+                        setQuery(e.target.value);
                       }}
-                      aria-label="検索をクリア"
-                    >
-                      <X size={18} />
-                    </button>
-                  )}
-                </label>
+                      placeholder="銘柄名・酒蔵名・酒屋名で検索"
+                      aria-label="銘柄名・酒蔵名・酒屋名で検索"
+                    />
+                    {query && (
+                      <button
+                        onClick={() => {
+                          setHideSearchResults(false);
+                          setQuery("");
+                        }}
+                        aria-label="検索をクリア"
+                      >
+                        <X size={18} />
+                      </button>
+                    )}
+                  </label>
+                  <button
+                    type="button"
+                    className="icon-button map-search-close"
+                    aria-label="検索を閉じる"
+                    onClick={() => {
+                      setMobileSearchOpen(false);
+                      window.requestAnimationFrame(() =>
+                        searchToggleRef.current?.focus(),
+                      );
+                    }}
+                  >
+                    <ChevronUp size={21} aria-hidden="true" />
+                  </button>
+                  <ExplorePickerButtons
+                    className="explore-picker-desktop"
+                    onOpen={setPicker}
+                  />
+                </div>
+                {activeFilters}
+                {query.trim() && !hideSearchResults && (
+                  <ExploreSearchResults
+                    results={results}
+                    distanceFrom={
+                      searchOrigin
+                        ? userLocation
+                          ? "現在地"
+                          : "地図の中心"
+                        : undefined
+                    }
+                    loadingMore={loadingMoreSearchShops}
+                    brandTotals={shopBrandTotals}
+                    commentCounts={commentCounts}
+                    openCommentId={openComment}
+                    onChooseBrand={chooseBrand}
+                    onChooseShop={chooseShop}
+                    onToggleComment={toggleShopComment}
+                    shopHref={shopPagePath}
+                    onShopNavigate={prepareShopNavigation}
+                    onLoadMore={loadMoreSearchShops}
+                  />
+                )}
+              </div>
+              <div className="map-top">
                 <button
+                  ref={searchToggleRef}
                   type="button"
-                  className="icon-button map-search-close"
-                  aria-label="検索を閉じる"
+                  className="icon-button map-search-toggle"
+                  aria-controls="mobile-search-area"
+                  aria-expanded={mobileSearchOpen}
+                  aria-label="検索を開く"
                   onClick={() => {
-                    setMobileSearchOpen(false);
+                    setMobileSearchOpen(true);
                     window.requestAnimationFrame(() =>
-                      searchToggleRef.current?.focus(),
+                      searchInputRef.current?.focus(),
                     );
                   }}
                 >
-                  <ChevronUp size={21} aria-hidden="true" />
+                  <Search size={21} aria-hidden="true" />
                 </button>
                 <ExplorePickerButtons
-                  className="explore-picker-desktop"
+                  className="explore-picker-mobile"
                   onOpen={setPicker}
                 />
-              </div>
-              {activeFilters}
-              {query.trim() && !hideSearchResults && (
-                <ExploreSearchResults
-                  results={results}
-                  distanceFrom={
-                    searchOrigin
-                      ? userLocation
-                        ? "現在地"
-                        : "地図の中心"
-                      : undefined
+                <button
+                  className="icon-button"
+                  aria-label="現在地に移動"
+                  onClick={() =>
+                    navigator.geolocation?.getCurrentPosition(
+                      (p) => {
+                        rememberCurrentPosition(p);
+                        const location: [number, number] = [
+                          p.coords.latitude,
+                          p.coords.longitude,
+                        ];
+                        setPreserveMapZoom(false);
+                        setTargetZoom(undefined);
+                        setUserLocation(location);
+                        setCenter(location);
+                      },
+                      () =>
+                        reportError(
+                          "現在地を取得できませんでした。地図からエリアを選んでください。",
+                        ),
+                    )
                   }
-                  loadingMore={loadingMoreSearchShops}
-                  brandTotals={shopBrandTotals}
-                  commentCounts={commentCounts}
-                  openCommentId={openComment}
-                  onChooseBrand={chooseBrand}
-                  onChooseShop={chooseShop}
-                  onToggleComment={toggleShopComment}
-                  shopHref={shopPagePath}
-                  onShopNavigate={prepareShopNavigation}
-                  onLoadMore={loadMoreSearchShops}
-                />
-              )}
-            </div>
-            <div className="map-top">
-              <button
-                ref={searchToggleRef}
-                type="button"
-                className="icon-button map-search-toggle"
-                aria-controls="mobile-search-area"
-                aria-expanded={mobileSearchOpen}
-                aria-label="検索を開く"
-                onClick={() => {
-                  setMobileSearchOpen(true);
-                  window.requestAnimationFrame(() =>
-                    searchInputRef.current?.focus(),
-                  );
-                }}
-              >
-                <Search size={21} aria-hidden="true" />
-              </button>
-              <ExplorePickerButtons
-                className="explore-picker-mobile"
-                onOpen={setPicker}
-              />
-              <button
-                className="icon-button"
-                aria-label="現在地に移動"
-                onClick={() =>
-                  navigator.geolocation?.getCurrentPosition(
-                    (p) => {
-                      rememberCurrentPosition(p);
-                      const location: [number, number] = [
-                        p.coords.latitude,
-                        p.coords.longitude,
-                      ];
-                      setPreserveMapZoom(false);
-                      setTargetZoom(undefined);
-                      setUserLocation(location);
-                      setCenter(location);
-                    },
-                    () =>
-                      setError(
-                        "現在地を取得できませんでした。地図からエリアを選んでください。",
-                      ),
-                  )
-                }
-              >
-                <LocateFixed size={22} />
-              </button>
+                >
+                  <LocateFixed size={22} />
+                </button>
+                {visitedIds !== null && (
+                  <details
+                    className="map-visit-filter"
+                    data-active={visitFilter !== "all"}
+                    onBlur={(event) => {
+                      if (!event.currentTarget.contains(event.relatedTarget)) {
+                        event.currentTarget.open = false;
+                      }
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape" && event.currentTarget.open) {
+                        event.preventDefault();
+                        event.currentTarget.open = false;
+                        event.currentTarget.querySelector("summary")?.focus();
+                      }
+                    }}
+                  >
+                    <summary
+                      className="icon-button map-visit-filter-trigger"
+                      aria-label={`訪問状況：${visitFilterLabel}`}
+                    >
+                      <FootprintIcon size={18} aria-hidden="true" />
+                      <span>{visitFilterLabel}</span>
+                      <ChevronDown size={12} aria-hidden="true" />
+                    </summary>
+                    <div
+                      className="map-visit-filter-options"
+                      role="group"
+                      aria-label="訪問状況で酒屋を絞り込む"
+                    >
+                      {visitFilterOptions.map(([value, label]) => (
+                        <button
+                          key={value}
+                          type="button"
+                          aria-pressed={visitFilter === value}
+                          onClick={(event) => {
+                            const filter =
+                              event.currentTarget.closest("details");
+                            if (filter) {
+                              filter.open = false;
+                              filter.querySelector("summary")?.focus();
+                            }
+                            changeVisitFilter(value);
+                          }}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </details>
+                )}
+              </div>
             </div>
             {(resolvingInitialArea || busy || areaSearchFailed) && (
               <div className="area-search-feedback">

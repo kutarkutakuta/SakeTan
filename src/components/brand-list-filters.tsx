@@ -53,6 +53,7 @@ export function BrandListFilters<Sort extends string>({
   additionalFilters?: {
     options?: ReactNode;
     chips: readonly FilterChipProps[];
+    active?: boolean;
     chipActions?: ReactNode;
     onClear: () => void;
   };
@@ -76,7 +77,7 @@ export function BrandListFilters<Sort extends string>({
   const hasChips =
     selectedPrefectures.size > 0 || Boolean(additionalFilters?.chips.length);
   const hasFilterSettings =
-    sort !== defaultSort || (showPrefectureOptions && hasChips);
+    sort !== defaultSort || hasChips || additionalFilters?.active;
   const dialogLabel = additionalFilters?.options
     ? "絞り込み・並び順"
     : showPrefectureOptions

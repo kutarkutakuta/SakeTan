@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Link2Off } from "lucide-react";
 import { useToast } from "@/components/toast-provider";
+import { queueNavigationToast } from "@/lib/navigation-toast";
 import { errorMessage, fetchJson } from "@/lib/client";
 import {
   identityProviderNames,
@@ -69,7 +70,7 @@ export function IdentityManager({
         next.add(identity.identityId);
         return next;
       });
-      showToast(`${providerName}との連携を解除しました`);
+      queueNavigationToast(`${providerName}との連携を解除しました`);
       window.location.reload();
     } catch (reason) {
       showToast(

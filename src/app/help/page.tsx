@@ -5,7 +5,6 @@ import { BrandIllustration } from "@/components/brand-illustration";
 import { HelpAccountLink } from "@/components/help-account-link";
 import {
   ArrowDown,
-  ArrowLeft,
   ArrowRight,
   CircleAlert,
   Database,
@@ -35,11 +34,6 @@ export const metadata: Metadata = {
 export default function HelpPage() {
   return (
     <main id="main" className="page info-page">
-      <Link className="back" href="/">
-        <ArrowLeft size={17} aria-hidden="true" />
-        地図に戻る
-      </Link>
-
       <section className="info-hero" aria-labelledby="help-title">
         <div className="info-hero-copy">
           <h1 id="help-title">さけのありかについて</h1>

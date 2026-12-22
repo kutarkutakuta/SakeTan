@@ -28,6 +28,7 @@ const entryParamNames = [
   "map_prefecture",
   "region_prefecture",
   "region_city",
+  "visit_filter",
   "error",
 ] as const;
 

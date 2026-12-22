@@ -21,7 +21,9 @@ export function InstagramProfileArt({
   interactive?: boolean;
 }) {
   if (!account || account.is_active === false) return fallback;
-  const customImage = account.icon?.use_image_url ? account.icon.image_url : null;
+  const customImage = account.icon?.use_image_url
+    ? account.icon.image_url
+    : null;
   const profile = customImage
     ? null
     : account.social_urls?.map(instagramUsername).find(Boolean);
@@ -63,11 +65,15 @@ function ProfileImage({
   fallback: ReactNode;
   customImage: boolean;
 }) {
-  const [loaded, setLoaded] = useState(false);
+  const [status, setStatus] = useState<"loading" | "loaded" | "failed">(
+    "loading",
+  );
+  const loaded = status === "loaded";
   const previewId = useId();
   const anchorName = `--instagram-profile-${previewId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const previewRef = useRef<HTMLSpanElement>(null);
   const pinned = useRef(false);
+  if (status === "failed" && fallback === null) return null;
   const thumbnail = (
     <Image
       unoptimized
@@ -77,8 +83,8 @@ function ProfileImage({
       height={36}
       loading={eager ? "eager" : "lazy"}
       referrerPolicy="no-referrer"
-      onLoad={() => setLoaded(true)}
-      onError={() => setLoaded(false)}
+      onLoad={() => setStatus("loaded")}
+      onError={() => setStatus("failed")}
     />
   );
 

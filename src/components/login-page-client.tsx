@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { LoginOptions } from "@/components/login-options";
 import { BrandIllustration } from "@/components/brand-illustration";
 import { ToastOnMount } from "@/components/toast-provider";
@@ -34,10 +33,6 @@ export function LoginPageClient() {
 
   return (
     <main id="main" className="page narrow">
-      <a className="back" href={next}>
-        <ArrowLeft size={17} />
-        戻る
-      </a>
       <section className="card login-page-card">
         <div className="login-brand-banner">
           <span className="logo-title">さけのありか</span>

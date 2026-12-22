@@ -3,7 +3,7 @@ import { createBrowserClient } from "@supabase/ssr";
 export const configured = () =>
   Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   );
 
 let client: ReturnType<typeof createBrowserClient> | null = null;
@@ -31,9 +31,13 @@ export async function viewerIdentity() {
   const anonymous = Boolean(user?.is_anonymous);
   const { data: profile } =
     db && user
-      ? await db.from("users").select("name").eq("id", user.id).maybeSingle()
+      ? await db
+          .from("users")
+          .select("name,image_url,avatar_mode,custom_avatar")
+          .eq("id", user.id)
+          .maybeSingle()
       : { data: null };
-  return { user, anonymous, name: profile?.name ?? null };
+  return { user, anonymous, name: profile?.name ?? null, profile };
 }
 
 export async function authorization() {

@@ -6,6 +6,7 @@ import {
   loadGooglePlaces,
 } from "@/lib/google-maps";
 import { addressComponent, municipality } from "@/lib/google-address";
+import { ToastOnMount } from "@/components/toast-provider";
 
 type Position = { latitude: number; longitude: number };
 type PlaceSelection = Position & {
@@ -202,11 +203,7 @@ export default function LocationPickerMap({
   return (
     <>
       <div ref={searchElement} className="place-search" />
-      {error && (
-        <p className="location-message error" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <ToastOnMount message={error} tone="error" />}
       {children}
       <div
         ref={element}

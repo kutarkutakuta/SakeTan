@@ -13,6 +13,7 @@ import { brandPrefectureMapPath } from "@/lib/map-view";
 import { currentPrefecture } from "@/lib/current-prefecture";
 import { supabase } from "@/lib/supabase/browser";
 import { ShopCardArt } from "./shop-card-art";
+import { ToastOnMount } from "./toast-provider";
 
 export function BrandShopList({
   brandId,
@@ -41,7 +42,9 @@ export function BrandShopList({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const choseInitialPrefecture = useRef(false);
-  const [localPrefecture, setLocalPrefecture] = useState<string | null | undefined>();
+  const [localPrefecture, setLocalPrefecture] = useState<
+    string | null | undefined
+  >();
 
   useEffect(() => {
     let active = true;
@@ -97,10 +100,17 @@ export function BrandShopList({
     return { groups, regionRows: [...regions] };
   }, [shops]);
   useEffect(() => {
-    if (loading || localPrefecture === undefined || !groups.length || choseInitialPrefecture.current)
+    if (
+      loading ||
+      localPrefecture === undefined ||
+      !groups.length ||
+      choseInitialPrefecture.current
+    )
       return;
     choseInitialPrefecture.current = true;
-    const localGroup = groups.find(({ prefecture }) => prefecture === localPrefecture);
+    const localGroup = groups.find(
+      ({ prefecture }) => prefecture === localPrefecture,
+    );
     if (localGroup) setSelectedPrefectures(new Set([localGroup.prefecture]));
   }, [groups, localPrefecture, loading]);
   const selectedShopCount = groups.reduce(
@@ -140,12 +150,17 @@ export function BrandShopList({
             {selectedShopCount ? (
               <>
                 <span role="status">{selectedShopCount}店を表示中</span>
-                <button type="button" onClick={() => setSelectedPrefectures(new Set())}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPrefectures(new Set())}
+                >
                   選択を解除
                 </button>
               </>
             ) : (
-              <span>地方・都道府県を選ぶと取扱店舗を表示します（複数選択可）。</span>
+              <span>
+                地方・都道府県を選ぶと取扱店舗を表示します（複数選択可）。
+              </span>
             )}
           </div>
           <div
@@ -175,7 +190,10 @@ export function BrandShopList({
                             : false
                       }
                       aria-controls={entries
-                        .map(({ prefecture }) => `${id}-${encodeURIComponent(prefecture)}`)
+                        .map(
+                          ({ prefecture }) =>
+                            `${id}-${encodeURIComponent(prefecture)}`,
+                        )
                         .join(" ")}
                       onClick={() => togglePrefectures(entries)}
                     >
@@ -193,7 +211,9 @@ export function BrandShopList({
                           key={group.prefecture}
                           type="button"
                           aria-label={`${group.prefecture} ${group.shops.length}店舗`}
-                          aria-pressed={selectedPrefectures.has(group.prefecture)}
+                          aria-pressed={selectedPrefectures.has(
+                            group.prefecture,
+                          )}
                           aria-controls={`${id}-${encodeURIComponent(group.prefecture)}`}
                           onClick={() => togglePrefectures([group])}
                         >
@@ -275,9 +295,7 @@ export function BrandShopList({
       )}
       {error && (
         <>
-          <p className="notice error" role="alert">
-            {error}
-          </p>
+          <ToastOnMount message={error} tone="error" />
           <button
             className="button ghost small"
             type="button"

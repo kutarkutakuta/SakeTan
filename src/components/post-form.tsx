@@ -116,8 +116,9 @@ export function PostForm({
   const [commentOpen, setCommentOpen] = useState(false);
   const commentButtonRef = useRef<HTMLButtonElement>(null);
   const commentThread = useShopCommentThread(shop.id, commentOpen);
-  const commentCount = commentThread.thread?.comments.length ?? initialCommentCount;
-  const commentLabel = commentCount == null ? "コメント" : `コメント ${commentCount}件`;
+  const commentCount =
+    commentThread.thread?.comments.length ?? initialCommentCount;
+  const commentLabel = commentCount == null ? "酒帳" : `酒帳 ${commentCount}件`;
   const [instagramOpen, setInstagramOpen] = useState(false);
   const requestTitleId = useId();
   const requestDialogRef = useRef<HTMLDialogElement>(null);
@@ -130,10 +131,8 @@ export function PostForm({
     [],
   );
   const [requestBreweryBusy, setRequestBreweryBusy] = useState(false);
-  const [requestBreweryError, setRequestBreweryError] = useState("");
   const [requestNote, setRequestNote] = useState("");
   const [requestBusy, setRequestBusy] = useState(false);
-  const [requestError, setRequestError] = useState("");
   const [copyDirection, setCopyDirection] =
     useState<ShopBrandCopyDirection | null>(null);
   const [brandInfoSaving, setBrandInfoSaving] = useState(false);
@@ -181,12 +180,10 @@ export function PostForm({
     if (requestBreweryId || !requestOpen || !requestBreweryName.trim()) {
       setRequestBreweryResults([]);
       setRequestBreweryBusy(false);
-      setRequestBreweryError("");
       return;
     }
     const abort = new AbortController();
     setRequestBreweryBusy(true);
-    setRequestBreweryError("");
     const timer = setTimeout(async () => {
       try {
         const data = await fetchJson<Brewery[]>(
@@ -199,8 +196,9 @@ export function PostForm({
         );
       } catch (reason) {
         if (!abort.signal.aborted)
-          setRequestBreweryError(
+          showToast(
             errorMessage(reason, "酒蔵候補を取得できませんでした"),
+            "error",
           );
       } finally {
         if (!abort.signal.aborted) setRequestBreweryBusy(false);
@@ -210,7 +208,7 @@ export function PostForm({
       clearTimeout(timer);
       abort.abort();
     };
-  }, [requestBreweryId, requestBreweryName, requestOpen]);
+  }, [requestBreweryId, requestBreweryName, requestOpen, showToast]);
 
   const isBrowsingCatalog =
     query.trim().length > 0 || selectedPrefectures.size > 0;
@@ -386,7 +384,9 @@ export function PostForm({
           reason: null,
         });
         onRelationStatusChange(brand.id, nextStatus);
-        showToast(`${brand.name}を「${statusLabels[nextStatus]}」に変更しました`);
+        showToast(
+          `${brand.name}を「${statusLabels[nextStatus]}」に変更しました`,
+        );
       }
     } catch (reason) {
       showToast(
@@ -411,7 +411,6 @@ export function PostForm({
     setRequestBreweryName("");
     setRequestBreweryResults([]);
     setRequestNote("");
-    setRequestError("");
     setRequestSource(source);
   }
 
@@ -426,11 +425,10 @@ export function PostForm({
     const requestedBreweryName = requestBreweryName.trim();
     if (requestBusy) return;
     if (!brandName || !requestedBreweryName) {
-      setRequestError("銘柄名と酒蔵名を入力してください。");
+      showToast("銘柄名と酒蔵名を入力してください。", "error");
       return;
     }
     setRequestBusy(true);
-    setRequestError("");
     try {
       const result = await mutate<string>(
         {
@@ -464,7 +462,7 @@ export function PostForm({
       closeBrandRequest();
       showToast(`「${brandName}」を申請中の銘柄として追加しました`);
     } catch (reason) {
-      setRequestError(errorMessage(reason, "登録を申請できませんでした"));
+      showToast(errorMessage(reason, "登録を申請できませんでした"), "error");
     } finally {
       setRequestBusy(false);
     }
@@ -497,7 +495,9 @@ export function PostForm({
             onClick={() => setInstagramOpen(true)}
           >
             <FileSearch size={16} aria-hidden="true" />
-            <span className="post-header-action-label">Instagramから銘柄を探す</span>
+            <span className="post-header-action-label">
+              Instagramから銘柄を探す
+            </span>
             <span className="post-header-action-mobile-label">銘柄検索</span>
           </button>
         )}
@@ -514,7 +514,10 @@ export function PostForm({
           <MessageSquareText size={16} aria-hidden="true" />
           <span className="post-header-action-label">{commentLabel}</span>
           {commentCount != null && (
-            <span className="post-header-action-mobile-label" aria-hidden="true">
+            <span
+              className="post-header-action-mobile-label"
+              aria-hidden="true"
+            >
               {commentCount > 99 ? "99+" : commentCount}
             </span>
           )}
@@ -566,7 +569,9 @@ export function PostForm({
                   </button>
                   <button
                     type="button"
-                    disabled={!availableCount || working.size > 0 || requestBusy}
+                    disabled={
+                      !availableCount || working.size > 0 || requestBusy
+                    }
                     aria-haspopup="dialog"
                     onClick={() => chooseCopyDirection("to")}
                   >
@@ -721,8 +726,7 @@ export function PostForm({
                           void changeStatus(
                             brand,
                             event.currentTarget.value as
-                              | ShopBrandStatus
-                              | "remove",
+                              ShopBrandStatus | "remove",
                           )
                         }
                       >
@@ -840,11 +844,6 @@ export function PostForm({
                       候補を検索中…
                     </span>
                   )}
-                  {requestBreweryError && (
-                    <span className="brand-application-brewery-error">
-                      {requestBreweryError}
-                    </span>
-                  )}
                   {requestBreweryResults.length > 0 && (
                     <div className="brand-application-brewery-results">
                       {requestBreweryResults.map((brewery) => (
@@ -887,11 +886,6 @@ export function PostForm({
                   placeholder="例：店頭で商品を確認"
                 />
               </label>
-              {requestError && (
-                <p className="notice error" role="alert">
-                  {requestError}
-                </p>
-              )}
               <div className="shop-copy-actions">
                 <button type="submit" className="button" disabled={requestBusy}>
                   {requestBusy ? "申請しています…" : "申請して取扱に追加"}

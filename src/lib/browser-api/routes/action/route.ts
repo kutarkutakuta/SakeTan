@@ -27,6 +27,7 @@ export async function handleAction(
     p.kind === "post" ||
     p.kind === "shop_brand_status" ||
     p.kind === "shop_comment" ||
+    (p.kind === "shop_post" && !p.is_visited) ||
     p.kind === "brand_application";
   if (!user && guestAllowed) {
     const anonymous = await db.auth.signInAnonymously();
@@ -46,7 +47,15 @@ export async function handleAction(
       { status: 401 },
     );
   let result;
-  if (p.kind === "post")
+  if (p.kind === "shop_post")
+    result = await db.rpc("record_shop_post", {
+      p_id: p.id,
+      p_is_visited: p.is_visited,
+      p_shop_id: p.shop_id,
+      p_brand_ids: p.brand_ids,
+      p_comment: p.comment,
+    });
+  else if (p.kind === "post")
     result = await db.rpc("post_sighting", {
       p_shop_id: p.shop_id,
       p_brand_id: p.brand_id,
@@ -131,6 +140,11 @@ export async function handleAction(
     });
   else if (p.kind === "restore_master_kana")
     result = await db.rpc("restore_master_kana", { p_history_id: p.id });
+  else if (p.kind === "avatar")
+    result = await db.rpc("save_my_avatar", {
+      p_mode: p.mode,
+      p_image: p.image,
+    });
   else if (p.kind === "profile")
     result = await db.rpc("update_display_name", { p_name: p.name });
   else if (p.kind === "master_kana")
@@ -179,7 +193,10 @@ export async function handleAction(
   }
   if (result.error) {
     const code = result.error.code;
-    if (p.kind === "shop_comment" && code === "PT429")
+    if (
+      (p.kind === "shop_comment" || p.kind === "shop_post") &&
+      code === "PT429"
+    )
       return Response.json(
         { error: result.error.message },
         { status: 429, headers: { "Retry-After": result.error.details } },

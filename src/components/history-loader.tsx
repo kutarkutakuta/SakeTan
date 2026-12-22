@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { EditDetailClient } from "@/components/edit-detail-client";
 import { RestoreButton } from "@/components/restore-button";
+import { ToastOnMount } from "@/components/toast-provider";
 import { ShopEditDialog } from "@/components/shop-edit-dialog";
 import { errorMessage, fetchJson, isAbortError } from "@/lib/client";
 import type { EntityType, History } from "@/lib/types";
@@ -112,17 +113,8 @@ function historyAction(history: History, fields: string[]) {
 export function HistoryLoader() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const shopId = searchParams.get("shop_id");
-  const id = searchParams.get("id");
-  const backShopId =
-    shopId || (searchParams.get("type") === "shop" ? id : null);
-
   return (
     <main id="main" className="page">
-      <a className="back" href={backShopId ? `/shops/${backShopId}` : "/"}>
-        <ArrowLeft size={17} />
-        戻る
-      </a>
       <HistoryContent
         query={searchParams.toString()}
         onQueryChange={(next) => router.push(historyPath(next))}
@@ -278,7 +270,7 @@ export function HistoryContent({
       )}
       {error && (
         <div className="card empty">
-          <p className="notice">{error}</p>
+          <ToastOnMount message={error} tone="error" />
           <button
             className="button small"
             type="button"

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Dispatch, SetStateAction } from "react";
 import { errorMessage, fetchJson } from "@/lib/client";
 import type { Brand, Shop } from "@/lib/types";
 
@@ -10,7 +9,7 @@ export type ShopBrandPreview = { brands: Brand[]; total: number };
 export function useShopMetadata(
   visibleShops: Shop[],
   mapShops: Shop[],
-  setError: Dispatch<SetStateAction<string>>,
+  reportError: (message: string) => void,
   commentShops: Shop[] = visibleShops,
 ) {
   const [brandPreviews, setBrandPreviews] = useState<
@@ -19,7 +18,9 @@ export function useShopMetadata(
   const [allBrands, setAllBrands] = useState<Record<string, Brand[]>>({});
   const [expandedShopId, setExpandedShopId] = useState<string | null>(null);
   const [loadingShopId, setLoadingShopId] = useState<string | null>(null);
-  const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
+  const [commentCounts, setCommentCounts] = useState<Record<string, number>>(
+    {},
+  );
   const [commentRevision, setCommentRevision] = useState(0);
   const refreshCommentCounts = useCallback(
     () => setCommentRevision((revision) => revision + 1),
@@ -58,10 +59,10 @@ export function useShopMetadata(
       .then(setBrandPreviews)
       .catch((reason) => {
         if (!abort.signal.aborted)
-          setError(errorMessage(reason, "取扱銘柄を取得できませんでした"));
+          reportError(errorMessage(reason, "取扱銘柄を取得できませんでした"));
       });
     return () => abort.abort();
-  }, [previewShopIds, setError]);
+  }, [previewShopIds, reportError]);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -81,10 +82,12 @@ export function useShopMetadata(
       })
       .catch((reason) => {
         if (!abort.signal.aborted)
-          setError(errorMessage(reason, "コメント件数を取得できませんでした"));
+          reportError(
+            errorMessage(reason, "コメント件数を取得できませんでした"),
+          );
       });
     return () => abort.abort();
-  }, [commentRevision, commentShopIds, setError]);
+  }, [commentRevision, commentShopIds, reportError]);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -114,10 +117,10 @@ export function useShopMetadata(
       })
       .catch((reason) => {
         if (!abort.signal.aborted)
-          setError(errorMessage(reason, "取扱銘柄数を取得できませんでした"));
+          reportError(errorMessage(reason, "取扱銘柄数を取得できませんでした"));
       });
     return () => abort.abort();
-  }, [brandTotalShopIds, setError]);
+  }, [brandTotalShopIds, reportError]);
 
   const toggleBrands = useCallback(
     async (shopId: string) => {
@@ -130,7 +133,6 @@ export function useShopMetadata(
         return;
       }
       setLoadingShopId(shopId);
-      setError("");
       try {
         const data = await fetchJson<Brand[]>(
           `/api/shops/${shopId}/brands`,
@@ -140,12 +142,12 @@ export function useShopMetadata(
         setAllBrands((current) => ({ ...current, [shopId]: data }));
         setExpandedShopId(shopId);
       } catch (reason) {
-        setError(errorMessage(reason, "取扱銘柄を取得できませんでした"));
+        reportError(errorMessage(reason, "取扱銘柄を取得できませんでした"));
       } finally {
         setLoadingShopId((current) => (current === shopId ? null : current));
       }
     },
-    [allBrands, expandedShopId, setError],
+    [allBrands, expandedShopId, reportError],
   );
 
   const collapseBrands = useCallback(() => setExpandedShopId(null), []);

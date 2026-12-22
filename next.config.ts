@@ -5,6 +5,11 @@ const config: NextConfig = {
     return [
       { source: "/footprints", destination: "/shun", permanent: true },
       {
+        source: "/account/footprints",
+        destination: "/account#footprints",
+        permanent: true,
+      },
+      {
         source: "/contribute",
         destination: "/help#contribute",
         permanent: true,

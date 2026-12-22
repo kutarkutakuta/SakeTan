@@ -11,8 +11,12 @@ import {
   type ReactNode,
 } from "react";
 import { Check, TriangleAlert, X } from "lucide-react";
-
-type ToastTone = "success" | "error";
+import { createPortal } from "react-dom";
+import {
+  consumeAuthToast,
+  consumeNavigationToast,
+  type ToastTone,
+} from "@/lib/navigation-toast";
 
 type Toast = {
   id: number;
@@ -65,10 +69,35 @@ function ToastItem({
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const isRoot = useContext(ToastContext) === null;
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [modal, setModal] = useState<HTMLDialogElement | null>(null);
   const nextId = useRef(0);
   const regionRef = useRef<HTMLDivElement>(null);
   const hasToasts = toasts.length > 0;
+
+  useLayoutEffect(() => {
+    if (!isRoot || !hasToasts) return;
+    function findModal() {
+      const focused =
+        document.activeElement?.closest<HTMLDialogElement>("dialog:modal");
+      const open = document.querySelectorAll<HTMLDialogElement>("dialog:modal");
+      setModal(focused ?? open.item(open.length - 1));
+    }
+    findModal();
+    const observer = new MutationObserver(findModal);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["open"],
+    });
+    document.addEventListener("focusin", findModal);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("focusin", findModal);
+    };
+  }, [hasToasts, isRoot]);
 
   useLayoutEffect(() => {
     const region = regionRef.current;
@@ -86,7 +115,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       );
       let bottom = visibleBottom;
       for (const actions of document.querySelectorAll(
-        ".shop-detail-mobile-post, .post-page-fixed-actions",
+        ".shop-visit-editor, .post-page-fixed-actions",
       )) {
         if (
           actions.classList.contains("post-page-fixed-actions") &&
@@ -122,7 +151,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       viewport?.removeEventListener("scroll", scheduleUpdate);
       region.style.removeProperty("--toast-bottom-offset");
     };
-  }, [hasToasts]);
+  }, [hasToasts, modal]);
 
   const dismiss = useCallback((id: number) => {
     setToasts((current) => current.filter((toast) => toast.id !== id));
@@ -142,14 +171,27 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  useEffect(() => {
+    if (!isRoot) return;
+    for (const notice of [consumeNavigationToast(), consumeAuthToast()]) {
+      if (notice) showToast(notice.message, notice.tone);
+    }
+  }, [isRoot, showToast]);
+
+  const region = (
+    <div className="toast-region" ref={regionRef}>
+      {toasts.map((toast) => (
+        <ToastItem key={toast.id} toast={toast} dismiss={dismiss} />
+      ))}
+    </div>
+  );
+
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="toast-region" ref={regionRef}>
-        {toasts.map((toast) => (
-          <ToastItem key={toast.id} toast={toast} dismiss={dismiss} />
-        ))}
-      </div>
+      {isRoot && hasToasts && modal?.open && modal.isConnected
+        ? createPortal(region, modal)
+        : region}
     </ToastContext.Provider>
   );
 }

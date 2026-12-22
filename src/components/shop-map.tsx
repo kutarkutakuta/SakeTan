@@ -1,14 +1,21 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { ToastOnMount } from "@/components/toast-provider";
 import { googleMapId, loadGoogleMaps } from "@/lib/google-maps";
 import type { Bounds, Shop } from "@/lib/types";
 import { hasUsableCoordinates } from "@/lib/utils";
+import {
+  footprintSolePath,
+  footprintToes,
+  footprintTransforms,
+} from "@/lib/footprint-icon";
 import type { MapView } from "@/lib/map-view";
 import {
   pickShopLabelIds,
   shopMarkerLevel,
   shopMarkerStatus,
   shopMarkerTitle,
+  shopMarkerZIndex,
   type ShopMarkerStatus,
 } from "@/lib/shop-marker";
 
@@ -20,7 +27,7 @@ type MarkerInstance = {
   latitude: number;
   longitude: number;
   brandRank: number;
-  layerStride: number;
+  brandRankCount: number;
 };
 
 const svgNamespace = "http://www.w3.org/2000/svg";
@@ -37,16 +44,18 @@ function updateShopMarkerLayer({
   marker,
   shopContent,
   brandRank,
-  layerStride,
+  brandRankCount,
 }: MarkerInstance) {
   const layer = shopMarkerLayers.find(([state]) =>
     shopContent.classList.contains(state),
   );
-  const labelPriority = Number(
-    shopContent.classList.contains("has-shop-label"),
-  );
-  const zIndex =
-    (layer?.[1] ?? 0) * layerStride + brandRank * 2 + labelPriority;
+  const zIndex = shopMarkerZIndex({
+    interactionPriority: layer?.[1] ?? 0,
+    brandRank,
+    brandRankCount,
+    visited: shopContent.classList.contains("is-visited"),
+    hasLabel: shopContent.classList.contains("has-shop-label"),
+  });
   if (marker.zIndex !== zIndex) marker.zIndex = zIndex;
 }
 
@@ -93,6 +102,50 @@ function updateShopMarker(
   const count = content.querySelector(".shop-map-marker-count");
   const countText = brandTotal?.toLocaleString("ja-JP") ?? "";
   if (count && count.textContent !== countText) count.textContent = countText;
+}
+
+function createVisitIcon(className: string, size: number) {
+  const icon = document.createElementNS(svgNamespace, "svg");
+  icon.setAttribute("class", className);
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("width", String(size));
+  icon.setAttribute("height", String(size));
+  icon.setAttribute("fill", "currentColor");
+  icon.setAttribute("aria-hidden", "true");
+  for (const transform of footprintTransforms) {
+    const foot = document.createElementNS(svgNamespace, "g");
+    if (transform) foot.setAttribute("transform", transform);
+    const sole = document.createElementNS(svgNamespace, "path");
+    sole.setAttribute("d", footprintSolePath);
+    foot.append(sole);
+    for (const [cx, cy, r] of footprintToes) {
+      const toe = document.createElementNS(svgNamespace, "circle");
+      toe.setAttribute("cx", String(cx));
+      toe.setAttribute("cy", String(cy));
+      toe.setAttribute("r", String(r));
+      foot.append(toe);
+    }
+    icon.append(foot);
+  }
+  return icon;
+}
+
+function updateShopMarkerVisit(content: HTMLDivElement, visited: boolean) {
+  if (content.classList.contains("is-visited") === visited) return;
+  content.classList.toggle("is-visited", visited);
+  if (!visited) {
+    content.querySelector(".shop-map-marker-visit-pin")?.remove();
+    content.querySelector(".shop-map-marker-visit-label")?.remove();
+    return;
+  }
+  const badge = document.createElement("span");
+  badge.className = "shop-map-marker-visit-pin";
+  badge.setAttribute("aria-hidden", "true");
+  badge.append(createVisitIcon("shop-map-visit-icon", 12));
+  content.append(badge);
+  content
+    .querySelector(".shop-map-marker-label-wrap")
+    ?.prepend(createVisitIcon("shop-map-marker-visit-label", 15));
 }
 
 function createShopInfoFlag() {
@@ -195,6 +248,7 @@ function createShopMarker(
 export default function ShopMap({
   shops,
   brandTotals,
+  visitedShopIds,
   selected,
   highlighted,
   onSelect,
@@ -209,6 +263,7 @@ export default function ShopMap({
 }: {
   shops: Shop[];
   brandTotals?: Record<string, number>;
+  visitedShopIds?: ReadonlySet<string>;
   selected?: string | null;
   highlighted?: string | null;
   onSelect?: (id: string) => void;
@@ -354,6 +409,10 @@ export default function ShopMap({
     const next: MarkerInstance[] = [];
     for (const shop of shops.filter(hasUsableCoordinates)) {
       const brandTotal = brandTotals?.[shop.id];
+      const visited = visitedShopIds?.has(shop.id) === true;
+      const title =
+        shopMarkerTitle(shop.name, brandTotal) +
+        (visited ? "（訪問済み）" : "");
       const existing = previous.get(shop.id);
       if (existing) {
         previous.delete(shop.id);
@@ -362,7 +421,7 @@ export default function ShopMap({
           shopMarkerStatus(brandTotal),
           brandTotal,
         );
-        const title = shopMarkerTitle(shop.name, brandTotal);
+        updateShopMarkerVisit(existing.shopContent, visited);
         if (existing.marker.title !== title) existing.marker.title = title;
         const label = existing.shopContent.querySelector<HTMLSpanElement>(
           ".shop-map-marker-label",
@@ -370,6 +429,7 @@ export default function ShopMap({
         const labelWrap = existing.shopContent.querySelector<HTMLButtonElement>(
           ".shop-map-marker-label-wrap",
         );
+        if (labelWrap) labelWrap.setAttribute("aria-label", title);
         if (label && labelWrap)
           updateShopMarkerLabel(
             labelWrap,
@@ -397,10 +457,12 @@ export default function ShopMap({
         shop.name,
         shop.seeking_brand_info === true,
       );
+      updateShopMarkerVisit(shopContent, visited);
       const selectMarker = () => onSelectRef.current?.(shop.id);
       const bubble = shopContent.querySelector<HTMLButtonElement>(
         ".shop-map-marker-label-wrap",
       );
+      bubble?.setAttribute("aria-label", title);
       bubble?.addEventListener("pointerdown", (event) =>
         event.stopPropagation(),
       );
@@ -414,7 +476,7 @@ export default function ShopMap({
       const marker = new libraries.marker.AdvancedMarkerElement({
         map: map.current,
         position: { lat: shop.latitude, lng: shop.longitude },
-        title: shopMarkerTitle(shop.name, brandTotal),
+        title,
         content: shopContent,
         gmpClickable: Boolean(onSelectRef.current),
         zIndex: 1,
@@ -427,7 +489,7 @@ export default function ShopMap({
         latitude: shop.latitude,
         longitude: shop.longitude,
         brandRank: 0,
-        layerStride: 2,
+        brandRankCount: 1,
       };
       trackShopMarkerFocus(instance);
       next.push(instance);
@@ -442,12 +504,11 @@ export default function ShopMap({
     for (const instance of next) {
       instance.brandRank =
         rankByTotal.get(brandTotals?.[instance.id] ?? 0) ?? 0;
-      // Reserve two z-index values per rank so a visible label can break a tie.
-      instance.layerStride = rankedTotals.length * 2;
+      instance.brandRankCount = rankedTotals.length;
       updateShopMarkerLayer(instance);
     }
     markerInstances.current = next;
-  }, [brandTotals, libraries, shops]);
+  }, [brandTotals, libraries, shops, visitedShopIds]);
 
   useEffect(() => {
     const projection = map.current?.getProjection();
@@ -494,8 +555,9 @@ export default function ShopMap({
 
   if (error)
     return (
-      <div className="map map-loading" role="alert">
-        {error}
+      <div className="map map-loading">
+        <ToastOnMount message={error} tone="error" />
+        地図を表示できません。
       </div>
     );
   return (

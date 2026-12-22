@@ -7,6 +7,7 @@ import {
 } from "@/lib/shop-instagram-profile";
 import type { Shop } from "@/lib/types";
 const schema = z.object({
+  visit_filter: z.enum(["visited", "unvisited"]).optional(),
   brand_id: z.uuid().optional(),
   prefecture: z.string().trim().min(1).max(20).optional(),
   city: z
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
     return Response.json({ error: "検索条件が不正です" }, { status: 400 });
   const db = await supabase();
   if (!db) return Response.json({ shops: [], total: 0 });
-  const { prefecture, city, ...filters } = parsed.data;
+  const { prefecture, city, visit_filter, ...filters } = parsed.data;
   const params = Object.fromEntries(
     Object.entries(filters).map(([k, v]) => ["p_" + k, v]),
   );
@@ -38,7 +39,11 @@ export async function GET(request: Request) {
       `id,name,name_kana,prefecture,city,latitude,longitude,google_place_id,geocode_source,geocoded_at,is_active,seeking_brand_info,official_website_url,online_shop_url,social_urls,${shopInstagramProfileFields}`,
       (fields) => {
         const query = db
-          .rpc("search_shops", params, { count: "exact" })
+          .rpc(
+            visit_filter ? "search_shops_by_footprint" : "search_shops",
+            visit_filter ? { ...params, p_visit_filter: visit_filter } : params,
+            { count: "exact" },
+          )
           .select(fields);
         if (prefecture) query.eq("prefecture", prefecture);
         if (city?.endsWith("市")) query.like("city", `${city}%`);

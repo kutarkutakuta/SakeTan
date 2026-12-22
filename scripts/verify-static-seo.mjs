@@ -59,6 +59,14 @@ for (const type of ["shops", "brands", "breweries"]) {
       `no ISR: ${path}`,
     );
     if (type === "shops") {
+      if (data.shop.is_active) {
+        assert.equal(
+          $('.shop-visit-editor textarea[aria-label="公開コメント（任意）"]')
+            .length,
+          1,
+          `visit and comment editor: ${path}`,
+        );
+      }
       for (const relation of data.relations) {
         assert.ok(
           $(`main a[href^='/brands/${relation.brand_id}']`).length,
@@ -139,6 +147,13 @@ for (const [file, path] of [
 const shell = load(
   readFileSync(join(root, ".open-next/assets/detail-shell.html"), "utf8"),
 );
+const personal = load(
+  readFileSync(join(root, ".open-next/assets/account.html"), "utf8"),
+);
+assert.ok(personal("main h1").text().includes("自分の酒帳"));
+assert.ok(personal("meta[name=robots]").attr("content")?.includes("noindex"));
+assert.ok(!sitemapUrls.has("https://xn--l8jsqp0k5g.jp/account"));
+assert.ok(!sitemapUrls.has("https://xn--l8jsqp0k5g.jp/account/footprints"));
 assert.ok(!sitemapUrls.has("https://xn--l8jsqp0k5g.jp/footprints"));
 assert.equal(
   shell("link[rel=canonical]").length,

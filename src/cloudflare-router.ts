@@ -1,6 +1,9 @@
 // Static assets bypass this Worker, keeping Next's server runtime out of
 // ordinary page navigation.
-import { legacyEditIndexHref, legacyMasterEditHref } from "./lib/master-navigation";
+import {
+  legacyEditIndexHref,
+  legacyMasterEditHref,
+} from "./lib/master-navigation";
 import { rakutenProducts } from "./lib/rakuten-products";
 
 type Assets = { fetch(request: Request): Promise<Response> };
@@ -44,6 +47,15 @@ export default {
       return Response.redirect(new URL("/help#contribute", url), 308);
     if (url.pathname === "/footprints" || url.pathname === "/footprints/") {
       url.pathname = "/shun";
+      return Response.redirect(url, 308);
+    }
+
+    if (
+      url.pathname === "/account/footprints" ||
+      url.pathname === "/account/footprints/"
+    ) {
+      url.pathname = "/account";
+      url.hash = "footprints";
       return Response.redirect(url, 308);
     }
 

@@ -47,7 +47,13 @@ export async function GET(request: Request) {
   const credentials = {
     provider,
     options: {
-      redirectTo: origin + "/auth/callback?next=" + encodeURIComponent(next),
+      redirectTo:
+        origin +
+        "/auth/callback?" +
+        new URLSearchParams({
+          next,
+          ...(user && !anonymous ? { linking: "1" } : {}),
+        }).toString(),
     },
   };
   const { data, error } =

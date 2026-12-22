@@ -51,7 +51,7 @@ NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID=
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `NEXT_PUBLIC_SUPABASE_URL`             | Supabase Project URL                                                                                                            |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key。旧 `anon` keyも同じ変数名で利用可能                                                                            |
-| `SUPABASE_SECRET_KEY`                  | 取込・更新スクリプトと保存直後のInstagram画像取得用。旧 `service_role` keyも利用可能。サーバー専用                             |
+| `SUPABASE_SECRET_KEY`                  | 取込・更新スクリプトと保存直後のInstagram画像取得用。旧 `service_role` keyも利用可能。サーバー専用                              |
 | `DATABASE_URL`                         | 自動migration用。Supabase Connectの **Session pooler** 接続文字列。DBパスワードを含むため非公開。SQL Editorで適用する場合は不要 |
 | `NEXT_PUBLIC_SITE_URL`                 | アプリの正規origin。末尾スラッシュなし                                                                                          |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`      | Maps JavaScript API・Places API (New)用の公開キー。Webサイト制限とAPI制限を設定                                                 |
@@ -70,6 +70,8 @@ npm run db:migrate
 ```
 
 「旬」では銘柄・酒屋の詳細ページの閲覧後に `/api/footprints/view` へ記録を送信します。閲覧記録には本番Workerの `SUPABASE_SECRET_KEY` が必要です。日別・累計の集計と1時間の重複判定をDBの同一トランザクションで行います。ランキングは公開RPCで取得します。急上昇は直近30日（日本時間）の増加数に補正した伸び率を掛け、取扱店舗が少ない銘柄やそれらを扱う酒屋に最大25%の加点を行います。累計は閲覧数順、同数時は銘柄の取扱店舗数や最終閲覧日時で並べ、順位は連番にします。各ランキングは上位50件を10件ずつ表示し、10閲覧未満の閲覧数は画面で非表示にします。以前の `/footprints` は `/shun` にリダイレクトします。
+
+「自分の酒帳」 (`/account#footprints`) はログイン済み利用者の訪問記録です。酒屋の取扱銘柄一覧で銘柄を選び、画面下の投稿バーから訪問記録またはコメントを酒帳に投稿できます。訪問記録とコメントは同じ投稿として保存し、銘柄確認には既存の目撃報告処理を用います。公開の酒帳は `/visits` です。
 
 **手動適用:** Supabase Dashboard → SQL Editorで `supabase/migrations/` のSQLをファイル名順に一度ずつ実行します。手動適用は自動migrationの台帳に記録されないため、その後に同じmigrationを自動適用しないでください。
 
@@ -221,7 +223,7 @@ npm start
 | 取扱編集   | `/post?shop_id=...`          | 既存銘柄の追加、取扱状況の変更、ログイン後の他店舗への一括コピー |
 | 編集       | `/edit`、`/edit/[type]/[id]` | 酒屋の追加・編集。銘柄・酒蔵マスタは管理者のみ編集               |
 | 更新履歴   | `/history?type=...&id=...`   | 差分、30件ごとのページ送り、管理者の復元                         |
-| アカウント | `/login`、`/account`         | ログイン連携、表示名、貢献数・達成度・ひいきの酒屋               |
+| アカウント | `/login`、`/account`         | ログイン連携、プロフィール、自分の酒帳                           |
 
 ホームの銘柄選択は取扱店フィルタです。酒屋詳細の銘柄名は `external_url` がある場合だけ、さけのわ銘柄ページへ直接外部リンクします。中間画面はありません。
 

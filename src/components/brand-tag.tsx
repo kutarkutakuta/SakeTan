@@ -3,15 +3,18 @@ import {
   shopBrandRankingLabel,
 } from "@/lib/shop-brand-order";
 import type { Brand } from "@/lib/types";
+import type { ReactNode } from "react";
 
 export function BrandTag({
   brand,
   href,
   onClick,
+  art,
 }: {
   brand: Brand;
+  art?: ReactNode;
 } & (
-  { href: string; onClick?: never } | { href?: never; onClick: () => void }
+  { href?: string; onClick?: never } | { href?: never; onClick: () => void }
 )) {
   const pending = brand.registration_status === "pending";
   const ranking = shopBrandRankingLabel(brand, {
@@ -19,11 +22,11 @@ export function BrandTag({
   });
   const label = `${brand.name}${pending ? "（申請中）" : ""}${ranking ? `（${ranking}）` : ""}`;
   const props = {
-    className: `brand-tag${pending ? " has-pending" : ""}`,
+    className: `brand-tag${pending ? " has-pending" : ""}${art ? " has-art" : ""}`,
     "data-ranking": shopBrandRankingBand(brand),
     title: ranking ?? undefined,
   };
-  const content = (
+  const text = (
     <>
       {brand.name}
       {pending && (
@@ -33,12 +36,20 @@ export function BrandTag({
       )}
     </>
   );
+  const content = art ? (
+    <>
+      {art}
+      <span className="brand-tag-name">{text}</span>
+    </>
+  ) : (
+    text
+  );
 
   return href !== undefined ? (
     <a {...props} href={href} aria-label={label}>
       {content}
     </a>
-  ) : (
+  ) : onClick ? (
     <button
       {...props}
       type="button"
@@ -47,5 +58,7 @@ export function BrandTag({
     >
       {content}
     </button>
+  ) : (
+    <span {...props}>{content}</span>
   );
 }

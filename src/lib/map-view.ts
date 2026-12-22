@@ -1,4 +1,5 @@
 import type { Bounds, Shop } from "@/lib/types";
+import type { VisitFilter } from "@/lib/shop-visits";
 
 export type MapView = {
   center: [number, number];
@@ -149,14 +150,18 @@ export function mapReturnPath({
   brandId,
   shopId,
   region,
+  visitFilter,
 }: {
   brandId?: string;
   shopId?: string;
   region?: MapRegion;
+  visitFilter?: VisitFilter;
 }) {
   const params = new URLSearchParams();
   if (shopId) params.set("shop_id", shopId);
   if (brandId) params.set("brand_id", brandId);
+  if (visitFilter && visitFilter !== "all")
+    params.set("visit_filter", visitFilter);
   setMapRegionParams(params, region);
   return params.size ? `/?${params.toString()}` : "/";
 }

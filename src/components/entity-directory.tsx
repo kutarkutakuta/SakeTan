@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, MapPinned } from "lucide-react";
 import { DirectoryCard } from "./directory-card";
+import { ToastOnMount } from "./toast-provider";
 import {
   useDirectoryBrandFilter,
   useDirectoryBrandSuggestions,
@@ -345,7 +346,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
         searchSuggestions={
           brandSuggestions.error ? (
             <p className="hint" role="status">
-              {brandSuggestions.error}{" "}
+              <ToastOnMount message={brandSuggestions.error} tone="error" />
               <button
                 type="button"
                 className="inline-link"
@@ -400,8 +401,8 @@ export function EntityDirectory({ type }: { type: EntityType }) {
         </p>
       )}
       {directoryError && (
-        <div className="notice error" role="alert">
-          {directoryError}
+        <div className="directory-feedback">
+          <ToastOnMount message={directoryError} tone="error" />
           <button
             className="button small ghost"
             type="button"
@@ -453,8 +454,8 @@ export function EntityDirectory({ type }: { type: EntityType }) {
             })}
           </div>
           {relatedData.error && (
-            <div className="notice error" role="alert">
-              {relatedData.error}
+            <div className="directory-feedback">
+              <ToastOnMount message={relatedData.error} tone="error" />
               <button
                 className="button small ghost"
                 type="button"

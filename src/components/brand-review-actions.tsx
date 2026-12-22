@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Search, X } from "lucide-react";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
 import type { Brand, BrandReviewItem } from "@/lib/types";
-import { useToast } from "@/components/toast-provider";
+import { ToastOnMount, useToast } from "@/components/toast-provider";
 
 export function BrandReviewActions({
   brand,
@@ -23,7 +23,6 @@ export function BrandReviewActions({
   const [mergeResults, setMergeResults] = useState<Brand[]>([]);
   const [mergeSearching, setMergeSearching] = useState(false);
   const [mergeError, setMergeError] = useState("");
-  const [reviewError, setReviewError] = useState("");
 
   useEffect(() => {
     const normalized = mergeQuery.trim();
@@ -69,7 +68,6 @@ export function BrandReviewActions({
     if (busy || (action === "approve" && !brand.brewery_id)) return;
     setBusy(true);
     onSavingChange(true);
-    setReviewError("");
     try {
       await mutate({
         kind: "brand_application_review",
@@ -91,7 +89,7 @@ export function BrandReviewActions({
       );
       await onReviewed();
     } catch (reason) {
-      setReviewError(errorMessage(reason, "申請を確認できませんでした"));
+      showToast(errorMessage(reason, "申請を確認できませんでした"), "error");
     } finally {
       setBusy(false);
       onSavingChange(false);
@@ -130,11 +128,6 @@ export function BrandReviewActions({
           </div>
         </>
       )}
-      {reviewError && (
-        <p className="notice error" role="alert">
-          {reviewError}
-        </p>
-      )}
       {showMerge && (
         <div className="brand-merge-picker">
           <label className="searchbox">
@@ -157,11 +150,7 @@ export function BrandReviewActions({
             )}
           </label>
           {mergeSearching && <p className="hint">検索しています…</p>}
-          {mergeError && (
-            <p className="notice error" role="alert">
-              {mergeError}
-            </p>
-          )}
+          {mergeError && <ToastOnMount message={mergeError} tone="error" />}
           {!mergeSearching &&
             !mergeError &&
             mergeQuery.trim() &&

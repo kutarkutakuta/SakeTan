@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Search, X } from "lucide-react";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
 import type { Shop } from "@/lib/types";
+import { ToastOnMount, useToast } from "@/components/toast-provider";
 
 type CopyTargetSummary = {
   id: string;
@@ -60,7 +61,7 @@ export function ShopBrandCopyDialog({
   const [copyBusy, setCopyBusy] = useState(false);
   const [preview, setPreview] = useState<ShopBrandCopyResult | null>(null);
   const [searchError, setSearchError] = useState("");
-  const [copyError, setCopyError] = useState("");
+  const { showToast } = useToast();
   const incoming = direction === "from";
   const selectionLabel = incoming ? "コピー元" : "コピー先";
   const selection = useMemo(() => {
@@ -131,19 +132,19 @@ export function ShopBrandCopyDialog({
         if (!abort.signal.aborted) setPreview(data);
       } catch (reason) {
         if (!abort.signal.aborted)
-          setCopyError(
+          showToast(
             errorMessage(reason, "コピー内容を確認できませんでした"),
+            "error",
           );
       } finally {
         if (!abort.signal.aborted) setPreviewBusy(false);
       }
     })();
     return () => abort.abort();
-  }, [selection]);
+  }, [selection, showToast]);
 
   function toggleShop(shop: Shop) {
     setPreview(null);
-    setCopyError("");
     setSelected((current) => {
       const next = new Map(current);
       if (next.delete(shop.id)) return next;
@@ -156,7 +157,6 @@ export function ShopBrandCopyDialog({
   async function copyBrands() {
     if (!selection || !preview?.add_count || copyBusy) return;
     setCopyBusy(true);
-    setCopyError("");
     try {
       const result = await mutate<ShopBrandCopyResult>({
         kind: "shop_brand_copy",
@@ -165,7 +165,7 @@ export function ShopBrandCopyDialog({
       });
       await onCopied(result.id);
     } catch (reason) {
-      setCopyError(errorMessage(reason, "コピーできませんでした"));
+      showToast(errorMessage(reason, "コピーできませんでした"), "error");
     } finally {
       setCopyBusy(false);
     }
@@ -329,16 +329,7 @@ export function ShopBrandCopyDialog({
           </section>
         )}
 
-        {searchError && (
-          <p className="notice error" role="alert">
-            {searchError}
-          </p>
-        )}
-        {copyError && (
-          <p className="notice error" role="alert">
-            {copyError}
-          </p>
-        )}
+        {searchError && <ToastOnMount message={searchError} tone="error" />}
 
         <div className="shop-copy-actions">
           <button

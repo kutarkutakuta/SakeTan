@@ -5,9 +5,10 @@ import {
   useModalDialog,
 } from "@/components/use-modal-dialog";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { MapPin, Star, X } from "lucide-react";
 import { BrandCardArt } from "@/components/brand-card-art";
+import { ToastOnMount } from "@/components/toast-provider";
 import { prefectures } from "@/lib/brand-index";
 import { errorMessage, fetchJson } from "@/lib/client";
 import type { MapRegion } from "@/lib/map-view";
@@ -18,20 +19,26 @@ export type ExplorePickerMode = "popular" | "region";
 export function ExplorePickerButtons({
   className,
   onOpen,
+  showPopular = true,
+  children,
 }: {
   className: string;
   onOpen: (mode: ExplorePickerMode) => void;
+  showPopular?: boolean;
+  children?: ReactNode;
 }) {
   return (
     <div className={`explore-picker-buttons ${className}`}>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => onOpen("popular")}
-      >
-        <Star size={16} aria-hidden="true" />
-        人気銘柄から
-      </button>
+      {showPopular && (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => onOpen("popular")}
+        >
+          <Star size={16} aria-hidden="true" />
+          人気銘柄から
+        </button>
+      )}
       <button
         type="button"
         aria-haspopup="dialog"
@@ -40,6 +47,7 @@ export function ExplorePickerButtons({
         <MapPin size={16} aria-hidden="true" />
         <span>地域から</span>
       </button>
+      {children}
     </div>
   );
 }
@@ -274,8 +282,8 @@ export function ExplorePicker({
           </>
         )}
         {error ? (
-          <div className="notice error" role="alert">
-            {error}{" "}
+          <div>
+            <ToastOnMount message={error} tone="error" />
             <button
               className="inline-link"
               type="button"

@@ -56,6 +56,7 @@ for (const route of [
   "brands",
   "breweries",
   "shun",
+  "visits",
   "shops",
   "help",
   "history",

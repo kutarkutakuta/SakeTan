@@ -11,6 +11,35 @@ import {
   masterSchemas,
   observedDate,
 } from "../src/lib/validation";
+import { hasShopPostContent } from "../src/lib/shop-post-content";
+
+test("shop post submission accepts every content combination except all empty", () => {
+  const id = "10000000-0000-4000-8000-000000000001";
+  for (const visited of [false, true]) {
+    for (const selected of [false, true]) {
+      for (const hasComment of [false, true]) {
+        const brands = selected ? [id] : [];
+        const comment = hasComment ? "コメント" : "   ";
+        const expected = visited || selected || hasComment;
+        assert.equal(
+          hasShopPostContent(visited, brands.length, comment),
+          expected,
+        );
+        assert.equal(
+          actionSchema.safeParse({
+            kind: "shop_post",
+            id,
+            shop_id: id,
+            is_visited: visited,
+            brand_ids: brands,
+            comment,
+          }).success,
+          expected,
+        );
+      }
+    }
+  }
+});
 import { trustedRequestOrigin } from "../src/lib/request-origin";
 import { featuredShopBrands } from "../src/lib/shop-brand-order";
 import {

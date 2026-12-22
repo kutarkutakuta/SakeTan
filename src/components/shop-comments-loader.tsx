@@ -21,12 +21,12 @@ export function useShopCommentThread(shopId: string, enabled = true) {
       const result = await fetchJson<ShopCommentThread>(
         `/api/shops/${shopId}/comment-thread`,
         { cache: "no-store", signal },
-        "コメントを取得できませんでした",
+        "酒帳を取得できませんでした",
       );
       if (!signal.aborted) setThread(result);
     } catch (reason) {
       if (signal.aborted || isAbortError(reason)) return;
-      setError(errorMessage(reason, "コメントを取得できませんでした"));
+      setError(errorMessage(reason, "酒帳を取得できませんでした"));
     } finally {
       if (!signal.aborted) setLoading(false);
     }

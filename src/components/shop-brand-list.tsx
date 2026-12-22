@@ -1,13 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import {
   brandPrefecture,
   matchesBrandQuery,
+  sortBrands,
   sortShopBrands,
   type BrandCatalogSort,
 } from "@/lib/brand-index";
-import type { ShopBrand } from "@/lib/types";
+import type { Brand, ShopBrand } from "@/lib/types";
+import { errorMessage, fetchJson } from "@/lib/client";
 import { masterDetailHref } from "@/lib/master-navigation";
 import {
   shopBrandRankingBand,
@@ -17,6 +19,9 @@ import {
 import { BrandListFilters } from "./brand-list-filters";
 import { BrandInfoLink } from "./brand-info-link";
 import { BrandCardArt } from "./brand-card-art";
+import { ToastOnMount } from "./toast-provider";
+import { recentlyConfirmed } from "@/lib/shop-visits";
+import { dateLabel, todayJapan } from "@/lib/utils";
 
 const shopSortOptions: Array<[BrandCatalogSort, string]> = [
   ["ranking", "ランキング順"],
@@ -29,15 +34,59 @@ const shopSortOptions: Array<[BrandCatalogSort, string]> = [
 export function ShopBrandList({
   description,
   items,
+  shopId,
+  visitSelection,
 }: {
   description?: string;
   items: ShopBrand[];
+  shopId: string;
+  visitSelection?: {
+    selected: ReadonlyMap<string, Brand>;
+    onToggle: (brand: Brand) => void;
+    saving?: boolean;
+  };
 }) {
+  const checkboxId = useId();
+  const selecting = Boolean(visitSelection);
   const [query, setQuery] = useState("");
   const [selectedPrefectures, setSelectedPrefectures] = useState<Set<string>>(
     new Set(),
   );
   const [sort, setSort] = useState<BrandCatalogSort>("ranking");
+  const [today, setToday] = useState<string>();
+  const [search, setSearch] = useState<{
+    query: string;
+    brands: Brand[];
+    error?: string;
+  }>();
+  useEffect(() => setToday(todayJapan()), []);
+  useEffect(() => {
+    const text = query.trim();
+    if (!selecting || !text) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void fetchJson<{ brands: Brand[] }>(
+        `/api/search?${new URLSearchParams({ q: text, scope: "brands" })}`,
+        { signal: controller.signal },
+        "銘柄を検索できませんでした",
+      )
+        .then(({ brands }) => {
+          if (!controller.signal.aborted) setSearch({ query: text, brands });
+        })
+        .catch((reason) => {
+          if (!controller.signal.aborted)
+            setSearch({
+              query: text,
+              brands: [],
+              error: errorMessage(reason, "銘柄を検索できませんでした"),
+            });
+        });
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [selecting, query]);
   const visible = useMemo(
     () =>
       sortShopBrands(
@@ -56,6 +105,118 @@ export function ShopBrandList({
     query.trim().length > 0 &&
     visible.length === 0 &&
     selectedPrefectures.size > 0;
+  const matchingSearch =
+    selecting && query.trim() && search?.query === query.trim()
+      ? search
+      : undefined;
+  const additionalBrands = useMemo(() => {
+    if (!matchingSearch) return [];
+    const registered = new Set(items.map(({ brands }) => brands.id));
+    return sortBrands(
+      matchingSearch.brands.filter(
+        (brand) =>
+          !registered.has(brand.id) &&
+          (selectedPrefectures.size === 0 ||
+            selectedPrefectures.has(brandPrefecture(brand) ?? "")),
+      ),
+      sort === "recent" ? "brand" : sort,
+      query,
+    );
+  }, [matchingSearch, items, selectedPrefectures, sort, query]);
+
+  function renderBrand(brand: Brand, relation?: ShopBrand) {
+    const brewery = brand.breweries;
+    const prefecture = brewery?.prefecture;
+    const unavailable = relation?.status === "unavailable";
+    const rankingTag = shopBrandRankingTag(brand);
+    const id = `${checkboxId}-${brand.id}`;
+    return (
+      <div
+        className={`brand-item shop-brand-item has-brand-art${unavailable ? " is-unavailable" : ""}${selecting ? " visit-selectable" : ""}`}
+        key={relation?.id ?? brand.id}
+        data-visit-selected={visitSelection?.selected.has(brand.id)}
+      >
+        {visitSelection && (
+          <input
+            id={id}
+            type="checkbox"
+            className="visit-brand-checkbox"
+            aria-label={`${brand.name}を選択`}
+            checked={visitSelection.selected.has(brand.id)}
+            disabled={visitSelection.saving}
+            onChange={() => visitSelection.onToggle(brand)}
+          />
+        )}
+        <BrandCardArt brewery={brewery} interactive />
+        <span className="brand-item-copy">
+          <span className="brand-item-name">
+            {unavailable && <span className="sr-only">現在は取扱なし：</span>}
+            <BrandInfoLink
+              brandId={brand.id}
+              brandName={brand.name}
+              returnTo={`/shops/${shopId}`}
+            />
+            {brand.registration_status === "pending" && (
+              <span className="status-badge pending">申請中</span>
+            )}
+            {brand.name_kana && (
+              <span className="brand-item-kana">{brand.name_kana}</span>
+            )}
+          </span>
+          <span className="brand-item-meta">
+            {prefecture && (
+              <button
+                type="button"
+                aria-label={`${prefecture}で絞り込む`}
+                onClick={() => setSelectedPrefectures(new Set([prefecture]))}
+              >
+                {prefecture}
+              </button>
+            )}
+            {brewery?.id && brewery.name ? (
+              <a
+                href={masterDetailHref(
+                  "brewery",
+                  brewery.id,
+                  `/shops/${shopId}`,
+                )}
+                aria-label={`${brewery.name}の酒蔵情報`}
+              >
+                {brewery.name}
+              </a>
+            ) : (
+              <span>
+                {brewery?.name ??
+                  (selecting ? brand.requested_brewery_name : null) ??
+                  "酒蔵未登録"}
+              </span>
+            )}
+            {!unavailable &&
+              today &&
+              relation?.last_seen_at &&
+              recentlyConfirmed(relation.last_seen_at, today) && (
+                <time
+                  className="shop-recent-confirmation"
+                  dateTime={relation.last_seen_at}
+                >
+                  確認 {dateLabel(relation.last_seen_at)}
+                </time>
+              )}
+          </span>
+        </span>
+        {rankingTag && (
+          <span
+            className="brand-ranking-tag"
+            data-ranking={shopBrandRankingBand(brand)}
+            aria-label={shopBrandRankingLabel(brand) ?? undefined}
+            title={shopBrandRankingLabel(brand) ?? undefined}
+          >
+            {rankingTag.label}
+          </span>
+        )}
+      </div>
+    );
+  }
 
   return (
     <>
@@ -67,7 +228,7 @@ export function ShopBrandList({
         <BrandListFilters
           query={query}
           onQueryChange={setQuery}
-          searchLabel="取扱銘柄・蔵元を検索"
+          searchLabel={selecting ? "銘柄・蔵元を検索" : "取扱銘柄・蔵元を検索"}
           selectedPrefectures={selectedPrefectures}
           onPrefecturesChange={setSelectedPrefectures}
           sort={sort}
@@ -76,90 +237,46 @@ export function ShopBrandList({
           sortOptions={shopSortOptions}
         />
       </div>
+      {selecting && (
+        <p className="visit-selection-hint">
+          購入した銘柄にチェックして酒帳に記帳できます。
+        </p>
+      )}
       <span className="sr-only" role="status">
         {visible.length}件表示
       </span>
       <div className="brand-list shop-detail-brand-list">
-        {visible.map((relation) => {
-          const brand = relation.brands;
-          const brewery = brand.breweries;
-          const prefecture = brewery?.prefecture;
-          const unavailable = relation.status === "unavailable";
-          const rankingTag = shopBrandRankingTag(brand);
-          return (
-            <div
-              className={`brand-item shop-brand-item has-brand-art${unavailable ? " is-unavailable" : ""}`}
-              key={relation.id}
-            >
-              <BrandCardArt brewery={brewery} interactive />
-              <span className="brand-item-copy">
-                <span className="brand-item-name">
-                  {unavailable && (
-                    <span className="sr-only">現在は取扱なし：</span>
-                  )}
-                  <BrandInfoLink
-                    brandId={brand.id}
-                    brandName={brand.name}
-                    returnTo={`/shops/${relation.shop_id}`}
-                  />
-                  {brand.registration_status === "pending" && (
-                    <span className="status-badge pending">申請中</span>
-                  )}
-                  {brand.name_kana && (
-                    <span className="brand-item-kana">{brand.name_kana}</span>
-                  )}
-                </span>
-                <span className="brand-item-meta">
-                  {prefecture && (
-                    <button
-                      type="button"
-                      aria-label={`${prefecture}で絞り込む`}
-                      onClick={() =>
-                        setSelectedPrefectures(new Set([prefecture]))
-                      }
-                    >
-                      {prefecture}
-                    </button>
-                  )}
-                  {brewery?.id && brewery.name ? (
-                    <a
-                      href={masterDetailHref(
-                        "brewery",
-                        brewery.id,
-                        `/shops/${relation.shop_id}`,
-                      )}
-                      aria-label={`${brewery.name}の酒蔵情報`}
-                    >
-                      {brewery.name}
-                    </a>
-                  ) : (
-                    <span>{brewery?.name ?? "酒蔵未登録"}</span>
-                  )}
-                </span>
-              </span>
-              {rankingTag && (
-                <span
-                  className="brand-ranking-tag"
-                  data-ranking={shopBrandRankingBand(brand)}
-                  aria-label={shopBrandRankingLabel(brand) ?? undefined}
-                  title={shopBrandRankingLabel(brand) ?? undefined}
-                >
-                  {rankingTag.label}
-                </span>
-              )}
-            </div>
-          );
-        })}
+        {visible.map((relation) => renderBrand(relation.brands, relation))}
         {visible.length === 0 && (
-          <p className="brand-status">
+          <p className="brand-status" role="status">
             {hasFilterConflict
               ? "テキスト検索に一致しません。選択中の都道府県も確認してください。"
               : items.length
-                ? "条件に合う取扱銘柄がありません"
+                ? "該当する銘柄がありません"
                 : "まだ取扱銘柄の登録がありません。"}
           </p>
         )}
       </div>
+      {selecting && query.trim() && (
+        <section className="visit-additional-brands">
+          <h3>この酒屋に未登録の銘柄</h3>
+          <div className="brand-list shop-detail-brand-list">
+            {additionalBrands.map((brand) => renderBrand(brand))}
+            {additionalBrands.length === 0 && (
+              <p className="brand-status" role="status">
+                {matchingSearch?.error && (
+                  <ToastOnMount message={matchingSearch.error} tone="error" />
+                )}
+                {matchingSearch?.error
+                  ? "検索結果を表示できません。"
+                  : matchingSearch
+                    ? "該当する銘柄がありません"
+                    : "銘柄を検索中…"}
+              </p>
+            )}
+          </div>
+        </section>
+      )}
     </>
   );
 }

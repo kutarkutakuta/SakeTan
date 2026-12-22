@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { PostForm } from "@/components/post-form";
 import { PostPageHeader } from "@/components/post-page-header";
 import { HomeRedirect } from "@/components/home-redirect";
+import { ToastOnMount } from "@/components/toast-provider";
 import {
   errorMessage,
   fetchJson,
@@ -125,7 +126,7 @@ export function PostPageLoader() {
       {loading && !data && <p className="muted">取扱情報を読み込んでいます…</p>}
       {error && (
         <div className="card empty">
-          <p className="notice">{error}</p>
+          <ToastOnMount message={error} tone="error" />
           <button
             className="button small"
             type="button"

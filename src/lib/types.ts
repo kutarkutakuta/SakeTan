@@ -87,10 +87,7 @@ export type ShopBrand = {
 export type ShopBrandStatus = "available" | "unavailable" | "incorrect";
 
 export type InstagramProfileStatus =
-  | "saved"
-  | "no-image"
-  | "rate-limited"
-  | "unavailable";
+  "saved" | "no-image" | "rate-limited" | "unavailable";
 
 export type PostShop = Pick<
   Shop,
@@ -123,10 +120,29 @@ export type ShopComment = {
   commented_on: string;
   is_deleted: boolean;
   posted_anonymously: boolean;
-  users: { name: string } | null;
+  is_visited?: boolean;
+  created_at?: string;
+  users: {
+    name: string;
+    image_url?: string | null;
+    avatar_mode?: string;
+    custom_avatar?: string | null;
+  } | null;
+  shop_post_brands?: { brands: Brand | null }[];
+  shops?: Pick<
+    Shop,
+    | "name"
+    | "prefecture"
+    | "city"
+    | "is_active"
+    | "social_urls"
+    | "instagram_profile"
+    | "icon"
+  > | null;
 };
 export type ShopCommentThread = {
   comments: ShopComment[];
+  total?: number;
   userId: string | null;
   admin: boolean;
   ready: boolean;

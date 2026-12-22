@@ -174,3 +174,15 @@ test("missing assets and unsupported methods are not redirected", async () => {
   );
   assert.equal(response.status, 405);
 });
+test("the former personal footprints URL redirects to the account section", async () => {
+  const response = await router.fetch(
+    new Request("https://example.com/account/footprints"),
+    { ASSETS: { fetch: async () => new Response() } },
+    undefined,
+  );
+  assert.equal(response.status, 308);
+  assert.equal(
+    response.headers.get("Location"),
+    "https://example.com/account#footprints",
+  );
+});

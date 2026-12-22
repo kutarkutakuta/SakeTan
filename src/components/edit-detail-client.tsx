@@ -7,7 +7,6 @@ import {
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
-  ArrowLeft,
   ChevronRight,
   Ellipsis,
   MapPin,
@@ -18,6 +17,7 @@ import { z } from "zod";
 import { HomeRedirect } from "@/components/home-redirect";
 import { DetailHistoryButton } from "@/components/detail-history-button";
 import { DetailLoading } from "@/components/detail-loading";
+import { ToastOnMount } from "@/components/toast-provider";
 import { BrandCardArt } from "@/components/brand-card-art";
 import { PlaceCardArt } from "@/components/place-card-art";
 import { InstagramProfileArt } from "@/components/instagram-profile-art";
@@ -28,7 +28,6 @@ import { LoginRequired } from "@/components/login-required";
 import { MasterForm } from "@/components/master-form";
 import { loadBreweryBrands } from "@/lib/brewery-brands";
 import { withBreweryProfile } from "@/lib/shop-instagram-profile";
-import { directoryPaths } from "@/lib/directory-index";
 import {
   clearMasterEditRequest,
   masterDetailHref,
@@ -139,26 +138,37 @@ export function EditDetailClient({
           "id,name,name_kana,brewery_id,is_active,registration_status,requested_brewery_name";
         const { data: rawData, error: queryError } = await (type === "brewery"
           ? withBreweryProfile((fields) =>
-              db.from("breweries")
+              db
+                .from("breweries")
                 .select(`${fields},website_url`)
                 .eq("id", id)
                 .maybeSingle(),
             )
-          : db.from(entity.table).select(brandFields).eq("id", id).maybeSingle());
+          : db
+              .from(entity.table)
+              .select(brandFields)
+              .eq("id", id)
+              .maybeSingle());
         if (queryError) throw new Error("登録情報を取得できませんでした");
         if (!rawData) found = false;
         else {
           initial = rawData as unknown as Record<string, unknown>;
           if (type === "brewery" && !inPlace) {
-            const relatedBrands = await loadBreweryBrands(db, [id], controller.signal, {
-              includeShopCounts: true,
-            });
+            const relatedBrands = await loadBreweryBrands(
+              db,
+              [id],
+              controller.signal,
+              {
+                includeShopCounts: true,
+              },
+            );
             brands = relatedBrands[id];
           }
           if (type === "brand" && typeof initial.brewery_id === "string") {
             const breweryId = initial.brewery_id;
             const { data } = await withBreweryProfile((fields) =>
-              db.from("breweries")
+              db
+                .from("breweries")
                 .select(`${fields},website_url`)
                 .eq("id", breweryId)
                 .maybeSingle(),
@@ -205,7 +215,8 @@ export function EditDetailClient({
       ? publicRecord.name_kana.trim()
       : "";
   const recordBrewery = type === "brand" ? state?.brewery : null;
-  const breweryAccount = type === "brewery" ? (publicRecord as Brewery | null) : null;
+  const breweryAccount =
+    type === "brewery" ? (publicRecord as Brewery | null) : null;
   const recordPrefecture =
     type === "brand"
       ? (recordBrewery?.prefecture?.trim() ?? "")
@@ -246,16 +257,6 @@ export function EditDetailClient({
     savedScroll.current = null;
   }, [state]);
 
-  const back = shopId
-    ? `/post?shop_id=${encodeURIComponent(shopId)}`
-    : returnTo
-      ? returnTo
-      : type === "shop"
-        ? id
-          ? `/shops/${id}`
-          : "/"
-        : directoryPaths[type];
-
   const missingRecord =
     (id && (type === "shop" || !z.uuid().safeParse(id).success)) ||
     state?.found === false;
@@ -265,9 +266,10 @@ export function EditDetailClient({
     return (
       <DetailLoading label={entity.name}>
         {error && (
-          <p className="notice error" role="alert">
-            {error}
-          </p>
+          <>
+            <ToastOnMount message={error} tone="error" />
+            <p className="muted">登録情報を表示できません。</p>
+          </>
         )}
       </DetailLoading>
     );
@@ -363,9 +365,13 @@ export function EditDetailClient({
           </header>
           {detailDialog === "edit" ? (
             error || missingRecord ? (
-              <p className="notice error" role="alert">
-                {error || "登録情報が見つかりませんでした"}
-              </p>
+              <>
+                <ToastOnMount
+                  message={error || "登録情報が見つかりませんでした"}
+                  tone="error"
+                />
+                <p className="muted">登録情報を表示できません。</p>
+              </>
             ) : !state ? (
               <p className="muted" role="status">
                 登録情報を読み込んでいます…
@@ -402,12 +408,6 @@ export function EditDetailClient({
         isMasterDetail ? "page narrow master-detail-page" : "page narrow"
       }
     >
-      {!isMasterDetail && (
-        <a className="back" href={back}>
-          <ArrowLeft size={17} />
-          戻る
-        </a>
-      )}
       <div
         className={
           "page-head master-detail-head" +
@@ -436,7 +436,9 @@ export function EditDetailClient({
               <div className="master-detail-meta">
                 {type === "brand" ? (
                   recordBrewery ? (
-                    <a href={masterDetailHref("brewery", recordBrewery.id, next)}>
+                    <a
+                      href={masterDetailHref("brewery", recordBrewery.id, next)}
+                    >
                       {recordBrewery.name}
                       {recordPrefecture && `（${recordPrefecture}）`}
                       <ChevronRight size={15} aria-hidden="true" />
@@ -562,11 +564,17 @@ export function EditDetailClient({
                   <a href={masterDetailHref("brand", brand.id, next)}>
                     <BrandCardArt brewery={breweryAccount} />
                     <div>
-                      <span className="master-related-card-name" title={brand.name}>
+                      <span
+                        className="master-related-card-name"
+                        title={brand.name}
+                      >
                         {brand.name}
                       </span>
                       {brand.name_kana && (
-                        <span className="master-related-card-meta" title={brand.name_kana}>
+                        <span
+                          className="master-related-card-meta"
+                          title={brand.name_kana}
+                        >
                           {brand.name_kana}
                         </span>
                       )}
@@ -597,25 +605,26 @@ export function EditDetailClient({
           revision={revision}
         />
       )}
-      {recordName && type === "brand" && id && !pending && publicRecord?.is_active !== false && (
-        <BrandRakutenProducts
-          key={JSON.stringify([id, recordName, recordBrewery?.name])}
-          brand={recordName}
-          brewery={recordBrewery?.name}
-        />
-      )}
+      {recordName &&
+        type === "brand" &&
+        id &&
+        !pending &&
+        publicRecord?.is_active !== false && (
+          <BrandRakutenProducts
+            key={JSON.stringify([id, recordName, recordBrewery?.name])}
+            brand={recordName}
+            brewery={recordBrewery?.name}
+          />
+        )}
       {recordName && type === "brewery" && id && (
-        <BrandShopList
-          key={id}
-          breweryId={id}
-          revision={revision}
-        />
+        <BrandShopList key={id} breweryId={id} revision={revision} />
       )}
       {dialog}
       {error ? (
-        <p className="notice error" role="alert">
-          {error}
-        </p>
+        <>
+          <ToastOnMount message={error} tone="error" />
+          <p className="muted">登録情報を表示できません。</p>
+        </>
       ) : !state ? (
         <p className="muted">登録情報を読み込んでいます…</p>
       ) : id ? null : (type === "brand" || type === "brewery") &&

@@ -1,4 +1,5 @@
 import { ChevronRight } from "lucide-react";
+import { FootprintIcon } from "@/components/footprint-icon";
 import { shopMarkerLevel } from "@/lib/shop-marker";
 import type { Brand, Shop } from "@/lib/types";
 import { googleMapsShopUrl } from "@/lib/utils";
@@ -26,6 +27,7 @@ export function ShopListCard({
   selected,
   shop,
   shopHref,
+  visited,
 }: {
   brandCount?: number;
   brands?: Brand[];
@@ -43,6 +45,7 @@ export function ShopListCard({
   selected: boolean;
   shop: Shop;
   shopHref: string;
+  visited?: boolean;
 }) {
   const location = [shop.prefecture, shop.city].filter(Boolean).join(" ");
   const count = brandCount ?? preview?.total;
@@ -80,8 +83,18 @@ export function ShopListCard({
             <ChevronRight size={14} strokeWidth={1.8} aria-hidden="true" />
           </a>
         </h3>
-        {(count !== undefined || shop.seeking_brand_info) && (
+        {(visited || count !== undefined || shop.seeking_brand_info) && (
           <span className="shop-card-brand-count">
+            {visited && (
+              <span
+                className="shop-visited-icon"
+                role="img"
+                aria-label="訪問済み"
+                title="訪問済み"
+              >
+                <FootprintIcon size={19} />
+              </span>
+            )}
             {count !== undefined && (
               <>
                 <span

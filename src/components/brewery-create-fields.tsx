@@ -6,6 +6,7 @@ import { PrefectureRadioGroup } from "./prefecture-radio-group";
 import { PlaceIconFields } from "./place-icon-fields";
 import { registerBrewery } from "@/lib/brewery-registration";
 import { errorMessage } from "@/lib/client";
+import { useToast } from "@/components/toast-provider";
 import type { Brewery } from "@/lib/types";
 
 export function BreweryCreateFields({
@@ -22,13 +23,12 @@ export function BreweryCreateFields({
   const [prefecture, setPrefecture] = useState("");
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { showToast } = useToast();
   const fieldsRef = useRef<HTMLFieldSetElement>(null);
 
   async function save() {
     if (busy) return;
     setBusy(true);
-    setError("");
     try {
       const brewery = await registerBrewery({
         name,
@@ -47,7 +47,7 @@ export function BreweryCreateFields({
       });
       onCreated(brewery);
     } catch (reason) {
-      setError(errorMessage(reason, "酒蔵を登録できませんでした"));
+      showToast(errorMessage(reason, "酒蔵を登録できませんでした"), "error");
       setBusy(false);
     }
   }
@@ -103,11 +103,6 @@ export function BreweryCreateFields({
       </label>
       <SocialLinkFields />
       <PlaceIconFields label="酒蔵アイコン" />
-      {error && (
-        <p className="notice error" role="alert">
-          {error}
-        </p>
-      )}
       <div className="actions">
         <button
           type="button"

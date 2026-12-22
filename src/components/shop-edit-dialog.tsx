@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { LoginRequired } from "@/components/login-required";
 import { MasterForm } from "@/components/master-form";
+import { ToastOnMount } from "@/components/toast-provider";
 import { errorMessage } from "@/lib/client";
 import { shopEditorFields } from "@/lib/shop-api";
 import { withShopIcon } from "@/lib/shop-instagram-profile";
@@ -121,9 +122,7 @@ export function ShopEditDialog({
           <LoginRequired next={loginReturnPath} ready={configured()} />
         ) : state.status === "error" ? (
           <>
-            <p className="notice error" role="alert">
-              {state.message}
-            </p>
+            <ToastOnMount message={state.message} tone="error" />
             <button
               type="button"
               className="button small"

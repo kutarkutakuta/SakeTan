@@ -12,18 +12,22 @@ import {
   MapPin,
   ChevronRight,
   ExternalLink,
-  MessageSquareText,
   Pencil,
+  MessageSquareText,
 } from "lucide-react";
 import { ShopBrandList } from "@/components/shop-brand-list";
 import { ShopBrandInfoNotice } from "@/components/shop-brand-info-notice";
 import { ShopCommentPanel } from "@/components/shop-comment-panel";
-import { CommentText } from "@/components/comment-text";
+import { ShopComments } from "@/components/shop-comments";
 import { useShopCommentThread } from "@/components/shop-comments-loader";
 import { ShopDetailMap } from "@/components/shop-detail-map";
 import { ShopEditDialog } from "@/components/shop-edit-dialog";
 import { MasterExternalLinks } from "@/components/master-external-links";
 import { ShopCardArt } from "@/components/shop-card-art";
+import {
+  ShopVisitEditor,
+  ShopVisitLoginDialog,
+} from "@/components/shop-visit-editor";
 import { HomeRedirect } from "@/components/home-redirect";
 import { DetailHistoryButton } from "@/components/detail-history-button";
 import {
@@ -43,7 +47,10 @@ import { useBrowserQuery } from "./use-browser-query";
 import { useDetailCanonical } from "./use-detail-canonical";
 import { useFootprintView } from "./use-footprint-view";
 import { TokkuriIcon } from "./tokkuri-icon";
-import { dateLabel, googleMapsShopUrl } from "@/lib/utils";
+import { googleMapsShopUrl } from "@/lib/utils";
+import { currentUser } from "@/lib/supabase/browser";
+import type { Brand } from "@/lib/types";
+import { ToastOnMount, useToast } from "./toast-provider";
 
 export function ShopPageLoader({
   shopId,
@@ -62,11 +69,18 @@ export function ShopPageLoader({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
+  const [visitOpen, setVisitOpen] = useState(false);
+  const [visitSelection, setVisitSelection] = useState<Map<
+    string,
+    Brand
+  > | null>(null);
+  const [visitSaving, setVisitSaving] = useState(false);
+  const [visitBusy, setVisitBusy] = useState(true);
+  const { showToast } = useToast();
   useFootprintView("shop", id, Boolean(data?.shop.is_active && !missing));
   const [commentsOpen, setCommentsOpen] = useState(false);
-  const [commentsRequested, setCommentsRequested] = useState(false);
   const commentTrigger = useRef<HTMLButtonElement>(null);
-  const commentThread = useShopCommentThread(id, commentsRequested);
+  const commentThread = useShopCommentThread(id, true);
   const [editReturnPath, setEditReturnPath] = useState<string>();
   const shopEditTrigger = useRef<HTMLButtonElement>(null);
   const savedScroll = useRef<number | null>(null);
@@ -77,7 +91,6 @@ export function ShopPageLoader({
         url.hash === "#comments" ||
         url.searchParams.get("tab") === "comments"
       ) {
-        setCommentsRequested(true);
         setCommentsOpen(true);
       }
     }
@@ -91,8 +104,7 @@ export function ShopPageLoader({
   }, []);
 
   function openComments() {
-    if (commentsRequested) void commentThread.load();
-    setCommentsRequested(true);
+    void commentThread.load();
     setCommentsOpen(true);
   }
 
@@ -152,6 +164,36 @@ export function ShopPageLoader({
     clearMasterEditRequest();
   }, [id, requestedEdit]);
 
+  useEffect(() => {
+    let active = true;
+    setVisitBusy(true);
+    setVisitSelection(null);
+    void currentUser()
+      .then((user) => {
+        if (active && user && !user.is_anonymous) setVisitSelection(new Map());
+      })
+      .catch(() => {
+        if (active) showToast("ログイン状態を確認できませんでした", "error");
+      })
+      .finally(() => {
+        if (active) setVisitBusy(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, showToast]);
+
+  function toggleVisitBrand(brand: Brand) {
+    if (visitSaving) return;
+    setVisitSelection((current) => {
+      if (!current) return current;
+      const next = new Map(current);
+      if (next.has(brand.id)) next.delete(brand.id);
+      else next.set(brand.id, brand);
+      return next;
+    });
+  }
+
   useLayoutEffect(() => {
     if (savedScroll.current === null || loading) return;
     window.scrollTo({ top: savedScroll.current, behavior: "instant" });
@@ -182,12 +224,12 @@ export function ShopPageLoader({
       <main id="main" className="shop-detail-page">
         <div className="shop-detail-hero">
           <div className="shop-detail-inner shop-detail-loading" role="status">
-            酒屋情報を読み込んでいます…
+            {error ? "酒屋情報" : "酒屋情報を読み込んでいます…"}
           </div>
         </div>
         {error && (
           <div className="card empty">
-            <p className="notice">{error}</p>
+            <ToastOnMount message={error} tone="error" />
             <button
               className="button small"
               type="button"
@@ -210,18 +252,11 @@ export function ShopPageLoader({
     .filter(Boolean)
     .join(" ");
 
-  const count = commentThread.thread?.comments.length ?? data.commentCount;
-  const commentAction = commentsOpen
-    ? "閉じる"
-    : !data.shop.is_active
-      ? "見る"
-      : count
-        ? "見る・書く"
-        : "書く";
+  const count = commentThread.thread?.total ?? data.commentCount;
+  const commentAction = commentsOpen ? "閉じる" : "見る";
   const latest = commentThread.thread
     ? (commentThread.thread.comments[0] ?? null)
     : data.latestComment;
-  const latestCommentDate = latest ? dateLabel(latest.commented_on) : undefined;
 
   return (
     <main
@@ -277,9 +312,11 @@ export function ShopPageLoader({
               <Link
                 className="button small shop-detail-brand-edit"
                 href={`/post?shop_id=${id}`}
+                aria-label="取扱銘柄の編集"
+                title="取扱銘柄の編集"
               >
                 <TokkuriIcon size={18} />
-                取扱銘柄の編集
+                <span>取扱銘柄の編集</span>
               </Link>
             )}
             <button
@@ -313,39 +350,33 @@ export function ShopPageLoader({
 
       <div className="shop-detail-comment-band">
         <div className="shop-detail-inner shop-detail-comment-trigger">
-          <span className="shop-detail-comment-label">
-            {count ? "最新コメント" : "コメント"}
-          </span>
-          <span className="shop-detail-comment-preview">
-            {latest ? (
-              <>
-                <time
-                  className="shop-detail-comment-date"
-                  dateTime={latest.commented_on}
-                  title={latestCommentDate}
-                >
-                  {latestCommentDate}
-                </time>
-                <CommentText>{latest.comment}</CommentText>
-              </>
-            ) : count ? (
-              "コメントを確認する"
+          <span className="shop-detail-comment-label">最新の記帳</span>
+          <div className="footprint-latest">
+            {commentThread.thread?.comments[0] ? (
+              <ShopComments
+                comments={[commentThread.thread.comments[0]]}
+                authorInHeader={false}
+              />
             ) : (
-              "まだコメントはありません"
+              <p className="muted">
+                {latest
+                  ? latest.comment || "酒帳を読み込んでいます…"
+                  : "まだ記帳がありません"}
+              </p>
             )}
-          </span>
+          </div>
           <button
             ref={commentTrigger}
             type="button"
             className="shop-detail-comment-action"
             aria-haspopup="dialog"
             aria-expanded={commentsOpen}
-            aria-label={`コメント ${count}件。コメントを${commentAction}`}
+            aria-label={`酒帳 ${count}件。酒帳を${commentAction}`}
             onClick={commentsOpen ? closeComments : openComments}
           >
             <MessageSquareText size={18} aria-hidden="true" />
             <span className="shop-detail-comment-action-label">
-              コメント {count}件
+              すべて見る（{count}件）
             </span>
             <span
               className="shop-detail-comment-action-count"
@@ -367,8 +398,8 @@ export function ShopPageLoader({
           <p className="notice">この酒屋は無効化されています。</p>
         )}
         {error && (
-          <p className="notice error" role="alert">
-            {error}{" "}
+          <p>
+            <ToastOnMount message={error} tone="error" />
             <button
               type="button"
               className="inline-link"
@@ -378,21 +409,47 @@ export function ShopPageLoader({
             </button>
           </p>
         )}
-        <ShopBrandList items={listedBrands} />
+        <ShopBrandList
+          items={listedBrands}
+          shopId={id}
+          visitSelection={
+            data.shop.is_active && visitSelection
+              ? {
+                  selected: visitSelection,
+                  onToggle: toggleVisitBrand,
+                  saving: visitSaving,
+                }
+              : undefined
+          }
+        />
       </div>
       {data.shop.is_active && (
-        <div className="shop-detail-mobile-post">
-          <Link className="button full" href={`/post?shop_id=${id}`}>
-            <TokkuriIcon size={20} />
-            取扱銘柄の編集
-          </Link>
-        </div>
+        <ShopVisitEditor
+          key={id}
+          shopId={id}
+          selected={visitSelection}
+          checkingLogin={visitBusy}
+          saving={visitSaving}
+          onSavingChange={setVisitSaving}
+          onLogin={() => setVisitOpen(true)}
+          onSaved={() => {
+            if (visitSelection) setVisitSelection(new Map());
+            void load();
+            void commentThread.load();
+          }}
+        />
       )}
       {commentsOpen && (
         <ShopCommentPanel
           shop={data.shop}
           {...commentThread}
           onClose={closeComments}
+        />
+      )}
+      {visitOpen && data.shop.is_active && (
+        <ShopVisitLoginDialog
+          shop={data.shop}
+          onClose={() => setVisitOpen(false)}
         />
       )}
       {editReturnPath && (

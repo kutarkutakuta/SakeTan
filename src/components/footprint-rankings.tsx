@@ -7,9 +7,10 @@ import {
   MapPinned,
   Store,
   TrendingUp,
-  Footprints,
 } from "lucide-react";
+import { FootprintIcon } from "@/components/footprint-icon";
 import { DirectoryCard } from "./directory-card";
+import { ToastOnMount } from "./toast-provider";
 import { directoryLabels, type DirectoryItem } from "@/lib/directory-index";
 import { loadDirectoryCatalog } from "@/lib/directory-catalog";
 import { fetchJson } from "@/lib/client";
@@ -129,8 +130,11 @@ function FootprintRankingContent({ type }: { type: FootprintType }) {
         ))}
       </div>
       {error ? (
-        <div className="notice error" role="alert">
-          閲覧ランキングを取得できませんでした。
+        <div>
+          <ToastOnMount
+            message="閲覧ランキングを取得できませんでした。"
+            tone="error"
+          />
           <button
             type="button"
             className="inline-link"
@@ -172,7 +176,7 @@ export function FootprintRankingList({
   rows: RankingRow[];
 }) {
   const trend = kind === "trend";
-  const Icon = trend ? TrendingUp : Footprints;
+  const Icon = trend ? TrendingUp : FootprintIcon;
   const [page, setPage] = useState(1);
   const sectionRef = useRef<HTMLElement>(null);
   const pageCount = Math.ceil(rows.length / pageSize);

@@ -28,6 +28,29 @@ export function shopMarkerTitle(
   return `${shopName}、取扱銘柄${brandTotal}件`;
 }
 
+export function shopMarkerZIndex({
+  brandRank,
+  brandRankCount,
+  interactionPriority,
+  visited,
+  hasLabel,
+}: {
+  brandRank: number;
+  brandRankCount: number;
+  interactionPriority: number;
+  visited: boolean;
+  hasLabel: boolean;
+}) {
+  const visitStride = brandRankCount * 2;
+  // Within each interaction level, visited shops have priority over ordinary shops.
+  return (
+    interactionPriority * visitStride * 2 +
+    Number(visited) * visitStride +
+    brandRank * 2 +
+    Number(hasLabel)
+  );
+}
+
 type MapPixel = { x: number; y: number };
 
 export function pickShopLabelIds<T extends { id: string }>(

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { mutate } from "@/lib/client";
 import { useToast } from "@/components/toast-provider";
+import { queueNavigationToast } from "@/lib/navigation-toast";
 import type { EntityType } from "@/lib/types";
 
 const scopeNames: Record<EntityType, string> = {
@@ -56,15 +57,18 @@ export function RestoreButton({
                   }
                 : { kind: kanaOnly ? "restore_master_kana" : "restore", id },
             );
-            showToast(
-              scopeName
-                ? `${scopeName}をこの時点の状態に戻しました`
-                : kanaOnly
-                  ? "変更前のかなに戻しました"
-                  : "この時点の状態に戻しました",
-            );
-            if (onChanged) await onChanged();
-            else window.location.reload();
+            const message = scopeName
+              ? `${scopeName}をこの時点の状態に戻しました`
+              : kanaOnly
+                ? "変更前のかなに戻しました"
+                : "この時点の状態に戻しました";
+            if (onChanged) {
+              showToast(message);
+              await onChanged();
+            } else {
+              queueNavigationToast(message);
+              window.location.reload();
+            }
           } catch (e) {
             showToast(
               e instanceof Error ? e.message : "復元できませんでした",

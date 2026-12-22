@@ -2,6 +2,7 @@ import { z } from "zod";
 import { todayJapan } from "./utils";
 import { prefectures } from "./brand-index";
 import { socialPlatform, socialLinkSlots } from "./social-links";
+import { hasShopPostContent } from "./shop-post-content";
 const optionalText = z.string().trim().max(150).nullable();
 const prefecture = z.enum(prefectures);
 export const placeIconUrl = z
@@ -107,6 +108,24 @@ export const observedDate = z.iso
     "見つけた日は今日以前の日付を入力してください",
   );
 export const actionSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("shop_post"),
+      is_visited: z.boolean(),
+      id: z.uuid(),
+      shop_id: z.uuid(),
+      brand_ids: z.array(z.uuid()),
+      comment: z.string().trim().max(1000),
+    })
+    .refine(
+      (post) =>
+        hasShopPostContent(
+          post.is_visited,
+          post.brand_ids.length,
+          post.comment,
+        ),
+      "足跡、銘柄、コメントのいずれかを入力してください",
+    ),
   z.object({
     kind: z.literal("shop_brand_info"),
     shop_id: z.uuid(),
@@ -175,7 +194,7 @@ export const actionSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("shop_comment_edit"),
     id: z.uuid(),
-    comment: z.string().trim().min(1).max(1000),
+    comment: z.string().trim().max(1000),
     is_deleted: z.boolean(),
   }),
   z.object({
@@ -206,6 +225,11 @@ export const actionSchema = z.discriminatedUnion("kind", [
     kind: z.literal("shop_brand_copy"),
     source_shop_id: z.uuid(),
     target_shop_ids: z.array(z.uuid()).min(1).max(10),
+  }),
+  z.object({
+    kind: z.literal("avatar"),
+    mode: z.enum(["provider", "default", "custom"]),
+    image: z.string().max(150000).nullable(),
   }),
   z.object({
     kind: z.literal("profile"),

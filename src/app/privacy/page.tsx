@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
@@ -11,11 +10,6 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <main id="main" className="page info-page policy-page">
-      <Link className="back" href="/help">
-        <ArrowLeft size={17} aria-hidden="true" />
-        「このサイトについて」に戻る
-      </Link>
-
       <section className="info-hero" aria-labelledby="privacy-title">
         <h1 id="privacy-title">プライバシーポリシー</h1>
         <p className="info-lead">
@@ -38,6 +32,9 @@ export default function PrivacyPage() {
             </li>
             <li>
               表示名、店舗・酒蔵・銘柄の登録情報、取扱状況、コメント、変更理由、投稿・更新日時など、利用者が登録・投稿した情報
+            </li>
+            <li>
+              酒帳に記録した訪問日、訪問した酒屋、購入・確認した銘柄、任意の公開コメント
             </li>
             <li>
               ログインせずに取扱状況の登録やコメントなどを行ったときに発行される匿名セッションの識別情報
@@ -69,6 +66,9 @@ export default function PrivacyPage() {
               銘柄・酒屋の閲覧数を集計し、「旬」のランキングを提供するため
             </li>
             <li>
+              訪問した酒屋・購入や確認した銘柄を「酒帳」として本人に表示するため。選んだ銘柄の確認日は公開の取扱情報に反映され、任意のコメントは酒屋のコメント欄で公開されます。
+            </li>
+            <li>
               情報提供、お問い合わせ、掲載内容の訂正・取り下げに対応するため
             </li>
           </ul>
@@ -85,6 +85,9 @@ export default function PrivacyPage() {
           <p>
             酒屋・酒蔵のアイコンには、公開Instagramプロフィールの画像や、運営が指定した画像URLを使う場合があります。一般公開は運営の公開設定に従います。非公開にした画像も、運営は管理画面などで確認できます。
           </p>
+          <p>
+            自分の酒帳の訪問履歴と過去の個人メモは本人のアカウントでのみ表示します。銘柄の確認記録は取扱情報とその更新履歴に反映されます。酒帳に投稿したコメントは一般公開されます。
+          </p>
         </section>
 
         <section className="policy-section">
@@ -96,6 +99,7 @@ export default function PrivacyPage() {
           <p>
             店舗・酒蔵・銘柄の登録情報、取扱情報、変更履歴は、削除したアカウントとの紐付けを外して残します。
           </p>
+          <p>自分の酒帳の訪問履歴とメモはアカウントとともに削除されます。</p>
         </section>
 
         <section className="policy-section">

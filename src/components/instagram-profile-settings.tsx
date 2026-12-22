@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/browser";
+import { ToastOnMount, useToast } from "@/components/toast-provider";
 
 export function InstagramProfileSettings() {
   const [showPublicly, setShowPublicly] = useState<boolean>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
+  const { showToast } = useToast();
 
   useEffect(() => {
     const abort = new AbortController();
@@ -32,8 +33,6 @@ export function InstagramProfileSettings() {
 
   async function save(next: boolean) {
     setSaving(true);
-    setSaved(false);
-    setError("");
     try {
       const db = await supabase();
       if (!db) throw new Error();
@@ -45,9 +44,9 @@ export function InstagramProfileSettings() {
         .single();
       if (error || !data) throw error ?? new Error();
       setShowPublicly(data.show_publicly);
-      setSaved(true);
+      showToast("公開設定を保存しました");
     } catch {
-      setError("画像の公開設定を保存できませんでした。");
+      showToast("画像の公開設定を保存できませんでした", "error");
     } finally {
       setSaving(false);
     }
@@ -69,9 +68,10 @@ export function InstagramProfileSettings() {
         アイコン画像を一般公開する
       </label>
       {error && (
-        <p className="notice" role="alert">
-          {error}
-        </p>
+        <>
+          <ToastOnMount message={error} tone="error" />
+          <p className="hint">公開設定を表示できません。</p>
+        </>
       )}
       {showPublicly === undefined && !error && (
         <p className="hint" role="status">
@@ -81,11 +81,6 @@ export function InstagramProfileSettings() {
       {saving && (
         <p className="hint" role="status">
           保存しています…
-        </p>
-      )}
-      {saved && (
-        <p className="hint" role="status">
-          公開設定を保存しました。
         </p>
       )}
     </section>
