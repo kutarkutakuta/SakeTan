@@ -126,5 +126,5 @@ export async function loadVisitedShopIds(signal: AbortSignal) {
 export function recentlyConfirmed(date: string | null, today: string) {
   if (!date) return false;
   const days = (Date.parse(today) - Date.parse(date)) / 86400000;
-  return days >= 0 && days < 30;
+  return days >= 0 && days < 180;
 }

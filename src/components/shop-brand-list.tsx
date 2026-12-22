@@ -21,7 +21,7 @@ import { BrandInfoLink } from "./brand-info-link";
 import { BrandCardArt } from "./brand-card-art";
 import { ToastOnMount } from "./toast-provider";
 import { recentlyConfirmed } from "@/lib/shop-visits";
-import { dateLabel, todayJapan } from "@/lib/utils";
+import { todayJapan } from "@/lib/utils";
 
 const shopSortOptions: Array<[BrandCatalogSort, string]> = [
   ["ranking", "ランキング順"],
@@ -199,7 +199,7 @@ export function ShopBrandList({
                   className="shop-recent-confirmation"
                   dateTime={relation.last_seen_at}
                 >
-                  確認 {dateLabel(relation.last_seen_at)}
+                  確認 {relation.last_seen_at.replaceAll("-", ".")}
                 </time>
               )}
           </span>
