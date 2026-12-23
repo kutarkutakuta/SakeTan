@@ -215,7 +215,7 @@ export function FootprintRankingList({
                 className="footprint-shop-action"
               >
                 <NavigationIcon name="map" size={20} />
-                地図で確認
+                地図
               </a>
             );
             return (
@@ -243,7 +243,7 @@ export function FootprintRankingList({
                               className="footprint-shop-action"
                             >
                               <NavigationIcon name="shop" size={20} />
-                              取扱酒屋を見る
+                              取扱店舗
                             </a>
                             {mapLink}
                           </>

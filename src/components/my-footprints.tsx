@@ -348,9 +348,15 @@ export function MyFootprints() {
               ) : history.items.length === 0 ? (
                 <div className="card empty">
                   <p>
-                    {historyFiltered
-                      ? "条件に合う記帳がありません。"
-                      : "まだ記帳履歴がありません。酒屋の詳細から記帳しましょう。"}
+                    {historyFiltered ? (
+                      "条件に合う記帳がありません。"
+                    ) : (
+                      <>
+                        まだ記帳履歴がありません。
+                        <br />
+                        訪れた酒屋や出会った日本酒を、酒帳に残してみませんか？
+                      </>
+                    )}
                   </p>
                   {historyFiltered ? (
                     <button

@@ -312,7 +312,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
                       title="銘柄・地域の条件を地図で表示"
                     >
                       <NavigationIcon name="map" size={20} />
-                      地図で確認
+                      地図
                     </a>
                   ),
                   onClear: () =>

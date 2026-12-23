@@ -6,7 +6,7 @@ import "./footprints.css";
 export const metadata: Metadata = publicMetadata(
   "/shun",
   "旬",
-  "みんなが探している銘柄・酒屋の閲覧ランキングです。最近の急上昇や累計閲覧数から、取扱酒屋を探せます。",
+  "みんなが探している銘柄・酒屋の閲覧ランキングです。最近の急上昇や累計閲覧数から、取扱店舗を探せます。",
 );
 
 export default function ShunPage() {

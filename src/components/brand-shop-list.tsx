@@ -255,7 +255,7 @@ export function BrandShopList({
                       aria-label={`${group.prefecture}の取扱店舗を地図で確認`}
                     >
                       <NavigationIcon name="map" size={20} />
-                      地図で確認
+                      地図
                     </a>
                   )}
               </div>

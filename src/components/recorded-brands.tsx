@@ -11,6 +11,7 @@ import {
 } from "@/lib/shop-brand-order";
 import type { RecordedBrand } from "@/lib/shop-visits";
 import { NumberedPagination } from "./numbered-pagination";
+import { NavigationIcon } from "./navigation-icon";
 
 const recordedBrandsPageSize = 30;
 
@@ -221,7 +222,17 @@ export function RecordedBrands({ brands }: { brands: RecordedBrand[] }) {
             ))}
         </div>
       ) : (
-        <p className="muted">まだ銘柄の記録がありません。</p>
+        <div className="card empty">
+          <p>
+            まだ銘柄の記録がありません。
+            <br />
+            出会った日本酒を、酒帳に残してみませんか？
+          </p>
+          <a href="/" className="button ghost">
+            <NavigationIcon name="map" />
+            酒屋を探す
+          </a>
+        </div>
       )}
       <NumberedPagination
         page={currentPage}

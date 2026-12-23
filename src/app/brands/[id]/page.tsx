@@ -25,7 +25,7 @@ export async function generateMetadata({
   return publicMetadata(
     `/brands/${id}`,
     `${name}${context ? `｜${context}` : ""}`,
-    `${name}${context ? `（${context}）` : ""}の銘柄情報と取扱酒屋。日本酒を探せる酒屋マップ「さけのありか」。`,
+    `${name}${context ? `（${context}）` : ""}の銘柄情報と取扱店舗。日本酒を探せる酒屋マップ「さけのありか」。`,
   );
 }
 
