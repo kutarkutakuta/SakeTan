@@ -1,5 +1,3 @@
-import Image from "next/image";
-
 export function NavigationIcon({
   name,
   size = 20,
@@ -19,12 +17,13 @@ export function NavigationIcon({
   className?: string;
 }) {
   return (
-    <Image
+    <img
       src={`/header-icons/${name}.png`}
       alt=""
       width={size}
       height={size}
-      unoptimized
+      loading="lazy"
+      decoding="async"
       className={["navigation-art-icon", className].filter(Boolean).join(" ")}
     />
   );

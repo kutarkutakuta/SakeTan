@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { MessageSquareText, X } from "lucide-react";
 import { FootprintIcon } from "@/components/footprint-icon";
+import { NavigationIcon } from "@/components/navigation-icon";
 import { useToast } from "./toast-provider";
 import { errorMessage, mutate } from "@/lib/client";
 import {
@@ -35,6 +36,7 @@ export function ShopVisitEditor({
   const [focused, setFocused] = useState(false);
   const hasComment = Boolean(comment.trim());
   const brandCount = selected.size;
+  const commentOnly = hasComment && !visited && brandCount === 0;
   const expanded = focused || hasComment;
 
   useEffect(() => {
@@ -72,8 +74,11 @@ export function ShopVisitEditor({
   }, []);
 
   async function save(visit: boolean) {
-    if (submitting.current || !hasShopPostContent(visit, brandCount, comment))
+    if (submitting.current) return;
+    if (!hasShopPostContent(visit, brandCount, comment)) {
+      showToast("足跡や銘柄をチェックするか、コメントを入力してください。", "error");
       return;
+    }
     submitting.current = true;
     onSavingChange(true);
     try {
@@ -88,6 +93,7 @@ export function ShopVisitEditor({
       });
       requestId.current = null;
       setComment("");
+      setVisited(true);
       setFocused(false);
       const stamp =
         ledgerStampMessage(progress, brandCount) ??
@@ -174,13 +180,18 @@ export function ShopVisitEditor({
           type="submit"
           aria-describedby="shop-visit-disclosure"
           className="button small"
-          disabled={saving || !hasShopPostContent(visited, brandCount, comment)}
+          disabled={saving}
         >
+          {commentOnly ? (
+            <MessageSquareText size={17} aria-hidden="true" />
+          ) : (
+            <NavigationIcon name="ledger" size={20} />
+          )}
           {saving ? (
             "保存中…"
           ) : (
             <span>
-              {visited || brandCount ? "記帳" : "投稿"}
+              {commentOnly ? "投稿" : "記帳"}
               {brandCount > 0 && (
                 <span className="shop-visit-count">（{brandCount}銘柄）</span>
               )}

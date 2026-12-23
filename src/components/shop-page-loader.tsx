@@ -43,7 +43,7 @@ import type { PublicShopData } from "@/lib/public-detail";
 import { useBrowserQuery } from "./use-browser-query";
 import { useDetailCanonical } from "./use-detail-canonical";
 import { useFootprintView } from "./use-footprint-view";
-import { TokkuriIcon } from "./tokkuri-icon";
+import { NavigationIcon } from "./navigation-icon";
 import { googleMapsShopUrl } from "@/lib/utils";
 import type { Brand } from "@/lib/types";
 import { ToastOnMount } from "./toast-provider";
@@ -293,7 +293,7 @@ export function ShopPageLoader({
                 aria-label="取扱銘柄の編集"
                 title="取扱銘柄の編集"
               >
-                <TokkuriIcon size={18} />
+                <NavigationIcon name="brand" size={20} />
                 <span>取扱銘柄の編集</span>
               </Link>
             )}

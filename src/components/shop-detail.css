@@ -789,6 +789,10 @@
     min-height: 36px;
     padding: 0;
   }
+  .shop-detail-tools .shop-detail-brand-edit > .navigation-art-icon {
+    width: 26px;
+    height: 26px;
+  }
   .shop-detail-tools .shop-detail-brand-edit span {
     display: none;
   }
