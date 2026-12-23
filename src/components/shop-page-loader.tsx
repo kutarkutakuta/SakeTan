@@ -179,13 +179,14 @@ export function ShopPageLoader({
   useEffect(() => {
     if (!data?.shop.name) return;
     const previousTitle = document.title;
-    document.title = shopPageTitle(
+    const title = shopPageTitle(
       data.shop.name,
       data.shop.prefecture,
       data.shop.city,
     );
+    document.title = title;
     return () => {
-      document.title = previousTitle;
+      if (document.title === title) document.title = previousTitle;
     };
   }, [data?.shop.name, data?.shop.prefecture, data?.shop.city]);
 

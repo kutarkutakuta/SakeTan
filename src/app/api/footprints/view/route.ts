@@ -3,10 +3,13 @@ import { createClient, type User } from "@supabase/supabase-js";
 import { footprintViewSchema, isFootprintBot } from "@/lib/footprints";
 import { trustedRequestOrigin } from "@/lib/request-origin";
 
-function empty(status = 204) {
+function empty(status = 204, recorded = false) {
   return new Response(null, {
     status,
-    headers: { "Cache-Control": "no-store" },
+    headers: {
+      "Cache-Control": "no-store",
+      ...(recorded ? { "X-Saketan-Footprint-Recorded": "1" } : {}),
+    },
   });
 }
 
@@ -73,7 +76,7 @@ export async function POST(request: Request) {
   const writer = createClient(url, secret, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { error } = await writer.rpc("record_footprint", {
+  const { data, error } = await writer.rpc("record_footprint", {
     p_type: view.data.type,
     p_id: view.data.id,
     p_viewer_hash: viewerHash,
@@ -82,5 +85,6 @@ export async function POST(request: Request) {
     console.warn("Footprint recording failed", { code: error.code });
     return empty(503);
   }
-  return empty();
+  // A duplicate does not extend the database's original one-hour window.
+  return empty(204, data === true);
 }

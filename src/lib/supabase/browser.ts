@@ -1,4 +1,6 @@
 import { createBrowserClient } from "@supabase/ssr";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
+import { invalidateDataCaches } from "@/lib/read-cache";
 
 export const configured = () =>
   Boolean(
@@ -10,10 +12,23 @@ let client: ReturnType<typeof createBrowserClient> | null = null;
 
 export async function supabase() {
   if (!configured()) return null;
-  client ??= createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-  );
+  if (!client) {
+    client = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    );
+    let identity: string | undefined;
+    client.auth.onAuthStateChange(
+      (_event: AuthChangeEvent, session: Session | null) => {
+        const next = session
+          ? `${session.user.id}:${Boolean(session.user.is_anonymous)}`
+          : "signed-out";
+        if (identity !== undefined && next !== identity)
+          invalidateDataCaches(false);
+        identity = next;
+      },
+    );
+  }
   return client;
 }
 

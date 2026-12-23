@@ -78,5 +78,58 @@ test("view counting verifies the access token without refreshing auth cookies", 
   );
   assert.equal(response.status, 204);
   assert.equal(response.headers.get("set-cookie"), null);
+  assert.equal(response.headers.get("X-Saketan-Footprint-Recorded"), null);
   assert.deepEqual(paths, ["/auth/v1/user", "/rest/v1/rpc/is_admin"]);
+});
+
+test("only a newly recorded view starts the browser deduplication window", async (t) => {
+  const env = {
+    NEXT_PUBLIC_SUPABASE_URL: "https://example.invalid",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-publishable-key",
+    SUPABASE_SECRET_KEY: "test-secret-key",
+  };
+  for (const [key, value] of Object.entries(env)) {
+    const previous = process.env[key];
+    process.env[key] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+  }
+  let result = true;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      assert.equal(
+        new URL(request.url).pathname,
+        "/rest/v1/rpc/record_footprint",
+      );
+      return Response.json(result);
+    },
+  );
+  const request = () =>
+    new Request("https://example.invalid/api/footprints/view", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "sec-fetch-site": "same-origin",
+        "User-Agent": "Mozilla/5.0 Chrome/130.0 Safari/537.36",
+      },
+      body: JSON.stringify({
+        type: "shop",
+        id: "10000000-0000-4000-8000-000000000001",
+        browserId: "10000000-0000-4000-8000-000000000002",
+      }),
+    });
+  assert.equal(
+    (await recordView(request())).headers.get("X-Saketan-Footprint-Recorded"),
+    "1",
+  );
+  result = false;
+  assert.equal(
+    (await recordView(request())).headers.get("X-Saketan-Footprint-Recorded"),
+    null,
+  );
 });

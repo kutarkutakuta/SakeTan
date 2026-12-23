@@ -1,5 +1,6 @@
 import type { Bounds, Shop } from "@/lib/types";
 import type { VisitFilter } from "@/lib/shop-visits";
+import type { MouseEvent } from "react";
 
 export type MapView = {
   center: [number, number];
@@ -7,6 +8,92 @@ export type MapView = {
 };
 
 export type MapRegion = { prefecture: string; city?: string };
+export const mapNavigationEvent = "saketan:map-navigation";
+let mapInitialized = false;
+let browserNavigationStarted = false;
+
+export function markMapInitialized() {
+  mapInitialized = true;
+}
+
+export function hasRetainedMap() {
+  return mapInitialized;
+}
+
+export function browserMapLocation() {
+  if (!browserNavigationStarted) return null;
+  const { pathname, search } = window.location;
+  return window.history.state?.saketanMapPath === pathname
+    ? { pathname, search }
+    : null;
+}
+
+export function navigateMapPage(href: string, replace = false) {
+  // Next's native history integration updates the URL without requesting an
+  // RSC response. The layout renders these pages with browser-side loaders.
+  const url = new URL(href, window.location.href);
+  browserNavigationStarted = true;
+  if (replace)
+    window.history.replaceState({ saketanMapPath: url.pathname }, "", url);
+  else window.history.pushState({ saketanMapPath: url.pathname }, "", url);
+  window.dispatchEvent(new Event(mapNavigationEvent));
+  window.scrollTo(0, 0);
+}
+
+// These routes have static RSC payloads in the Cloudflare asset build.
+const staticAppPages = new Set([
+  "/account",
+  "/my-ledger",
+  "/admin",
+  "/announcements",
+  "/brands",
+  "/breweries",
+  "/shun",
+  "/visits",
+  "/shops",
+  "/help",
+  "/history",
+  "/login",
+  "/post",
+  "/privacy",
+]);
+
+export function navigateWithRetainedMap(
+  href: string,
+  push: (href: string) => void,
+) {
+  if (!hasRetainedMap()) return false;
+  const url = new URL(href, window.location.href);
+  if (url.origin !== window.location.origin) return false;
+  if (
+    url.pathname === "/" ||
+    /^\/(shops|brands|breweries)\/[0-9a-f-]{36}\/?$/i.test(url.pathname) ||
+    /^\/edit\/(shop|brand|brewery)\/new\/?$/.test(url.pathname)
+  )
+    navigateMapPage(url.href);
+  else if (staticAppPages.has(url.pathname))
+    push(url.pathname + url.search + url.hash);
+  else return false;
+  return true;
+}
+
+export function followMapShopLink(
+  event: MouseEvent<HTMLAnchorElement>,
+  beforeNavigate?: () => void,
+) {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return;
+  event.preventDefault();
+  beforeNavigate?.();
+  navigateMapPage(event.currentTarget.href);
+}
 
 export function setMapRegionParams(
   params: URLSearchParams,

@@ -5,6 +5,8 @@ import "@fontsource/zen-old-mincho/700.css";
 import "./globals.css";
 import { Header } from "@/components/header";
 import { ToastProvider } from "@/components/toast-provider";
+import { MapPageNavigation } from "@/components/map-page-navigation";
+import { configured } from "@/lib/supabase/server";
 
 const siteName = "さけのありか";
 const siteUrl = new URL("https://xn--l8jsqp0k5g.jp/");
@@ -54,7 +56,7 @@ export default function Layout({
             本文へ移動
           </a>
           <Header />
-          {children}
+          <MapPageNavigation ready={configured()}>{children}</MapPageNavigation>
           <footer>
             <p className="footer-tagline">酒が見つかる。店が見つかる。</p>
           </footer>

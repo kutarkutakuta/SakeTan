@@ -1,5 +1,7 @@
 import { browserApi } from "@/lib/browser-api";
 import type { InstagramProfileStatus } from "@/lib/types";
+import { invalidateDataCaches } from "@/lib/read-cache";
+export { getMutationRevision } from "@/lib/read-cache";
 
 type ApiError = { error?: unknown };
 
@@ -67,12 +69,6 @@ export function isAbortError(reason: unknown) {
   return reason instanceof DOMException && reason.name === "AbortError";
 }
 
-let mutationRevision = 0;
-
-export function getMutationRevision() {
-  return mutationRevision;
-}
-
 export async function mutate<T = string>(
   body: unknown,
   source?: "instagram" | "instagram-profile",
@@ -94,6 +90,6 @@ export async function mutate<T = string>(
     },
     "保存できませんでした",
   );
-  mutationRevision += 1;
+  invalidateDataCaches();
   return result;
 }

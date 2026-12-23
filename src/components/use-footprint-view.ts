@@ -3,8 +3,13 @@
 import { useEffect } from "react";
 import { isFootprintBot, type FootprintType } from "@/lib/footprints";
 import { supabase } from "@/lib/supabase/browser";
+import {
+  recentlyRecordedView,
+  rememberRecordedView,
+} from "@/lib/footprint-view-cache";
 
 const browserIdKey = "saketan:footprint-browser-id";
+const pendingViews = new Set<string>();
 
 function browserId() {
   try {
@@ -35,23 +40,43 @@ export function useFootprintView(
       timer = window.setTimeout(() => {
         if (document.visibilityState !== "visible") return;
         sent = true;
+        const visitorId = browserId();
+        const key = visitorId ? `${visitorId}:${type}:${id}` : undefined;
+        const storage = visitorId ? window.localStorage : undefined;
+        if (
+          key &&
+          (pendingViews.has(key) || recentlyRecordedView(key, storage))
+        )
+          return;
+        if (key) pendingViews.add(key);
+        const startedAt = Date.now();
         void (async () => {
           const db = await supabase();
           if (!db) return;
           const { data, error } = await db.auth.getSession();
           if (error) return;
           const token = data.session?.access_token;
-          await fetch("/api/footprints/view", {
+          const response = await fetch("/api/footprints/view", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
               ...(token ? { Authorization: `Bearer ${token}` } : {}),
             },
             credentials: "omit",
-            body: JSON.stringify({ type, id, browserId: browserId() }),
+            body: JSON.stringify({ type, id, browserId: visitorId }),
             keepalive: true,
           });
-        })().catch(() => undefined);
+          if (
+            key &&
+            response.ok &&
+            response.headers.get("X-Saketan-Footprint-Recorded") === "1"
+          )
+            rememberRecordedView(key, startedAt, storage);
+        })()
+          .catch(() => undefined)
+          .finally(() => {
+            if (key) pendingViews.delete(key);
+          });
       }, 0);
     }
     schedule();

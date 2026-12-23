@@ -1,18 +1,60 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { errorMessage, fetchJson, getMutationRevision } from "@/lib/client";
+import { useCallback, useEffect, useState } from "react";
+import { errorMessage, fetchJson } from "@/lib/client";
+import { getMutationRevision, ReadCache } from "@/lib/read-cache";
+import { useDataRevision } from "@/components/use-data-revision";
 import type { Brand, Shop } from "@/lib/types";
 
 export type ShopBrandPreview = { brands: Brand[]; total: number };
 
-const previewCacheTtl = 5 * 60 * 1000;
-const previewCacheLimit = 500;
-const previewCache = new Map<
-  string,
-  { preview: ShopBrandPreview; expires: number }
->();
-let previewCacheRevision = -1;
+const previewCache = new ReadCache<ShopBrandPreview>(5 * 60_000, 500);
+const commentCache = new ReadCache<number>(60_000, 1000);
+const totalCache = new ReadCache<number>(60_000, 1000);
+const allBrandsCache = new ReadCache<Brand[]>(60_000, 30);
+
+const previewEndpoint = (ids: string[]) =>
+  `/api/shops/brands?ids=${encodeURIComponent(ids.join(","))}`;
+const commentEndpoint = (ids: string[]) =>
+  `/api/shops/comments?ids=${encodeURIComponent(ids.join(","))}`;
+const totalEndpoint = (ids: string[]) =>
+  `/api/shops/brand-totals?ids=${encodeURIComponent(ids.join(","))}`;
+
+function useCachedShopMetadata<T>(
+  shopIds: string,
+  cache: ReadCache<T>,
+  endpoint: (ids: string[]) => string,
+  revision: number,
+  reportError: (message: string) => void,
+  fallback: string,
+  chunkSize = 50,
+) {
+  const [values, setValues] = useState<Record<string, T>>({});
+  useEffect(() => {
+    const abort = new AbortController();
+    const retained: Record<string, T> = {};
+    const missingIds: string[] = [];
+    for (const id of shopIds ? shopIds.split(",") : []) {
+      const value = cache.get(id);
+      if (value === undefined) missingIds.push(id);
+      else retained[id] = value;
+    }
+    setValues(retained);
+    if (!missingIds.length) return () => abort.abort();
+    void fetchInChunks<T>(missingIds, endpoint, abort.signal, chunkSize)
+      .then((result) => {
+        if (abort.signal.aborted || revision !== getMutationRevision()) return;
+        for (const [id, value] of Object.entries(result))
+          cache.set(id, value, revision);
+        setValues({ ...retained, ...result });
+      })
+      .catch((reason) => {
+        if (!abort.signal.aborted) reportError(errorMessage(reason, fallback));
+      });
+    return () => abort.abort();
+  }, [shopIds, cache, endpoint, revision, reportError, fallback, chunkSize]);
+  return values;
+}
 
 export function useShopMetadata(
   visibleShops: Shop[],
@@ -20,23 +62,10 @@ export function useShopMetadata(
   reportError: (message: string) => void,
   commentShops: Shop[] = visibleShops,
 ) {
-  const [brandPreviews, setBrandPreviews] = useState<
-    Record<string, ShopBrandPreview>
-  >({});
   const [allBrands, setAllBrands] = useState<Record<string, Brand[]>>({});
   const [expandedShopId, setExpandedShopId] = useState<string | null>(null);
   const [loadingShopId, setLoadingShopId] = useState<string | null>(null);
-  const [commentCounts, setCommentCounts] = useState<Record<string, number>>(
-    {},
-  );
-  const [commentRevision, setCommentRevision] = useState(0);
-  const refreshCommentCounts = useCallback(
-    () => setCommentRevision((revision) => revision + 1),
-    [],
-  );
-  const [brandTotals, setBrandTotals] = useState<Record<string, number>>({});
-  const mutationRevision = getMutationRevision();
-  const lastBrandTotals = useRef<Record<string, number>>({});
+  const mutationRevision = useDataRevision();
   const commentShopIds = Array.from(
     new Set(commentShops.map((shop) => shop.id)),
   )
@@ -52,116 +81,36 @@ export function useShopMetadata(
     .sort()
     .join(",");
 
-  useEffect(() => {
-    const abort = new AbortController();
-    const ids = previewShopIds ? previewShopIds.split(",") : [];
-    if (previewCacheRevision !== mutationRevision) {
-      previewCache.clear();
-      previewCacheRevision = mutationRevision;
-    }
-    const retained: Record<string, ShopBrandPreview> = {};
-    const missingIds: string[] = [];
-    const now = Date.now();
-    for (const id of ids) {
-      const cached = previewCache.get(id);
-      if (cached && now < cached.expires) {
-        retained[id] = cached.preview;
-        // Keep recently used entries at the end of the cache.
-        previewCache.delete(id);
-        previewCache.set(id, cached);
-      } else {
-        previewCache.delete(id);
-        missingIds.push(id);
-      }
-    }
-    setBrandPreviews(retained);
-    if (!missingIds.length) return () => abort.abort();
-    void fetchInChunks<ShopBrandPreview>(
-      missingIds,
-      (chunk) => `/api/shops/brands?ids=${encodeURIComponent(chunk.join(","))}`,
-      abort.signal,
-    )
-      .then((previews) => {
-        if (
-          abort.signal.aborted ||
-          mutationRevision !== getMutationRevision()
-        )
-          return;
-        const expires = Date.now() + previewCacheTtl;
-        for (const [id, preview] of Object.entries(previews)) {
-          previewCache.set(id, { preview, expires });
-        }
-        while (previewCache.size > previewCacheLimit) {
-          const oldest = previewCache.keys().next().value;
-          if (oldest === undefined) break;
-          previewCache.delete(oldest);
-        }
-        setBrandPreviews({ ...retained, ...previews });
-      })
-      .catch((reason) => {
-        if (!abort.signal.aborted)
-          reportError(errorMessage(reason, "取扱銘柄を取得できませんでした"));
-      });
-    return () => abort.abort();
-  }, [previewShopIds, reportError, mutationRevision]);
+  const brandPreviews = useCachedShopMetadata(
+    previewShopIds,
+    previewCache,
+    previewEndpoint,
+    mutationRevision,
+    reportError,
+    "取扱銘柄を取得できませんでした",
+  );
+  const commentCounts = useCachedShopMetadata(
+    commentShopIds,
+    commentCache,
+    commentEndpoint,
+    mutationRevision,
+    reportError,
+    "コメント件数を取得できませんでした",
+  );
+  const brandTotals = useCachedShopMetadata(
+    brandTotalShopIds,
+    totalCache,
+    totalEndpoint,
+    mutationRevision,
+    reportError,
+    "取扱銘柄数を取得できませんでした",
+    500,
+  );
 
   useEffect(() => {
-    const abort = new AbortController();
-    const ids = commentShopIds ? commentShopIds.split(",") : [];
-    if (!ids.length) {
-      setCommentCounts({});
-      return () => abort.abort();
-    }
-    void fetchInChunks<number>(
-      ids,
-      (chunk) =>
-        `/api/shops/comments?ids=${encodeURIComponent(chunk.join(","))}`,
-      abort.signal,
-    )
-      .then((counts) => {
-        if (!abort.signal.aborted) setCommentCounts(counts);
-      })
-      .catch((reason) => {
-        if (!abort.signal.aborted)
-          reportError(
-            errorMessage(reason, "コメント件数を取得できませんでした"),
-          );
-      });
-    return () => abort.abort();
-  }, [commentRevision, commentShopIds, reportError]);
-
-  useEffect(() => {
-    const abort = new AbortController();
-    const ids = brandTotalShopIds ? brandTotalShopIds.split(",") : [];
-    const retained: Record<string, number> = {};
-    const missingIds = [];
-    for (const id of ids) {
-      const total = lastBrandTotals.current[id];
-      if (total === undefined) missingIds.push(id);
-      else retained[id] = total;
-    }
-    lastBrandTotals.current = retained;
-    setBrandTotals(retained);
-    if (!missingIds.length) return;
-    void fetchInChunks<number>(
-      missingIds,
-      (chunk) =>
-        `/api/shops/brand-totals?ids=${encodeURIComponent(chunk.join(","))}`,
-      abort.signal,
-      500,
-    )
-      .then((totals) => {
-        if (abort.signal.aborted) return;
-        const merged = { ...retained, ...totals };
-        lastBrandTotals.current = merged;
-        setBrandTotals(merged);
-      })
-      .catch((reason) => {
-        if (!abort.signal.aborted)
-          reportError(errorMessage(reason, "取扱銘柄数を取得できませんでした"));
-      });
-    return () => abort.abort();
-  }, [brandTotalShopIds, reportError]);
+    setAllBrands({});
+    setExpandedShopId(null);
+  }, [mutationRevision]);
 
   const toggleBrands = useCallback(
     async (shopId: string) => {
@@ -169,18 +118,23 @@ export function useShopMetadata(
         setExpandedShopId(null);
         return;
       }
-      if (allBrands[shopId]) {
+      const cached = allBrandsCache.get(shopId);
+      if (cached !== undefined) {
+        setAllBrands({ [shopId]: cached });
         setExpandedShopId(shopId);
         return;
       }
       setLoadingShopId(shopId);
+      const revision = getMutationRevision();
       try {
         const data = await fetchJson<Brand[]>(
           `/api/shops/${shopId}/brands`,
           undefined,
           "取扱銘柄を取得できませんでした",
         );
-        setAllBrands((current) => ({ ...current, [shopId]: data }));
+        if (revision !== getMutationRevision()) return;
+        allBrandsCache.set(shopId, data, revision);
+        setAllBrands({ [shopId]: data });
         setExpandedShopId(shopId);
       } catch (reason) {
         reportError(errorMessage(reason, "取扱銘柄を取得できませんでした"));
@@ -188,7 +142,7 @@ export function useShopMetadata(
         setLoadingShopId((current) => (current === shopId ? null : current));
       }
     },
-    [allBrands, expandedShopId, reportError],
+    [expandedShopId, reportError],
   );
 
   const collapseBrands = useCallback(() => setExpandedShopId(null), []);
@@ -200,7 +154,6 @@ export function useShopMetadata(
     collapseBrands,
     expandedShopId,
     commentCounts,
-    refreshCommentCounts,
     loadingShopId,
     toggleBrands,
   };

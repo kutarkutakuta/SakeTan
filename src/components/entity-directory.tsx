@@ -115,7 +115,12 @@ export function EntityDirectory({ type }: { type: EntityType }) {
   const relatedData = useDirectoryRelatedData(
     type,
     type !== "shop" && !directoryLoading && !directoryError
-      ? result.items.map((item) => item.id)
+      ? result.items
+          .filter(
+            (item) =>
+              type !== "brand" || shopBrandCounts[item.id] === undefined,
+          )
+          .map((item) => item.id)
       : [],
   );
 
@@ -432,9 +437,10 @@ export function EntityDirectory({ type }: { type: EntityType }) {
                   item={item}
                   returnTo={returnTo}
                   relatedCount={
-                    (type === "shop" ? shopBrandCounts : relatedData.counts)[
-                      item.id
-                    ]
+                    type === "shop" || type === "brand"
+                      ? (shopBrandCounts[item.id] ??
+                        relatedData.counts[item.id])
+                      : relatedData.counts[item.id]
                   }
                   breweryBrands={relatedData.brands[item.id]}
                   error={Boolean(relatedData.error)}

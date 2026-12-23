@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Plus, Search } from "lucide-react";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
 import { changeReasonError } from "@/lib/change-reason";
@@ -16,6 +17,7 @@ import { PlaceIconFields } from "@/components/place-icon-fields";
 import { SocialLinkFields } from "@/components/social-link-fields";
 import { ToastOnMount, useToast } from "@/components/toast-provider";
 import { queueNavigationToast } from "@/lib/navigation-toast";
+import { navigateWithRetainedMap } from "@/lib/map-view";
 const entityLabels = { shop: "酒屋", brand: "銘柄", brewery: "酒蔵" };
 export function MasterForm({
   type,
@@ -47,6 +49,7 @@ export function MasterForm({
   onSavingChange?: (saving: boolean) => void;
 }) {
   const { showToast } = useToast();
+  const router = useRouter();
   const compactClass = compact ? " master-form-compact" : "";
   const websiteField =
     type === "brewery" ? "website_url" : "official_website_url";
@@ -146,8 +149,13 @@ export function MasterForm({
       showToast(message);
       onSaved();
     } else {
+      const destination = destinationAfterSave(resultId);
+      if (navigateWithRetainedMap(destination, (href) => router.push(href))) {
+        showToast(message);
+        return;
+      }
       queueNavigationToast(message);
-      window.location.assign(destinationAfterSave(resultId));
+      window.location.assign(destination);
     }
   }
   function reportSaveError(reason: unknown) {

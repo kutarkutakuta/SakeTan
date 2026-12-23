@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { Home } from "@/components/home";
 import { HomeRedirect } from "@/components/home-redirect";
+import { loadMapShops } from "@/lib/map-shop-search";
+import { ReadCache } from "@/lib/read-cache";
 import {
   errorMessage,
   fetchJson,
@@ -24,11 +25,17 @@ type ExploreContext = {
   shop: Shop | null;
   error?: string;
 };
+const contextCache = new ReadCache<ExploreContext>(60_000, 24);
 
-export function HomePageLoader({ ready }: { ready: boolean }) {
-  const searchParams = useSearchParams();
+export function HomePageLoader({
+  ready,
+  query,
+}: {
+  ready: boolean;
+  query: string;
+}) {
   const [initialParams] = useState(() =>
-    Object.fromEntries(searchParams.entries()),
+    Object.fromEntries(new URLSearchParams(query)),
   );
   const urlMapView = useMemo(
     () => parseMapView(initialParams),
@@ -78,11 +85,7 @@ export function HomePageLoader({ ready }: { ready: boolean }) {
     if (!regionalQuery) return;
     const controller = new AbortController();
     const fallback = "この地域の酒屋を取得できませんでした";
-    void fetchJson<{ shops: Shop[]; total: number }>(
-      `/api/shops?${regionalQuery}`,
-      { signal: controller.signal },
-      fallback,
-    )
+    void loadMapShops(regionalQuery, controller.signal, fallback)
       .then((results) => {
         if (!controller.signal.aborted) setRegionalSearch({ results });
       })
@@ -102,12 +105,17 @@ export function HomePageLoader({ ready }: { ready: boolean }) {
     const controller = new AbortController();
     setContext(null);
     setLoadError("");
-    void fetchJson<ExploreContext>(
-      `/api/explore-context?${contextQuery}`,
-      { cache: "no-store", signal: controller.signal },
-      "表示条件を読み込めませんでした",
-    )
-      .then(setContext)
+    void contextCache
+      .read(contextQuery, controller.signal, () =>
+        fetchJson<ExploreContext>(
+          `/api/explore-context?${contextQuery}`,
+          { cache: "no-store", signal: controller.signal },
+          "表示条件を読み込めませんでした",
+        ),
+      )
+      .then((data) => {
+        if (!controller.signal.aborted) setContext(data);
+      })
       .catch((reason) => {
         if (isAbortError(reason)) return;
         if (isMissingPageError(reason)) {

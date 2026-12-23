@@ -235,7 +235,7 @@ export function EditDetailClient({
     const previousTitle = document.title;
     document.title = publicTitle;
     return () => {
-      document.title = previousTitle;
+      if (document.title === publicTitle) document.title = previousTitle;
     };
   }, [inPlace, publicTitle]);
 

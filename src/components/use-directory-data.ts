@@ -17,6 +17,8 @@ import {
 import { loadBrandShopCounts, loadBrandShops } from "@/lib/brand-shops";
 import { loadBreweryBrands, type BreweryBrand } from "@/lib/brewery-brands";
 import { errorMessage } from "@/lib/client";
+import { ReadCache } from "@/lib/read-cache";
+import { useDataRevision } from "@/components/use-data-revision";
 import { supabase } from "@/lib/supabase/browser";
 import type { Brand, Brewery, EntityType } from "@/lib/types";
 export function useDirectoryCatalog(type: EntityType) {
@@ -28,6 +30,7 @@ export function useDirectoryCatalog(type: EntityType) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
+  const dataRevision = useDataRevision();
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -35,7 +38,7 @@ export function useDirectoryCatalog(type: EntityType) {
     const request =
       type === "shop"
         ? loadShopDirectory(controller.signal, revision > 0)
-        : loadRankedDirectory(type, controller.signal);
+        : loadRankedDirectory(type, controller.signal, revision > 0);
     void request
       .then((result) => {
         if (!controller.signal.aborted) setCatalog(result);
@@ -53,7 +56,7 @@ export function useDirectoryCatalog(type: EntityType) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [type, revision]);
+  }, [type, revision, dataRevision]);
   return {
     ...catalog,
     loading,
@@ -80,6 +83,8 @@ export function useDirectoryBrandFilter(
   >({});
   const result = key ? results[key] : undefined;
   const [revision, setRevision] = useState(0);
+  const dataRevision = useDataRevision();
+  useEffect(() => setResults({}), [dataRevision]);
 
   useEffect(() => {
     if (!brandId || !key || result) return;
@@ -124,7 +129,7 @@ export function useDirectoryBrandFilter(
         }));
     });
     return () => controller.abort();
-  }, [brandId, key, result, revision, type]);
+  }, [brandId, key, result, revision, type, dataRevision]);
   return {
     ...result,
     loading: Boolean(brandId && !result),
@@ -145,12 +150,19 @@ export function useDirectoryBrandSuggestions(query?: string) {
   const [catalog, setCatalog] = useState<Brand[]>();
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
+  const dataRevision = useDataRevision();
+  useEffect(() => setCatalog(undefined), [dataRevision]);
 
   useEffect(() => {
     if (!enabled || catalog) return;
     const controller = new AbortController();
     setError("");
-    void loadDirectoryCatalog("brand", controller.signal)
+    void loadDirectoryCatalog(
+      "brand",
+      controller.signal,
+      undefined,
+      revision > 0,
+    )
       .then((brands) => {
         if (!controller.signal.aborted) setCatalog(brands);
       })
@@ -159,7 +171,7 @@ export function useDirectoryBrandSuggestions(query?: string) {
           setError(errorMessage(reason, "銘柄候補を取得できませんでした"));
       });
     return () => controller.abort();
-  }, [catalog, enabled, revision]);
+  }, [catalog, enabled, revision, dataRevision]);
 
   const brands = useMemo(
     () =>
@@ -188,11 +200,13 @@ export function useDirectoryBreweryBrandSearch(
     useState<Awaited<ReturnType<typeof loadBrewerySearchBrands>>>();
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
+  const dataRevision = useDataRevision();
+  useEffect(() => setBrands(undefined), [dataRevision]);
 
   useEffect(() => {
     if (!enabled || brands) return;
     const controller = new AbortController();
-    void loadBrewerySearchBrands(controller.signal)
+    void loadBrewerySearchBrands(controller.signal, revision > 0)
       .then((items) => {
         if (!controller.signal.aborted) setBrands(items);
       })
@@ -203,7 +217,7 @@ export function useDirectoryBreweryBrandSearch(
           );
       });
     return () => controller.abort();
-  }, [enabled, brands, revision]);
+  }, [enabled, brands, revision, dataRevision]);
 
   const matches = useMemo(() => {
     if (!enabled || !brands || !breweries) return;
@@ -237,6 +251,7 @@ type RelatedData = {
   error: string;
 };
 const emptyRelatedData: RelatedData = { counts: {}, brands: {}, error: "" };
+const relatedDataCache = new ReadCache<RelatedData>(60_000, 12);
 const relatedErrors = {
   brand: "取扱店舗数を取得できませんでした",
   brewery: "酒蔵の銘柄を取得できませんでした",
@@ -250,30 +265,40 @@ export function useDirectoryRelatedData(type: EntityType, ids: string[]) {
     key: "",
   });
   const [revision, setRevision] = useState(0);
+  const dataRevision = useDataRevision();
   useEffect(() => {
     if (!relatedIds || type === "shop") return;
     const controller = new AbortController();
-    void (async () => {
-      let counts: Record<string, number> = {};
-      let brands: Record<string, BreweryBrand[]> = {};
-      const db = await supabase();
-      if (!db) throw new Error("接続先が設定されていません");
-      const ids = relatedIds.split(",");
-      if (type === "brewery")
-        brands = await loadBreweryBrands(db, ids, controller.signal);
-      else counts = await loadBrandShopCounts(db, ids, controller.signal);
-      if (!controller.signal.aborted)
-        setData({ key, counts, brands, error: "" });
-    })().catch((reason) => {
-      if (!controller.signal.aborted)
-        setData({
-          ...emptyRelatedData,
-          key,
-          error: errorMessage(reason, relatedErrors[type]),
-        });
-    });
+    void relatedDataCache
+      .read(
+        key,
+        controller.signal,
+        async () => {
+          let counts: Record<string, number> = {};
+          let brands: Record<string, BreweryBrand[]> = {};
+          const db = await supabase();
+          if (!db) throw new Error("接続先が設定されていません");
+          const ids = relatedIds.split(",");
+          if (type === "brewery")
+            brands = await loadBreweryBrands(db, ids, controller.signal);
+          else counts = await loadBrandShopCounts(db, ids, controller.signal);
+          return { counts, brands, error: "" };
+        },
+        revision > 0,
+      )
+      .then((result) => {
+        if (!controller.signal.aborted) setData({ key, ...result });
+      })
+      .catch((reason) => {
+        if (!controller.signal.aborted)
+          setData({
+            ...emptyRelatedData,
+            key,
+            error: errorMessage(reason, relatedErrors[type]),
+          });
+      });
     return () => controller.abort();
-  }, [relatedIds, key, type, revision]);
+  }, [relatedIds, key, type, revision, dataRevision]);
   return {
     ...(data.key === key ? data : emptyRelatedData),
     retry: () => {

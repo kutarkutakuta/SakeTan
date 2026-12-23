@@ -1,9 +1,11 @@
-import { fetchJson, getMutationRevision } from "@/lib/client";
+import { fetchJson } from "@/lib/client";
+import { ReadCache } from "@/lib/read-cache";
 import { supabase } from "@/lib/supabase/browser";
 import { loadRankingTieCounts } from "./brand-shops";
 import {
   directoryLabels,
   type BrewerySearchBrand,
+  type DirectoryItem,
   type DirectoryItemByType,
 } from "./directory-index";
 import type { Brand, EntityType, Shop } from "./types";
@@ -15,25 +17,22 @@ import {
 
 type ShopDirectory = { items: Shop[]; counts: Record<string, number> };
 type ShopDirectoryRow = Shop & { brand_count: number };
-let recentShopDirectory:
-  { result: ShopDirectory; expires: number; revision: number } | undefined;
+const shopDirectoryCache = new ReadCache<ShopDirectory>(60_000, 1);
+const catalogCache = new ReadCache<DirectoryItem[]>(60_000, 3);
+const rankedDirectoryCache = new ReadCache<
+  Awaited<ReturnType<typeof fetchRankedDirectory>>
+>(60_000, 2);
+const brewerySearchCache = new ReadCache<
+  Awaited<ReturnType<typeof fetchBrewerySearchBrands>>
+>(60_000, 1);
 
-export async function loadShopDirectory(signal: AbortSignal, refresh = false) {
-  const revision = getMutationRevision();
-  if (
-    !refresh &&
-    recentShopDirectory?.revision === revision &&
-    Date.now() < recentShopDirectory.expires
-  ) {
-    signal.throwIfAborted();
-    return recentShopDirectory.result;
-  }
-
-  const result = await fetchShopDirectory(signal);
-  signal.throwIfAborted();
-  if (revision === getMutationRevision())
-    recentShopDirectory = { result, expires: Date.now() + 60_000, revision };
-  return result;
+export function loadShopDirectory(signal: AbortSignal, refresh = false) {
+  return shopDirectoryCache.read(
+    "shop",
+    signal,
+    () => fetchShopDirectory(signal),
+    refresh,
+  );
 }
 
 type DirectoryRankingCounts = {
@@ -41,15 +40,29 @@ type DirectoryRankingCounts = {
   brewery_counts: Record<string, number>;
 };
 
-export async function loadRankedDirectory(
+export function loadRankedDirectory(
   type: "brand" | "brewery",
   signal: AbortSignal,
+  refresh = false,
+) {
+  return rankedDirectoryCache.read(
+    type,
+    signal,
+    () => fetchRankedDirectory(type, signal, refresh),
+    refresh,
+  );
+}
+
+async function fetchRankedDirectory(
+  type: "brand" | "brewery",
+  signal: AbortSignal,
+  refresh: boolean,
 ) {
   const db = await supabase();
   if (!db) throw new Error("取扱店舗数の接続先が設定されていません");
 
   const [items, { data, error }] = await Promise.all([
-    loadDirectoryCatalog(type, signal),
+    loadDirectoryCatalog(type, signal, undefined, refresh),
     db
       .rpc("directory_ranking_shop_counts", { p_type: type })
       .abortSignal(signal),
@@ -59,7 +72,12 @@ export async function loadRankedDirectory(
     const counts = data as DirectoryRankingCounts;
     return {
       items,
-      counts: counts.brand_counts,
+      counts:
+        type === "brand"
+          ? Object.fromEntries(
+              items.map(({ id }) => [id, counts.brand_counts[id] ?? 0]),
+            )
+          : counts.brand_counts,
       breweryCounts: counts.brewery_counts,
     };
   }
@@ -136,7 +154,16 @@ const catalogs = {
   },
 } as const;
 
-export async function loadBrewerySearchBrands(signal: AbortSignal) {
+export function loadBrewerySearchBrands(signal: AbortSignal, refresh = false) {
+  return brewerySearchCache.read(
+    "brands",
+    signal,
+    () => fetchBrewerySearchBrands(signal),
+    refresh,
+  );
+}
+
+async function fetchBrewerySearchBrands(signal: AbortSignal) {
   const db = await supabase();
   if (!db) throw new Error("銘柄検索の接続先が設定されていません");
 
@@ -171,6 +198,32 @@ export async function loadBrewerySearchBrands(signal: AbortSignal) {
 }
 
 export async function loadDirectoryCatalog<T extends EntityType>(
+  type: T,
+  signal: AbortSignal,
+  ids?: readonly string[],
+  refresh = false,
+): Promise<DirectoryItemByType[T][]> {
+  signal.throwIfAborted();
+  if (ids?.length === 0) return [];
+  if (ids) {
+    const cached = refresh ? undefined : catalogCache.get(type);
+    if (cached) {
+      const selected = new Set(ids);
+      return cached.filter((item) =>
+        selected.has(item.id),
+      ) as DirectoryItemByType[T][];
+    }
+    return fetchDirectoryCatalog(type, signal, ids);
+  }
+  return catalogCache.read(
+    type,
+    signal,
+    () => fetchDirectoryCatalog(type, signal),
+    refresh,
+  ) as Promise<DirectoryItemByType[T][]>;
+}
+
+async function fetchDirectoryCatalog<T extends EntityType>(
   type: T,
   signal: AbortSignal,
   ids?: readonly string[],

@@ -35,12 +35,15 @@ import {
 import { useShopMetadata } from "./home/use-shop-metadata";
 import { useToast } from "./toast-provider";
 import { errorMessage, fetchJson } from "@/lib/client";
+import { loadMapShops } from "@/lib/map-shop-search";
+import { useDataRevision } from "@/components/use-data-revision";
 import { rememberCurrentPosition } from "@/lib/current-prefecture";
 import { masterRegistrationHref } from "@/lib/master-navigation";
 import {
   mapAreaSearchKey,
   mapAwareShopPath,
   mapReturnPath,
+  navigateMapPage,
   mapViewForShops,
   resolveInitialMapTarget,
   saveSessionMapView,
@@ -203,6 +206,8 @@ export function Home({
   } | null>(null);
   const loadedAreaKey = useRef<string | undefined>(undefined);
   const requestedInitialArea = useRef(false);
+  const mutationRevision = useDataRevision();
+  const lastMutationRevision = useRef(mutationRevision);
   const searchAtLocation = useRef(false);
   const manualMapFocus = useRef(false);
   const selectedRef = useRef(selected);
@@ -235,7 +240,6 @@ export function Home({
     collapseBrands,
     expandedShopId: expandedBrandShop,
     commentCounts,
-    refreshCommentCounts,
     loadingShopId: loadingBrandShop,
     toggleBrands: toggleShopBrands,
   } = useShopMetadata(visibleShops, shops, reportError, commentShops);
@@ -283,6 +287,7 @@ export function Home({
       keepSelection = false,
       listCenter?: [number, number],
       focusRegion = false,
+      preserveList = false,
     ) => {
       cancelAreaSearch();
       const request = {
@@ -302,9 +307,9 @@ export function Home({
           params.set("visit_filter", visitFilterRef.current);
         if (area)
           Object.entries(area).forEach(([k, v]) => params.set(k, String(v)));
-        const data = await fetchJson<{ shops: Shop[]; total: number }>(
-          "/api/shops?" + params,
-          { signal: request.controller.signal },
+        const data = await loadMapShops(
+          params.toString(),
+          request.controller.signal,
           "検索できませんでした",
         );
         if (areaRequest.current !== request) return;
@@ -321,7 +326,7 @@ export function Home({
           selectedShopId && nextShops.some((shop) => shop.id === selectedShopId)
             ? selectedShopId
             : null;
-        setVisibleShopLimit(shopsPerPage);
+        if (!preserveList) setVisibleShopLimit(shopsPerPage);
         setShops(nextShops);
         setShopTotal(data.total);
         setShopListCenter(
@@ -331,7 +336,7 @@ export function Home({
         );
         setSelected(nextSelected);
         syncSelectedShopUrl(nextSelected);
-        collapseBrands();
+        if (!preserveList) collapseBrands();
       } catch (e) {
         if (areaRequest.current === request) {
           setAreaSearchFailed(true);
@@ -346,6 +351,14 @@ export function Home({
     },
     [cancelAreaSearch, collapseBrands, reportError, syncSelectedShopUrl],
   );
+
+  useEffect(() => {
+    if (lastMutationRevision.current === mutationRevision) return;
+    lastMutationRevision.current = mutationRevision;
+    loadedAreaKey.current = undefined;
+    if (ready && requestedInitialArea.current)
+      void loadShops(brand, mapBoundsRef.current, true, undefined, false, true);
+  }, [brand, loadShops, mutationRevision, ready]);
 
   useEffect(() => {
     if (!ready) return;
@@ -975,7 +988,7 @@ export function Home({
             onSelect={(id) => {
               if (id === selected) {
                 prepareShopNavigation(id);
-                window.location.assign(shopPagePath(id));
+                navigateMapPage(shopPagePath(id));
                 return;
               }
               const shop = shops.find((item) => item.id === id);
@@ -1195,7 +1208,6 @@ export function Home({
         <ShopCommentPanelLoader
           key={commentShop.id}
           shop={commentShop}
-          onChanged={refreshCommentCounts}
           onClose={closeComment}
         />
       )}

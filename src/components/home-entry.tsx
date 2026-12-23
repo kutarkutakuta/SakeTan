@@ -35,15 +35,18 @@ const entryParamNames = [
 export function HomeEntry({
   ready,
   detailShell = false,
+  browserLocation,
 }: {
   ready: boolean;
   detailShell?: boolean;
+  browserLocation?: { pathname: string; search: string };
 }) {
   const searchParams = useSearchParams();
-  const [location, setLocation] = useState<{
+  const [initialLocation, setLocation] = useState<{
     pathname: string;
     search: string;
   } | null>(null);
+  const location = browserLocation ?? initialLocation;
   const legacyEdit = location
     ? legacyMasterEditHref(
         location.pathname,
@@ -77,16 +80,19 @@ export function HomeEntry({
     );
   if (legacyEdit) return <DetailLoading />;
   if (location.pathname === "/") {
+    const query = browserLocation?.search ?? searchParams.toString();
+    const params = new URLSearchParams(query);
     const entryKey = entryParamNames
-      .map((name) => `${name}=${searchParams.get(name) ?? ""}`)
+      .map((name) => `${name}=${params.get(name) ?? ""}`)
       .join("&");
-    return <HomePageLoader key={entryKey} ready={ready} />;
+    return <HomePageLoader key={entryKey} ready={ready} query={query} />;
   }
   const shop = /^\/shops\/([^/]+)\/?$/.exec(location.pathname);
   if (shop)
     return (
       <Suspense fallback={<DetailLoading label="酒屋情報" />}>
         <ShopPageLoader
+          key={shop[1]}
           shopId={decodeURIComponent(shop[1])}
           query={location.search}
         />
@@ -102,6 +108,7 @@ export function HomeEntry({
         fallback={<DetailLoading label={type === "brand" ? "銘柄" : "酒蔵"} />}
       >
         <EditDetailClient
+          key={`${type}:${publicMaster[2]}`}
           type={type}
           recordId={decodeURIComponent(publicMaster[2])}
           query={location.search}

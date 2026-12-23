@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
+import { hasRetainedMap, navigateMapPage } from "@/lib/map-view";
 import { CalendarDays, ChevronDown, ChevronRight, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { EditDetailClient } from "@/components/edit-detail-client";
@@ -100,11 +101,18 @@ function HistoryEntityLink({
   name: string;
   onNavigate?: () => void;
 }) {
+  const href = directoryPaths[type] + "/" + encodeURIComponent(String(id));
   return typeof id === "string" && id ? (
     <Link
-      href={directoryPaths[type] + "/" + encodeURIComponent(id)}
+      href={href}
       prefetch={false}
-      onNavigate={onNavigate}
+      onNavigate={(event) => {
+        onNavigate?.();
+        if (hasRetainedMap()) {
+          event.preventDefault();
+          navigateMapPage(href);
+        }
+      }}
     >
       {name}
     </Link>

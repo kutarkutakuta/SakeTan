@@ -9,7 +9,7 @@ import {
   footprintToes,
   footprintTransforms,
 } from "@/lib/footprint-icon";
-import type { MapView } from "@/lib/map-view";
+import { markMapInitialized, type MapView } from "@/lib/map-view";
 import {
   pickShopLabelIds,
   shopMarkerLevel,
@@ -20,6 +20,13 @@ import {
 } from "@/lib/shop-marker";
 
 type GoogleLibraries = Awaited<ReturnType<typeof loadGoogleMaps>>;
+let retainedMap:
+  | {
+      instance: google.maps.Map;
+      canvas: HTMLDivElement;
+      libraries: GoogleLibraries;
+    }
+  | undefined;
 type MarkerInstance = {
   id: string;
   marker: google.maps.marker.AdvancedMarkerElement;
@@ -309,11 +316,15 @@ export default function ShopMap({
   useEffect(() => {
     let cancelled = false;
     let idleListener: google.maps.MapsEventListener | undefined;
-    void loadGoogleMaps()
+    let animationFrame: number | undefined;
+    const host = element.current;
+    void (
+      retainedMap ? Promise.resolve(retainedMap.libraries) : loadGoogleMaps()
+    )
       .then((loaded) => {
-        if (cancelled || !element.current) return;
+        if (cancelled || !host) return;
         const initialCenter = centerRef.current;
-        const instance = new loaded.maps.Map(element.current, {
+        const camera = {
           center: initialCenter
             ? { lat: initialCenter[0], lng: initialCenter[1] }
             : { lat: 36.3, lng: 138.4 },
@@ -321,16 +332,31 @@ export default function ShopMap({
             targetZoomRef.current ??
             initialZoomRef.current ??
             (initialCenter ? (compactRef.current ? 17 : 14) : 5),
-          mapId: googleMapId(),
-          mapTypeControl: false,
-          streetViewControl: false,
-          fullscreenControl: false,
-          clickableIcons: false,
-          gestureHandling: "greedy",
-        });
+        };
+        const reused = Boolean(retainedMap);
+        if (!retainedMap) {
+          const canvas = document.createElement("div");
+          canvas.className = "google-map-canvas";
+          host.append(canvas);
+          const instance = new loaded.maps.Map(canvas, {
+            ...camera,
+            mapId: googleMapId(),
+            mapTypeControl: false,
+            streetViewControl: false,
+            fullscreenControl: false,
+            clickableIcons: false,
+            gestureHandling: "greedy",
+          });
+          retainedMap = { instance, canvas, libraries: loaded };
+          markMapInitialized();
+        } else {
+          host.append(retainedMap.canvas);
+        }
+        const instance = retainedMap.instance;
         map.current = instance;
         setLibraries(loaded);
-        idleListener = instance.addListener("idle", () => {
+        const publishView = () => {
+          if (cancelled || retainedMap?.canvas.parentElement !== host) return;
           const bounds = instance.getBounds();
           if (!bounds) return;
           const northEast = bounds.getNorthEast();
@@ -349,21 +375,33 @@ export default function ShopMap({
               center: [center.lat(), center.lng()],
               zoom,
             });
-        });
+        };
+        idleListener = instance.addListener("idle", publishView);
+        if (reused) {
+          // The existing Map owns its original canvas. Moving the canvas preserves
+          // the initialized map even when the React page has changed.
+          instance.moveCamera(camera);
+          animationFrame = window.requestAnimationFrame(publishView);
+        }
       })
-      .catch((reason) =>
-        setError(
-          reason instanceof Error
-            ? reason.message
-            : "Google Mapsを読み込めませんでした",
-        ),
-      );
+      .catch((reason) => {
+        if (!cancelled)
+          setError(
+            reason instanceof Error
+              ? reason.message
+              : "Google Mapsを読み込めませんでした",
+          );
+      });
     return () => {
       cancelled = true;
+      if (animationFrame !== undefined)
+        window.cancelAnimationFrame(animationFrame);
       idleListener?.remove();
       markerInstances.current.forEach(({ marker }) => (marker.map = null));
       markerInstances.current = [];
       map.current = null;
+      if (retainedMap?.canvas.parentElement === host)
+        retainedMap.canvas.remove();
     };
   }, []);
 

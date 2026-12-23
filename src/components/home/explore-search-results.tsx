@@ -3,6 +3,7 @@ import { BrandCardArt } from "@/components/brand-card-art";
 import { ShopCardArt } from "@/components/shop-card-art";
 import type { Brand, Shop } from "@/lib/types";
 import { ShopCommentTrigger } from "./shop-comment-trigger";
+import { followMapShopLink } from "@/lib/map-view";
 
 export type ExploreSearchResult = {
   brands: Brand[];
@@ -145,7 +146,9 @@ export function ExploreSearchResults({
                 className="shop-page-link search-shop-page-link"
                 href={shopHref(s.id)}
                 aria-label={`${s.name}の詳細を見る`}
-                onClick={() => onShopNavigate(s.id)}
+                onClick={(event) =>
+                  followMapShopLink(event, () => onShopNavigate(s.id))
+                }
               >
                 詳細へ
                 <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />

@@ -9,6 +9,7 @@ import { MasterExternalLinks } from "@/components/master-external-links";
 import { ShopBrandTags } from "./shop-brand-tags";
 import { ShopCommentTrigger } from "./shop-comment-trigger";
 import type { ShopBrandPreview } from "./use-shop-metadata";
+import { followMapShopLink } from "@/lib/map-view";
 
 export function ShopListCard({
   brandCount,
@@ -77,7 +78,7 @@ export function ShopListCard({
           <a
             className="shop-card-title-link"
             href={shopHref}
-            onClick={onShopNavigate}
+            onClick={(event) => followMapShopLink(event, onShopNavigate)}
           >
             <span>{shop.name}</span>
             <ChevronRight size={14} strokeWidth={1.8} aria-hidden="true" />

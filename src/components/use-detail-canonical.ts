@@ -12,9 +12,11 @@ export function useDetailCanonical(path: string | null) {
     const link = previous ?? document.createElement("link");
     const oldHref = previous?.getAttribute("href");
     link.rel = "canonical";
-    link.href = new URL(path, siteUrl).href;
+    const href = new URL(path, siteUrl).href;
+    link.href = href;
     if (!previous) document.head.appendChild(link);
     return () => {
+      if (link.href !== href) return;
       if (oldHref != null) link.setAttribute("href", oldHref);
       else link.remove();
     };

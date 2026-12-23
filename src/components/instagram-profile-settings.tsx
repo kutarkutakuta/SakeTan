@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/browser";
+import { invalidateDataCaches } from "@/lib/read-cache";
 import { ToastOnMount, useToast } from "@/components/toast-provider";
 
 export function InstagramProfileSettings() {
@@ -43,6 +44,7 @@ export function InstagramProfileSettings() {
         .select("show_publicly")
         .single();
       if (error || !data) throw error ?? new Error();
+      invalidateDataCaches();
       setShowPublicly(data.show_publicly);
       showToast("公開設定を保存しました");
     } catch {

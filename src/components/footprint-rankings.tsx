@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { NumberedPagination } from "./numbered-pagination";
 import { NavigationIcon } from "./navigation-icon";
 import { DirectoryCard } from "./directory-card";
@@ -238,13 +239,14 @@ export function FootprintRankingList({
                       <div className="footprint-record-meta">
                         {type === "brand" && (
                           <>
-                            <a
+                            <Link
                               href={`/shops?${new URLSearchParams({ brand_id: rank.id })}`}
                               className="footprint-shop-action"
+                              prefetch={false}
                             >
                               <NavigationIcon name="shop" size={20} />
                               取扱店舗
-                            </a>
+                            </Link>
                             {mapLink}
                           </>
                         )}
