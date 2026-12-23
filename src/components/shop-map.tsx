@@ -1,7 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ToastOnMount } from "@/components/toast-provider";
-import { googleMapId, loadGoogleMaps } from "@/lib/google-maps";
+import {
+  attachSharedGoogleMap,
+  loadSharedMapLibraries,
+  type GoogleMapLibraries,
+} from "@/lib/shared-google-map";
 import type { Bounds, Shop } from "@/lib/types";
 import { hasUsableCoordinates } from "@/lib/utils";
 import {
@@ -9,7 +13,7 @@ import {
   footprintToes,
   footprintTransforms,
 } from "@/lib/footprint-icon";
-import { markMapInitialized, type MapView } from "@/lib/map-view";
+import type { MapView } from "@/lib/map-view";
 import {
   pickShopLabelIds,
   shopMarkerLevel,
@@ -19,14 +23,7 @@ import {
   type ShopMarkerStatus,
 } from "@/lib/shop-marker";
 
-type GoogleLibraries = Awaited<ReturnType<typeof loadGoogleMaps>>;
-let retainedMap:
-  | {
-      instance: google.maps.Map;
-      canvas: HTMLDivElement;
-      libraries: GoogleLibraries;
-    }
-  | undefined;
+type GoogleLibraries = GoogleMapLibraries;
 type MarkerInstance = {
   id: string;
   marker: google.maps.marker.AdvancedMarkerElement;
@@ -318,9 +315,8 @@ export default function ShopMap({
     let idleListener: google.maps.MapsEventListener | undefined;
     let animationFrame: number | undefined;
     const host = element.current;
-    void (
-      retainedMap ? Promise.resolve(retainedMap.libraries) : loadGoogleMaps()
-    )
+    let attachment: ReturnType<typeof attachSharedGoogleMap> | undefined;
+    void loadSharedMapLibraries()
       .then((loaded) => {
         if (cancelled || !host) return;
         const initialCenter = centerRef.current;
@@ -333,30 +329,12 @@ export default function ShopMap({
             initialZoomRef.current ??
             (initialCenter ? (compactRef.current ? 17 : 14) : 5),
         };
-        const reused = Boolean(retainedMap);
-        if (!retainedMap) {
-          const canvas = document.createElement("div");
-          canvas.className = "google-map-canvas";
-          host.append(canvas);
-          const instance = new loaded.maps.Map(canvas, {
-            ...camera,
-            mapId: googleMapId(),
-            mapTypeControl: false,
-            streetViewControl: false,
-            fullscreenControl: false,
-            clickableIcons: false,
-            gestureHandling: "greedy",
-          });
-          retainedMap = { instance, canvas, libraries: loaded };
-          markMapInitialized();
-        } else {
-          host.append(retainedMap.canvas);
-        }
-        const instance = retainedMap.instance;
+        attachment = attachSharedGoogleMap(host, loaded, camera);
+        const { instance, canvas, reused } = attachment;
         map.current = instance;
         setLibraries(loaded);
         const publishView = () => {
-          if (cancelled || retainedMap?.canvas.parentElement !== host) return;
+          if (cancelled || canvas.parentElement !== host) return;
           const bounds = instance.getBounds();
           if (!bounds) return;
           const northEast = bounds.getNorthEast();
@@ -378,9 +356,6 @@ export default function ShopMap({
         };
         idleListener = instance.addListener("idle", publishView);
         if (reused) {
-          // The existing Map owns its original canvas. Moving the canvas preserves
-          // the initialized map even when the React page has changed.
-          instance.moveCamera(camera);
           animationFrame = window.requestAnimationFrame(publishView);
         }
       })
@@ -400,8 +375,7 @@ export default function ShopMap({
       markerInstances.current.forEach(({ marker }) => (marker.map = null));
       markerInstances.current = [];
       map.current = null;
-      if (retainedMap?.canvas.parentElement === host)
-        retainedMap.canvas.remove();
+      attachment?.release();
     };
   }, []);
 

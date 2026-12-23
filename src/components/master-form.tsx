@@ -361,6 +361,7 @@ export function MasterForm({
           }
           prefecture={shopPrefecture}
           city={shopCity}
+          initiallyOpen={!id}
           duplicateCheckEnabled={!id}
           onDuplicateStateChange={setDuplicateState}
           onAreaStateChange={setAreaState}

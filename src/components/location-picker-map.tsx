@@ -1,10 +1,11 @@
 "use client";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { loadGooglePlaces } from "@/lib/google-maps";
 import {
-  googleMapId,
-  loadGoogleMaps,
-  loadGooglePlaces,
-} from "@/lib/google-maps";
+  attachSharedGoogleMap,
+  loadSharedMapLibraries,
+  type GoogleMapLibraries,
+} from "@/lib/shared-google-map";
 import { addressComponent, municipality } from "@/lib/google-address";
 import { ToastOnMount } from "@/components/toast-provider";
 
@@ -34,36 +35,30 @@ export default function LocationPickerMap({
   const marker = useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
   const onChangeRef = useRef(onChange);
   const onPlaceSelectRef = useRef(onPlaceSelect);
-  const [libraries, setLibraries] = useState<Awaited<
-    ReturnType<typeof loadGoogleMaps>
-  > | null>(null);
+  const [libraries, setLibraries] = useState<GoogleMapLibraries | null>(null);
   const [error, setError] = useState("");
   onChangeRef.current = onChange;
   onPlaceSelectRef.current = onPlaceSelect;
 
   useEffect(() => {
     let cancelled = false;
+    let attachment: ReturnType<typeof attachSharedGoogleMap> | undefined;
     let clickListener: google.maps.MapsEventListener | undefined;
     let autocomplete: google.maps.places.PlaceAutocompleteElement | undefined;
     let handleSelect:
       | ((event: google.maps.places.PlacePredictionSelectEvent) => void)
       | undefined;
 
-    void loadGoogleMaps()
+    void loadSharedMapLibraries()
       .then((loaded) => {
         if (cancelled || !element.current) return;
-        const instance = new loaded.maps.Map(element.current, {
+        attachment = attachSharedGoogleMap(element.current, loaded, {
           center: position
             ? { lat: position.latitude, lng: position.longitude }
             : { lat: 36.3, lng: 138.4 },
           zoom: position ? 17 : 5,
-          mapId: googleMapId(),
-          mapTypeControl: false,
-          streetViewControl: false,
-          fullscreenControl: false,
-          clickableIcons: false,
-          gestureHandling: "greedy",
         });
+        const { instance } = attachment;
         map.current = instance;
         setLibraries(loaded);
 
@@ -92,6 +87,7 @@ export default function LocationPickerMap({
                       "addressComponents",
                     ],
                   });
+                  if (cancelled) return;
                   if (!place.id || !place.location)
                     throw new Error("店舗の地図位置を取得できませんでした");
                   const selected = {
@@ -113,6 +109,7 @@ export default function LocationPickerMap({
                   onPlaceSelectRef.current(selected);
                   setError("");
                 } catch (reason) {
+                  if (cancelled) return;
                   setError(
                     reason instanceof Error
                       ? reason.message
@@ -122,17 +119,19 @@ export default function LocationPickerMap({
               })();
             };
             autocomplete.addEventListener("gmp-select", handleSelect);
-            autocomplete.addEventListener("gmp-error", () =>
-              setError(
-                "店舗検索を利用できませんでした。地図から位置を選べます。",
-              ),
-            );
+            autocomplete.addEventListener("gmp-error", () => {
+              if (!cancelled)
+                setError(
+                  "店舗検索を利用できませんでした。地図から位置を選べます。",
+                );
+            });
           })
-          .catch(() =>
-            setError(
-              "店舗検索を読み込めませんでした。地図から位置を選べます。",
-            ),
-          );
+          .catch(() => {
+            if (!cancelled)
+              setError(
+                "店舗検索を読み込めませんでした。地図から位置を選べます。",
+              );
+          });
 
         clickListener = instance.addListener(
           "click",
@@ -145,13 +144,14 @@ export default function LocationPickerMap({
           },
         );
       })
-      .catch((reason) =>
-        setError(
-          reason instanceof Error
-            ? reason.message
-            : "Google Mapsを読み込めませんでした",
-        ),
-      );
+      .catch((reason) => {
+        if (!cancelled)
+          setError(
+            reason instanceof Error
+              ? reason.message
+              : "Google Mapsを読み込めませんでした",
+          );
+      });
     return () => {
       cancelled = true;
       clickListener?.remove();
@@ -161,6 +161,7 @@ export default function LocationPickerMap({
       if (marker.current) marker.current.map = null;
       marker.current = null;
       map.current = null;
+      attachment?.release();
     };
   }, []);
 
@@ -184,6 +185,7 @@ export default function LocationPickerMap({
       });
       marker.current = draggableMarker;
       draggableMarker.addEventListener("gmp-dragend", () => {
+        if (!map.current) return;
         const current = draggableMarker.position;
         if (!current) return;
         const value = current as google.maps.LatLng;

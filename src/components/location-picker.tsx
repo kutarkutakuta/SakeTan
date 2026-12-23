@@ -41,6 +41,7 @@ export function LocationPicker({
   initialGooglePlaceId,
   prefecture,
   city,
+  initiallyOpen,
   duplicateCheckEnabled,
   onDuplicateStateChange,
   onAreaStateChange,
@@ -50,6 +51,7 @@ export function LocationPicker({
   initialGooglePlaceId: string | null;
   prefecture: string;
   city: string;
+  initiallyOpen: boolean;
   duplicateCheckEnabled: boolean;
   onDuplicateStateChange: (state: DuplicateState) => void;
   onAreaStateChange: (state: { pending: boolean; error: boolean }) => void;
@@ -59,6 +61,7 @@ export function LocationPicker({
     city: string | null;
   }) => void;
 }) {
+  const [mapOpen, setMapOpen] = useState(initiallyOpen);
   const [position, setPosition] = useState<Position | null>(initialPosition);
   const [googlePlaceId, setGooglePlaceId] = useState(initialGooglePlaceId);
   const [geocode, setGeocode] = useState<Precision | null>(null);
@@ -202,60 +205,73 @@ export function LocationPicker({
           <h3 id="location-heading">
             地図位置<span className="required">必須</span>
           </h3>
-          <p className="hint">
-            店舗を選ぶと、店名と地域情報が自動入力されます。
-          </p>
+          {mapOpen && (
+            <p className="hint">
+              店舗を選ぶと、店名と地域情報が自動入力されます。
+            </p>
+          )}
         </div>
+        {!mapOpen && (
+          <button
+            type="button"
+            className="button ghost small"
+            onClick={() => setMapOpen(true)}
+          >
+            {position ? "位置を変更" : "位置を設定"}
+          </button>
+        )}
       </div>
-      <LocationMap
-        position={position}
-        onChange={adjustPosition}
-        onPlaceSelect={selectPlace}
-      >
-        {duplicateCheckEnabled && checkingDuplicates && (
-          <p className="duplicate-check-status" role="status">
-            登録済みの酒屋を確認しています…
-          </p>
-        )}
-        {duplicateCheckEnabled && duplicateError && (
-          <ToastOnMount
-            message={`${duplicateError}。時間をおいて再度お試しください。`}
-            tone="error"
-          />
-        )}
-        {duplicateCheckEnabled && exactDuplicate && (
-          <section className="duplicate-shop-panel exact" role="alert">
-            <div className="duplicate-shop-heading">
-              <NavigationIcon name="shop" />
-              <div>
-                <strong>この店舗は登録済みです</strong>
-                <p>新しく登録せず、既存の店舗ページを利用してください。</p>
-              </div>
-            </div>
-            <DuplicateShopLink shop={exactDuplicate} />
-          </section>
-        )}
-        {duplicateCheckEnabled &&
-          !exactDuplicate &&
-          nearbyDuplicates.length > 0 && (
-            <section className="duplicate-shop-panel" aria-live="polite">
+      {mapOpen && (
+        <LocationMap
+          position={position}
+          onChange={adjustPosition}
+          onPlaceSelect={selectPlace}
+        >
+          {duplicateCheckEnabled && checkingDuplicates && (
+            <p className="duplicate-check-status" role="status">
+              登録済みの酒屋を確認しています…
+            </p>
+          )}
+          {duplicateCheckEnabled && duplicateError && (
+            <ToastOnMount
+              message={`${duplicateError}。時間をおいて再度お試しください。`}
+              tone="error"
+            />
+          )}
+          {duplicateCheckEnabled && exactDuplicate && (
+            <section className="duplicate-shop-panel exact" role="alert">
               <div className="duplicate-shop-heading">
                 <NavigationIcon name="shop" />
                 <div>
-                  <strong>近くに登録済みの酒屋があります</strong>
-                  <p>
-                    同じ店舗がないか確認してください。別店舗なら、このまま登録できます。
-                  </p>
+                  <strong>この店舗は登録済みです</strong>
+                  <p>新しく登録せず、既存の店舗ページを利用してください。</p>
                 </div>
               </div>
-              <div className="duplicate-shop-list">
-                {nearbyDuplicates.map((shop) => (
-                  <DuplicateShopLink key={shop.id} shop={shop} />
-                ))}
-              </div>
+              <DuplicateShopLink shop={exactDuplicate} />
             </section>
           )}
-      </LocationMap>
+          {duplicateCheckEnabled &&
+            !exactDuplicate &&
+            nearbyDuplicates.length > 0 && (
+              <section className="duplicate-shop-panel" aria-live="polite">
+                <div className="duplicate-shop-heading">
+                  <NavigationIcon name="shop" />
+                  <div>
+                    <strong>近くに登録済みの酒屋があります</strong>
+                    <p>
+                      同じ店舗がないか確認してください。別店舗なら、このまま登録できます。
+                    </p>
+                  </div>
+                </div>
+                <div className="duplicate-shop-list">
+                  {nearbyDuplicates.map((shop) => (
+                    <DuplicateShopLink key={shop.id} shop={shop} />
+                  ))}
+                </div>
+              </section>
+            )}
+        </LocationMap>
+      )}
       <input
         type="hidden"
         name="latitude"
@@ -281,13 +297,19 @@ export function LocationPicker({
       </div>
       {areaError && <ToastOnMount message={areaError} tone="error" />}
       <p className="location-status" aria-live="polite">
-        {position
-          ? selectedPlace
-            ? `${selectedPlace}を選択しました。地図位置を確認してください。`
-            : `地図位置を設定済みです（緯度 ${position.latitude.toFixed(6)}、経度 ${position.longitude.toFixed(6)}）。`
-          : "店舗検索または地図クリックで位置を設定してください。"}
+        {!mapOpen
+          ? position
+            ? "地図位置を設定済みです。"
+            : "地図位置が未設定です。"
+          : position
+            ? selectedPlace
+              ? `${selectedPlace}を選択しました。地図位置を確認してください。`
+              : `地図位置を設定済みです（緯度 ${position.latitude.toFixed(6)}、経度 ${position.longitude.toFixed(6)}）。`
+            : "店舗検索または地図クリックで位置を設定してください。"}
       </p>
-      <p className="geocoder-credit">店舗検索・地図: Google Maps</p>
+      {mapOpen && (
+        <p className="geocoder-credit">店舗検索・地図: Google Maps</p>
+      )}
     </section>
   );
 }

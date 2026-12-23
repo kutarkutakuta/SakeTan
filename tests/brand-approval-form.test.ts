@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createElement, Fragment } from "react";
+import { createElement, Fragment, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { load } from "cheerio";
 import { MasterForm } from "../src/components/master-form";
 import { BrandReviewActions } from "../src/components/brand-review-actions";
@@ -15,6 +16,26 @@ const brewery: Brewery = {
   name_kana: "しけんしゅぞう",
   prefecture: "長野県",
 };
+function renderInApp(element: ReactNode) {
+  const noop = () => undefined;
+  return renderToStaticMarkup(
+    createElement(
+      AppRouterContext.Provider,
+      {
+        value: {
+          back: noop,
+          forward: noop,
+          refresh: noop,
+          push: noop,
+          replace: noop,
+          prefetch: noop,
+          bfcacheId: "test",
+        },
+      },
+      element,
+    ),
+  );
+}
 function markup(
   status: "pending" | "approved",
   selectedBrewery: Brewery | null = brewery,
@@ -28,7 +49,7 @@ function markup(
     is_active: true,
   };
   return load(
-    renderToStaticMarkup(
+    renderInApp(
       createElement(ToastProvider, {
         children: createElement(
           Fragment,
@@ -57,6 +78,56 @@ function markup(
     ),
   );
 }
+
+test("existing shop editing defers the map and preserves submitted coordinates", () => {
+  const $ = load(
+    renderInApp(
+      createElement(ToastProvider, {
+        children: createElement(MasterForm, {
+          type: "shop",
+          id,
+          admin: true,
+          initialBrewery: null,
+          initial: {
+            name: "試験酒店",
+            prefecture: "神奈川県",
+            city: "横浜市",
+            latitude: 35.447,
+            longitude: 139.642,
+            google_place_id: "test-place-id",
+            is_active: true,
+          },
+        }),
+      }),
+    ),
+  );
+  assert.equal($(".location-picker-map").length, 0);
+  assert.equal($(".location-picker button[type=button]").text(), "位置を変更");
+  assert.equal($("input[name=latitude]").attr("value"), "35.447");
+  assert.equal($("input[name=longitude]").attr("value"), "139.642");
+  assert.equal($("input[name=google_place_id]").attr("value"), "test-place-id");
+  assert.equal($("input[name=geocode_source]").attr("value"), "");
+  assert.equal($("input[name=geocode_precision]").attr("value"), "");
+});
+
+test("new shop registration still opens the position picker initially", () => {
+  const $ = load(
+    renderInApp(
+      createElement(ToastProvider, {
+        children: createElement(MasterForm, {
+          type: "shop",
+          id: null,
+          admin: true,
+          initialBrewery: null,
+          initial: {},
+        }),
+      }),
+    ),
+  );
+  assert.equal($(".location-picker button[type=button]").length, 0);
+  assert.match($(".location-picker-head").text(), /店舗を選ぶと/);
+  assert.equal($("input[name=latitude]").attr("value"), "");
+});
 
 test("pending brand editing saves separately from the review actions", () => {
   const $ = markup("pending");

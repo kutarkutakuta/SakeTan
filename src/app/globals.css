@@ -4901,6 +4901,9 @@ body:has(.history-page) {
 .brand-shop-list a {
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
+.brand-shop-list a > div {
+  align-self: start;
+}
 .brewery-brand-card-end {
   display: inline-flex;
   align-items: center;
