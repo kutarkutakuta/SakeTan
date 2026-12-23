@@ -18,7 +18,7 @@ export default function PrivacyPage() {
         <p className="policy-date">
           制定日：<time dateTime="2026-09-20">2026年9月20日</time>
           {" ／ "}
-          最終改定日：<time dateTime="2026-12-21">2026年12月21日</time>
+          最終改定日：<time dateTime="2026-12-24">2026年12月24日</time>
         </p>
       </section>
 
@@ -49,6 +49,9 @@ export default function PrivacyPage() {
               InstagramのDMでお問い合わせや情報提供をいただいたときのアカウント名、メッセージ、添付資料など
             </li>
           </ul>
+          <p>
+            ログイン時に取得したメールアドレスは、Supabaseの認証用データベースにのみ保存し、ログインやログイン方法の連携に利用します。
+          </p>
         </section>
 
         <section className="policy-section">
@@ -94,7 +97,7 @@ export default function PrivacyPage() {
           <h2>4. アカウントの削除</h2>
           <p>
             <Link href="/account">アカウント画面</Link>
-            から削除できます。本サービスのログイン情報とプロフィールを削除し、公開済みのコメントは、削除するか「匿名」で残すかを選べます。
+            から削除できます。本サービスのログイン情報（メールアドレスを含む）とプロフィールを削除し、公開済みのコメントは、削除するか「匿名」で残すかを選べます。
           </p>
           <p>
             店舗・酒蔵・銘柄の登録情報、取扱情報、変更履歴は、削除したアカウントとの紐付けを外して残します。

@@ -39,8 +39,6 @@
     url("/og-background.png");
   --line: #e5d9c2;
   --tint: #fbefe9;
-  --unread-bg: #f3d9cd;
-  --unread-hover: #ecc9bb;
   --selection-bg: #e9f0f3;
   --selection-border: #668a9b;
   --selection-ink: #334e5b;
@@ -471,10 +469,27 @@ nav {
 .header-announcement-link[aria-current="page"] {
   color: var(--selection-ink);
 }
-.header-announcement-link[data-unread="true"],
-.header-menu-section > a.header-menu-announcement[data-unread="true"] {
-  color: var(--primary);
-  background: var(--unread-bg);
+.header-announcement-link[data-unread="true"]::before,
+.header-menu-section > a.header-menu-announcement[data-unread="true"]::before,
+.header-menu-trigger[data-announcement-unread="true"]::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary-hover);
+  box-shadow: 0 0 0 2px var(--bg);
+  pointer-events: none;
+}
+.header-menu-trigger[data-announcement-unread="true"]::before {
+  display: none;
+}
+.header-menu-section > a.header-menu-announcement[data-unread="true"]::before {
+  top: 4px;
+  right: auto;
+  left: 26px;
 }
 .header-menu-details[open] .header-menu-open-icon {
   display: none;
@@ -514,6 +529,7 @@ nav {
 }
 .header-menu-section > a.header-menu-announcement {
   display: none;
+  position: relative;
 }
 .header-menu-section > a:not(.button)::after {
   width: 6px;
@@ -6616,9 +6632,8 @@ button.instagram-profile-thumbnail:hover {
   .header-menu-section > a.header-menu-announcement {
     display: flex;
   }
-  .header-menu-trigger[data-announcement-unread="true"] {
-    color: var(--primary);
-    background: var(--unread-bg);
+  .header-menu-trigger[data-announcement-unread="true"]::before {
+    display: block;
   }
 }
 @media (max-width: 360px) {
@@ -7646,7 +7661,7 @@ span.brand-tag {
   .shop-comment-trigger:not(.active),
   .header-menu-trigger,
   .header-personal-ledger-link,
-  .header-announcement-link:not([data-unread="true"]),
+  .header-announcement-link,
   .directory-brand-suggestions-close,
   .recorded-brand-history-trigger,
   .map-visit-filter button:not([aria-pressed="true"]),
@@ -7661,15 +7676,4 @@ span.brand-tag {
 }
 :where(.searchbox button:not(.is-active), .recorded-brand-history-trigger):is(:hover, :focus-visible) > svg {
   color: inherit;
-}
-.header-announcement-link[data-unread="true"]:is(:hover, :focus-visible),
-.header-menu-section > a.header-menu-announcement[data-unread="true"]:is(:hover, :focus-visible) {
-  background: var(--unread-hover);
-  color: var(--primary);
-}
-@media (max-width: 390px) {
-  .header-menu-trigger[data-announcement-unread="true"]:is(:hover, :focus-visible) {
-    color: var(--primary);
-    background: var(--unread-hover);
-  }
 }

@@ -9,6 +9,13 @@ type Announcement = {
 
 export const announcements: readonly Announcement[] = [
   {
+    id: "privacy-email-storage",
+    publishedAt: "2026-12-24T00:47:38+09:00",
+    title: "プライバシーポリシーを改定しました",
+    body: "ログイン時に取得するメールアドレスの取り扱いを見直し、認証用データベースでのみ管理することを明記しました。",
+    link: { href: "/privacy", label: "プライバシーポリシーを見る" },
+  },
+  {
     id: "personal-footprints",
     publishedAt: "2026-12-23T00:21:13+09:00",
     title: "酒帳を追加しました",

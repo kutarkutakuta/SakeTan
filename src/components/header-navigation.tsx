@@ -317,7 +317,9 @@ export function HeaderNavigation({ initialPostCount = 0 }: { initialPostCount?: 
             aria-hidden="true"
           />
           <X className="header-menu-close-icon" size={21} aria-hidden="true" />
-          <span className="sr-only">メニュー</span>
+          <span className="sr-only">
+            {announcementUnread ? "メニュー（新着のお知らせあり）" : "メニュー"}
+          </span>
         </summary>
         <span className="header-menu-backdrop" aria-hidden="true" />
         <div className="header-menu-panel">
