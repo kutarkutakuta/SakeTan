@@ -11,7 +11,7 @@ export default function HistoryPage() {
   return (
     <Suspense
       fallback={
-        <main id="main" className="page">
+        <main id="main" className="page history-page">
           <p className="muted">更新履歴を読み込んでいます…</p>
         </main>
       }

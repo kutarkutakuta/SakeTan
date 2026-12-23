@@ -2271,6 +2271,303 @@ test("history pages include all users by default and can exclude administrators"
   assert.equal(nonAdmin.rows[0].user_name, "Bob");
   assert.equal(nonAdmin.rows[0].total_count, 1);
 });
+test("grouped history keeps consecutive entries, day counts and details across pages", async () => {
+  await db.exec("reset role");
+  const historyShop = "20000000-0000-4000-8000-000000000001";
+  const insert = async (
+    actor: string,
+    time: string,
+    confirmationOnly = false,
+  ) => {
+    await db.query(
+      `insert into public.change_histories(entity_type,entity_id,action,before_data,after_data,changed_by,created_at)
+       values('shop_brand',gen_random_uuid(),$1,$2::jsonb,$3::jsonb,$4,$5)`,
+      [
+        confirmationOnly ? "update" : "create",
+        confirmationOnly
+          ? JSON.stringify({
+              shop_id: historyShop,
+              status: "available",
+              last_seen_at: "2026-12-21",
+            })
+          : null,
+        JSON.stringify({
+          shop_id: historyShop,
+          status: "available",
+          last_seen_at: "2026-12-22",
+        }),
+        actor,
+        time,
+      ],
+    );
+  };
+  await insert(admin, "2026-12-23T04:00:00Z");
+  await insert(admin, "2026-12-23T03:55:00Z", true);
+  await insert(admin, "2026-12-23T03:50:00Z");
+  await insert(bob, "2026-12-23T03:40:00Z");
+  await insert(admin, "2026-12-23T03:30:00Z");
+  await insert(admin, "2026-12-22T03:00:00Z");
+  await asUser(null);
+  const days = await db.query<{
+    day_count: number;
+    total_count: number;
+    day_total: number;
+  }>(
+    "select day_count::int,total_count::int,day_total::int from public.history_feed_days('shop_brand',null,$1,'all',0,15)",
+    [historyShop],
+  );
+  assert.deepEqual(
+    days.rows.map((day) => day.day_count),
+    [4, 1],
+  );
+  assert.ok(
+    days.rows.every((day) => day.total_count === 5 && day.day_total === 2),
+  );
+  const rangedDays = await db.query<{
+    day: string;
+    day_count: number;
+    total_count: number;
+    day_total: number;
+  }>(
+    "select day::text,day_count::int,total_count::int,day_total::int from public.history_feed_days_in_range('2026-12-23','2026-12-23','shop_brand',null,$1,'all')",
+    [historyShop],
+  );
+  assert.deepEqual(rangedDays.rows, [
+    { day: "2026-12-23", day_count: 4, total_count: 4, day_total: 1 },
+  ]);
+  const groups = await db.query<{
+    id: string;
+    last_id: string;
+    group_count: number;
+    day_count: number;
+    total_count: number;
+    group_total: number;
+  }>(
+    "select id,last_id,group_count::int,day_count::int,total_count::int,group_total::int from public.history_feed_day_page('2026-12-23','shop_brand',null,$1,'all',0,2)",
+    [historyShop],
+  );
+  assert.deepEqual(
+    groups.rows.map((group) => group.group_count),
+    [2, 1],
+  );
+  assert.ok(
+    groups.rows.every(
+      (group) =>
+        group.day_count === 4 &&
+        group.total_count === 4 &&
+        group.group_total === 3,
+    ),
+  );
+  const second = await db.query<{ group_count: number; day_count: number }>(
+    "select group_count::int,day_count::int from public.history_feed_day_page('2026-12-23','shop_brand',null,$1,'all',2,2)",
+    [historyShop],
+  );
+  assert.deepEqual(
+    second.rows.map((group) => [group.group_count, group.day_count]),
+    [[1, 4]],
+  );
+  const firstGroup = groups.rows[0];
+  const details = await db.query<{ id: string }>(
+    "select id from public.history_group_details($1,$2,0,20)",
+    [firstGroup.id, firstGroup.last_id],
+  );
+  assert.deepEqual(
+    details.rows.map((row) => row.id),
+    [firstGroup.id, firstGroup.last_id],
+  );
+  assert.equal(
+    await scalar<number>(
+      "select count(*)::int from public.history_group_details($1,$2,1,20)",
+      [firstGroup.id, firstGroup.last_id],
+    ),
+    1,
+  );
+  assert.equal(
+    await scalar<number>(
+      "select count(*)::int from public.history_feed_day_page('2026-12-23','shop_brand',null,$1,'non_admin')",
+      [historyShop],
+    ),
+    1,
+  );
+  await asUser(admin);
+  assert.equal(
+    await scalar<number>(
+      "select max(total_count)::int from public.history_feed_days('shop_brand',null,$1,'self')",
+      [historyShop],
+    ),
+    4,
+  );
+  await db.exec("reset role");
+  await db.query(
+    `insert into public.change_histories(entity_type,entity_id,action,before_data,after_data,changed_by,created_at)
+     values('shop',$1,'update','{"name":"旧店名"}','{"name":"新店名"}',$2,'2026-12-23T03:45:00Z')`,
+    [historyShop, admin],
+  );
+  await asUser(null);
+  const targetGroups = await db.query<{
+    id: string;
+    last_id: string;
+    group_count: number;
+    shop_brand_count: number;
+    total_count: number;
+    group_total: number;
+  }>(
+    "select id,last_id,group_count::int,shop_brand_count::int,total_count::int,group_total::int from public.history_feed_target_page('2026-12-23',null,null,$1,'all',0,30)",
+    [historyShop],
+  );
+  assert.deepEqual(
+    targetGroups.rows.map((group) => [
+      group.group_count,
+      group.shop_brand_count,
+    ]),
+    [
+      [4, 3],
+      [1, 1],
+    ],
+  );
+  assert.ok(
+    targetGroups.rows.every(
+      (group) => group.total_count === 5 && group.group_total === 2,
+    ),
+  );
+  const mixed = targetGroups.rows[0];
+  const mixedDetails = await db.query<{ entity_type: string }>(
+    "select entity_type from public.history_target_group_details($1,$2,0,20)",
+    [mixed.id, mixed.last_id],
+  );
+  assert.deepEqual(
+    mixedDetails.rows.map((row) => row.entity_type),
+    ["shop_brand", "shop_brand", "shop", "shop_brand"],
+  );
+  const filtered = await db.query<{
+    id: string;
+    last_id: string;
+    group_count: number;
+  }>(
+    "select id,last_id,group_count::int from public.history_feed_target_page('2026-12-23','shop_brand',null,$1,'all',0,30)",
+    [historyShop],
+  );
+  assert.deepEqual(
+    filtered.rows.map((row) => row.group_count),
+    [3, 1],
+  );
+  assert.equal(
+    await scalar<number>(
+      "select count(*)::int from public.history_target_group_details($1,$2,0,20,'shop_brand')",
+      [filtered.rows[0].id, filtered.rows[0].last_id],
+    ),
+    3,
+  );
+  await db.exec("reset role");
+  await db.query(
+    `insert into public.change_histories(entity_type,entity_id,action,before_data,after_data,changed_by,created_at)
+     values('shop',$1,'create',null,'{"name":"旧店名"}',$2,'2026-12-23T03:20:00Z'),
+           ('shop',$1,'deactivate','{"name":"新店名","is_active":true}','{"name":"新店名","is_active":false}',$2,'2026-12-23T04:10:00Z')`,
+    [historyShop, admin],
+  );
+  await asUser(null);
+  const actions = await db.query<{
+    master_actions: string[];
+    shop_brand_count: number;
+    group_count: number;
+  }>(
+    "select master_actions,shop_brand_count::int,group_count::int from public.history_feed_action_page('2026-12-23',null,null,$1,'all')",
+    [historyShop],
+  );
+  assert.deepEqual(actions.rows, [
+    {
+      master_actions: ["create", "deactivate", "update"],
+      shop_brand_count: 3,
+      group_count: 6,
+    },
+    { master_actions: [], shop_brand_count: 1, group_count: 1 },
+  ]);
+  await db.exec("reset role");
+  const relationId = "20000000-0000-4000-8000-000000000002";
+  for (const [beforeStatus, afterStatus, time] of [
+    ["available", "unavailable", "2026-12-23T03:42:00Z"],
+    ["unavailable", "removed", "2026-12-23T03:43:00Z"],
+    ["removed", "available", "2026-12-23T03:44:00Z"],
+  ]) {
+    await db.query(
+      `insert into public.change_histories(entity_type,entity_id,action,before_data,after_data,changed_by,created_at)
+       values('shop_brand',$1,'update',$2::jsonb,$3::jsonb,$4,$5)`,
+      [
+        relationId,
+        JSON.stringify({
+          shop_id: historyShop,
+          status: beforeStatus,
+          is_active: beforeStatus !== "removed",
+        }),
+        JSON.stringify({
+          shop_id: historyShop,
+          status: afterStatus,
+          is_active: afterStatus !== "removed",
+        }),
+        admin,
+        time,
+      ],
+    );
+  }
+  await asUser(null);
+  const operations = await db.query<{
+    id: string;
+    last_id: string;
+    entity_type: string;
+    group_operation: string;
+    group_count: number;
+    user_name: string;
+  }>(
+    "select id,last_id,entity_type,group_operation,group_count::int,user_name from public.history_feed_operation_page('2026-12-23',null,null,$1,'all')",
+    [historyShop],
+  );
+  assert.equal(operations.rows.length, 7);
+  const scopedPage = await db.query<{
+    id: string;
+    group_total: number;
+    day: string;
+  }>(
+    "select id,group_total::int,(created_at at time zone 'Asia/Tokyo')::date::text as day from public.history_feed_scoped_operation_page(null,null,$1,'all',0,7)",
+    [historyShop],
+  );
+  assert.deepEqual(
+    scopedPage.rows.map((row) => row.id),
+    operations.rows.map((row) => row.id),
+  );
+  assert.ok(scopedPage.rows.every((row) => row.group_total === 8));
+  const scopedNext = await db.query<{ day: string }>(
+    "select (created_at at time zone 'Asia/Tokyo')::date::text as day from public.history_feed_scoped_operation_page(null,null,$1,'all',7,7)",
+    [historyShop],
+  );
+  assert.deepEqual(scopedNext.rows, [{ day: "2026-12-22" }]);
+  assert.deepEqual(
+    operations.rows
+      .filter(
+        (row) => row.user_name === "Admin" && row.entity_type === "shop_brand",
+      )
+      .map((row) => [row.group_operation, row.group_count])
+      .sort(),
+    [
+      ["create", 4],
+      ["deactivate", 1],
+      ["update", 1],
+    ],
+  );
+  const registered = operations.rows.find(
+    (row) =>
+      row.user_name === "Admin" &&
+      row.entity_type === "shop_brand" &&
+      row.group_operation === "create",
+  )!;
+  assert.equal(
+    await scalar<number>(
+      "select count(*)::int from public.history_operation_group_details($1,$2,0,20)",
+      [registered.id, registered.last_id],
+    ),
+    4,
+  );
+});
+
 test("admin restore adds immutable history, ordinary users denied", async () => {
   const history = await scalar(
     "select id from public.change_histories where entity_id=$1 and action='create'",

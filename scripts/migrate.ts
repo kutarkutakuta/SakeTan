@@ -30,16 +30,24 @@ async function main() {
           new URL("../supabase/migrations/" + file, import.meta.url),
           "utf8",
         );
-        const hash = createHash("sha256").update(source).digest("hex");
+        const normalizedSource = source.replace(/\r\n/g, "\n");
+        const [hash, ...alternateHashes] = [
+          normalizedSource,
+          source,
+          normalizedSource.replace(/\n/g, "\r\n"),
+        ].map((text) => createHash("sha256").update(text).digest("hex"));
         const existing =
           await tx`select sha256 from saketan_private.migrations where name=${file}`;
         if (existing.length) {
-          if (existing[0].sha256 !== hash)
+          if (
+            existing[0].sha256 !== hash &&
+            !alternateHashes.includes(existing[0].sha256)
+          )
             throw new Error("適用済みmigrationが変更されています: " + file);
           console.log("適用済み: " + file);
           continue;
         }
-        await tx.unsafe(source);
+        await tx.unsafe(normalizedSource);
         await tx`insert into saketan_private.migrations(name,sha256) values(${file},${hash})`;
         console.log("適用: " + file);
       }

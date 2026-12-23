@@ -165,3 +165,12 @@ export type History = {
   reason: string | null;
   users: { name: string } | null;
 };
+
+export type HistoryGroup = History & {
+  changed_by: string | null;
+  last_id: string;
+  last_created_at: string;
+  group_count: number;
+  group_operation: string;
+  day_count: number;
+};

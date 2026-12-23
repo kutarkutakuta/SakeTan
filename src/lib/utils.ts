@@ -3,6 +3,18 @@ export function todayJapan() {
     new Date(),
   );
 }
+export function lastSevenDaysJapan() {
+  const to = todayJapan();
+  const start = new Date(`${to}T00:00:00Z`);
+  start.setUTCDate(start.getUTCDate() - 6);
+  return { from: start.toISOString().slice(0, 10), to };
+}
+export const historyRangeMaxDays = 31;
+
+export function isHistoryRangeWithinLimit(from: string, to: string) {
+  const days = (Date.parse(to) - Date.parse(from)) / 86400000 + 1;
+  return days >= 1 && days <= historyRangeMaxDays;
+}
 export function safeNext(value: unknown) {
   return typeof value === "string" &&
     value.startsWith("/") &&
