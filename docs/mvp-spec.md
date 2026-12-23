@@ -213,7 +213,6 @@ brand_applications
 ```text
 id uuid PK
 name
-email
 image_url nullable
 role              // user / admin
 is_anonymous

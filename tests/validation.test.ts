@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   safeNext,
+  loginHref,
   changedFields,
   googleMapsShopUrl,
   hasUsableCoordinates,
@@ -206,6 +207,14 @@ test("OAuth return path stays on origin", () => {
   ])
     assert.equal(safeNext(url), "/");
   assert.equal(safeNext("/post?shop_id=abc"), "/post?shop_id=abc");
+  const next = "/shops/abc?return_to=%2Fshops%3Fpage%3D2";
+  const login = new URL(
+    loginHref(next, "ログインできませんでした。"),
+    "https://example.com",
+  );
+  assert.equal(login.pathname, "/login");
+  assert.equal(login.searchParams.get("next"), next);
+  assert.equal(login.searchParams.get("error"), "ログインできませんでした。");
 });
 test("identity unlink only accepts supported linked providers", () => {
   assert.equal(

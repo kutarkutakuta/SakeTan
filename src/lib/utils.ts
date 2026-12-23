@@ -23,6 +23,11 @@ export function safeNext(value: unknown) {
     ? value
     : "/";
 }
+export function loginHref(next: string, error?: string) {
+  const params = new URLSearchParams({ next: safeNext(next) });
+  if (error) params.set("error", error);
+  return `/login?${params}`;
+}
 export function dateLabel(value: string) {
   return new Intl.DateTimeFormat("ja-JP", {
     year: "numeric",

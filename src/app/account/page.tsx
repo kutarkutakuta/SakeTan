@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { AvatarProfile } from "@/components/user-avatar";
 import { LoginOptions } from "@/components/login-options";
 import {
@@ -11,13 +12,13 @@ import { ProfileForm } from "@/components/profile-form";
 import { DeleteAccountButton } from "@/components/delete-account-button";
 import { ToastOnMount } from "@/components/toast-provider";
 import { viewerIdentity } from "@/lib/supabase/browser";
+import { loginHref } from "@/lib/utils";
 import {
   isIdentityProvider,
   loginProviderForIdentity,
 } from "@/lib/auth-identities";
 
 type AccountState = {
-  anonymous: boolean;
   name: string | null;
   linkedIdentities: LinkedIdentity[];
   totalIdentityCount: number;
@@ -26,6 +27,7 @@ type AccountState = {
 };
 
 export default function AccountPage() {
+  const router = useRouter();
   const [state, setState] = useState<AccountState | null>(null);
   const [error, setError] = useState("");
 
@@ -37,6 +39,11 @@ export default function AccountPage() {
     let active = true;
     void (async () => {
       const account = await viewerIdentity();
+      if (!active) return;
+      if (!account.user || account.anonymous) {
+        router.replace(loginHref("/account"));
+        return;
+      }
       const identities: Array<{ identity_id: string; provider: string }> =
         account.user?.identities ?? [];
       const linkedIdentities: LinkedIdentity[] = identities.flatMap(
@@ -52,7 +59,6 @@ export default function AccountPage() {
       );
       if (active)
         setState({
-          anonymous: !account.user || account.anonymous,
           name: account.name,
           linkedIdentities,
           totalIdentityCount: identities.length,
@@ -67,7 +73,7 @@ export default function AccountPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [router]);
 
   return (
     <main id="main" className="page narrow account-page">
@@ -85,38 +91,26 @@ export default function AccountPage() {
         </>
       ) : (
         <>
-          {state.anonymous ? (
-            <section className="card form-stack account-login-card">
-              <h2>ログイン</h2>
-              <p className="muted">
-                ログインすると、現在のブラウザで記帳した酒帳や操作履歴を別の端末でも利用できます。
-              </p>
-              <LoginOptions next="/account" />
-            </section>
-          ) : (
-            <>
-              <ProfileForm
-                initialName={state.name ?? "日本酒さん"}
-                initialAvatar={state.avatar}
-              />
-              <section className="card form-stack account-login-card">
-                <h2>ログイン方法</h2>
-                <IdentityManager
-                  identities={state.linkedIdentities}
-                  totalIdentityCount={state.totalIdentityCount}
-                />
-                <LoginOptions next="/account" exclude={state.linked} linking />
-              </section>
-              <div className="account-session-actions">
-                <form action="/auth/signout" method="post">
-                  <button className="button ghost full" type="submit">
-                    ログアウト
-                  </button>
-                </form>
-                <DeleteAccountButton />
-              </div>
-            </>
-          )}
+          <ProfileForm
+            initialName={state.name ?? "日本酒さん"}
+            initialAvatar={state.avatar}
+          />
+          <section className="card form-stack account-login-card">
+            <h2>ログイン方法</h2>
+            <IdentityManager
+              identities={state.linkedIdentities}
+              totalIdentityCount={state.totalIdentityCount}
+            />
+            <LoginOptions next="/account" exclude={state.linked} linking />
+          </section>
+          <div className="account-session-actions">
+            <form action="/auth/signout" method="post">
+              <button className="button ghost full" type="submit">
+                ログアウト
+              </button>
+            </form>
+            <DeleteAccountButton />
+          </div>
         </>
       )}
     </main>

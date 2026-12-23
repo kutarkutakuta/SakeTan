@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { UserAvatar, type AvatarProfile } from "./user-avatar";
+import { loginHref } from "@/lib/utils";
 
 export type HeaderViewer = {
   signedIn: boolean;
@@ -33,7 +34,7 @@ export function HeaderAuth({
   return (
     <Link
       className="button small ghost header-auth-link header-auth-avatar"
-      href="/account"
+      href={viewer?.signedIn === false ? loginHref("/account") : "/account"}
       prefetch={false}
       aria-current={current ? "page" : undefined}
       aria-label="アカウント設定"

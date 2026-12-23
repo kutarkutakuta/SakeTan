@@ -582,7 +582,18 @@ test("only admins can request brand information, while public browsing and ordin
     JSON.stringify({ seeking_brand_info: false }),
   ]);
 });
-test("Google metadata cannot promote users; email is not public; raw writes denied", async () => {
+test("Google metadata cannot promote users; email remains in auth; raw writes denied", async () => {
+  await db.exec("reset role");
+  assert.equal(
+    await scalar<boolean>(
+      "select exists(select 1 from information_schema.columns where table_schema='public' and table_name='users' and column_name='email')",
+    ),
+    false,
+  );
+  assert.equal(
+    await scalar("select email from auth.users where id=$1", [alice]),
+    "Alice@example.invalid",
+  );
   await asUser(alice);
   assert.equal(await scalar<boolean>("select public.is_admin()"), false);
   await assert.rejects(db.query("select email from public.users"));

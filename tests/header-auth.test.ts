@@ -22,7 +22,7 @@ test("a failed lookup does not claim the viewer is signed out", () => {
   assert.doesNotMatch(html, /ログイン|aria-busy/);
 });
 
-test("all confirmed viewers can open account settings with a state-appropriate icon", () => {
+test("confirmed viewers open account settings or the shared login page with a state-appropriate icon", () => {
   const signedIn = render({
     signedIn: true,
     anonymous: false,
@@ -41,14 +41,14 @@ test("all confirmed viewers can open account settings with a state-appropriate i
   );
 
   const signedOut = render({ signedIn: false, anonymous: false, name: null });
-  assert.match(signedOut, /href="\/account"/);
+  assert.match(signedOut, /href="\/login\?next=%2Faccount"/);
   assert.match(signedOut, /アカウント設定/);
   assert.match(signedOut, /sake-drinker-avatar/);
   assert.doesNotMatch(signedOut, /<img/);
   assert.doesNotMatch(signedOut, /ログイン/);
 
   const anonymous = render({ signedIn: false, anonymous: true, name: null });
-  assert.match(anonymous, /href="\/account"/);
+  assert.match(anonymous, /href="\/login\?next=%2Faccount"/);
   assert.match(anonymous, /アカウント設定/);
   assert.match(anonymous, /sake-drinker-avatar/);
   assert.doesNotMatch(anonymous, /<img/);

@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase/server";
-import { safeNext } from "@/lib/utils";
+import { loginHref, safeNext } from "@/lib/utils";
 import {
   anonymousTransferCookie,
   anonymousTransferCookieOptions,
@@ -9,6 +9,7 @@ import { NextResponse } from "next/server";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const origin = process.env.NEXT_PUBLIC_SITE_URL || url.origin;
+  const next = safeNext(url.searchParams.get("next"));
   const code = url.searchParams.get("code");
   const db = await supabase();
   if (code && db) {
@@ -26,11 +27,11 @@ export async function GET(request: Request) {
       }
       const destination = new URL(
         transferFailed
-          ? "/login?error=" +
-              encodeURIComponent(
-                "ログインしましたが、匿名の操作履歴を引き継げませんでした。",
-              )
-          : safeNext(url.searchParams.get("next")),
+          ? loginHref(
+              next,
+              "ログインしましたが、匿名の操作履歴を引き継げませんでした。",
+            )
+          : next,
         origin,
       );
       if (!transferFailed)
@@ -49,10 +50,7 @@ export async function GET(request: Request) {
   }
   return NextResponse.redirect(
     new URL(
-      "/login?error=" +
-        encodeURIComponent(
-          "ログインできませんでした。もう一度お試しください。",
-        ),
+      loginHref(next, "ログインできませんでした。もう一度お試しください。"),
       origin,
     ),
   );

@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase/server";
-import { safeNext } from "@/lib/utils";
+import { loginHref, safeNext } from "@/lib/utils";
 import {
   anonymousTransferCookie,
   anonymousTransferCookieOptions,
@@ -11,16 +11,15 @@ const providers = new Set<Provider>(["google", "x", "facebook"]);
 export async function GET(request: Request) {
   const origin =
     process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+  const next = safeNext(new URL(request.url).searchParams.get("next"));
   const db = await supabase();
   if (!db)
     return NextResponse.redirect(
       new URL(
-        "/?error=" +
-          encodeURIComponent("ログインにはSupabaseの接続設定が必要です。"),
+        loginHref(next, "ログインにはSupabaseの接続設定が必要です。"),
         origin,
       ),
     );
-  const next = safeNext(new URL(request.url).searchParams.get("next"));
   const requested = new URL(request.url).searchParams.get("provider");
   const provider = providers.has(requested as Provider)
     ? (requested as Provider)
@@ -35,10 +34,10 @@ export async function GET(request: Request) {
     if (error || !data)
       return NextResponse.redirect(
         new URL(
-          "/login?error=" +
-            encodeURIComponent(
-              "匿名の操作履歴を引き継ぐ準備ができませんでした。もう一度お試しください。",
-            ),
+          loginHref(
+            next,
+            "匿名の操作履歴を引き継ぐ準備ができませんでした。もう一度お試しください。",
+          ),
           origin,
         ),
       );
@@ -63,12 +62,12 @@ export async function GET(request: Request) {
   if (error || !data.url)
     return NextResponse.redirect(
       new URL(
-        "/login?error=" +
-          encodeURIComponent(
-            user && !anonymous
-              ? "このログイン方法を連携できませんでした。別のアカウントで使用されていないか確認してください。"
-              : "ログインを開始できませんでした。",
-          ),
+        loginHref(
+          next,
+          user && !anonymous
+            ? "このログイン方法を連携できませんでした。別のアカウントで使用されていないか確認してください。"
+            : "ログインを開始できませんでした。",
+        ),
         origin,
       ),
     );

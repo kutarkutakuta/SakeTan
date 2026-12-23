@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<main id="main" className="page narrow" />}>
+    <Suspense fallback={<main id="main" className="page narrow login-page" />}>
       <LoginPageClient />
     </Suspense>
   );
