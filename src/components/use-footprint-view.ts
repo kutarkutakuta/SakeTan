@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { isFootprintBot, type FootprintType } from "@/lib/footprints";
+import { supabase } from "@/lib/supabase/browser";
 
 const browserIdKey = "saketan:footprint-browser-id";
 
@@ -34,12 +35,23 @@ export function useFootprintView(
       timer = window.setTimeout(() => {
         if (document.visibilityState !== "visible") return;
         sent = true;
-        void fetch("/api/footprints/view", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ type, id, browserId: browserId() }),
-          keepalive: true,
-        }).catch(() => undefined);
+        void (async () => {
+          const db = await supabase();
+          if (!db) return;
+          const { data, error } = await db.auth.getSession();
+          if (error) return;
+          const token = data.session?.access_token;
+          await fetch("/api/footprints/view", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            credentials: "omit",
+            body: JSON.stringify({ type, id, browserId: browserId() }),
+            keepalive: true,
+          });
+        })().catch(() => undefined);
       }, 0);
     }
     schedule();

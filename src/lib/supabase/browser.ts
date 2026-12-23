@@ -22,7 +22,9 @@ export async function currentUser() {
   if (!db) return null;
   const {
     data: { user },
+    error,
   } = await db.auth.getUser();
+  if (error && error.name !== "AuthSessionMissingError") throw error;
   return user;
 }
 

@@ -22,7 +22,13 @@ export async function handleAction(
   const p = parsed.data;
   let {
     data: { user },
+    error: authError,
   } = await db.auth.getUser();
+  if (authError && authError.name !== "AuthSessionMissingError")
+    return Response.json(
+      { error: "ログイン状態を確認できませんでした。時間をおいて再度お試しください。" },
+      { status: 503 },
+    );
   const guestAllowed =
     p.kind === "post" ||
     p.kind === "shop_brand_status" ||

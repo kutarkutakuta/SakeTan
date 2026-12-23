@@ -259,7 +259,8 @@ export function HeaderNavigation({ initialPostCount = 0 }: { initialPostCount?: 
           if (!request.signal.aborted) setViewer(result);
         })
         .catch(() => {
-          if (!request.signal.aborted) setViewer(null);
+          if (!request.signal.aborted)
+            setViewer((previous) => previous ?? null);
         });
     }
     refreshViewer();
