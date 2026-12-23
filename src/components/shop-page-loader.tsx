@@ -280,6 +280,7 @@ export function ShopPageLoader({
           <ShopDetailMap
             latitude={data.shop.latitude}
             longitude={data.shop.longitude}
+            googlePlaceId={data.shop.google_place_id}
             name={data.shop.name}
             mapHref={mapHref}
           />

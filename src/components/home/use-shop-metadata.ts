@@ -1,10 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { errorMessage, fetchJson } from "@/lib/client";
+import { errorMessage, fetchJson, getMutationRevision } from "@/lib/client";
 import type { Brand, Shop } from "@/lib/types";
 
 export type ShopBrandPreview = { brands: Brand[]; total: number };
+
+const previewCacheTtl = 5 * 60 * 1000;
+const previewCacheLimit = 500;
+const previewCache = new Map<
+  string,
+  { preview: ShopBrandPreview; expires: number }
+>();
+let previewCacheRevision = -1;
 
 export function useShopMetadata(
   visibleShops: Shop[],
@@ -27,6 +35,7 @@ export function useShopMetadata(
     [],
   );
   const [brandTotals, setBrandTotals] = useState<Record<string, number>>({});
+  const mutationRevision = getMutationRevision();
   const lastBrandTotals = useRef<Record<string, number>>({});
   const commentShopIds = Array.from(
     new Set(commentShops.map((shop) => shop.id)),
@@ -46,23 +55,55 @@ export function useShopMetadata(
   useEffect(() => {
     const abort = new AbortController();
     const ids = previewShopIds ? previewShopIds.split(",") : [];
-    if (!ids.length) {
-      setBrandPreviews({});
-      return () => abort.abort();
+    if (previewCacheRevision !== mutationRevision) {
+      previewCache.clear();
+      previewCacheRevision = mutationRevision;
     }
-    setBrandPreviews({});
+    const retained: Record<string, ShopBrandPreview> = {};
+    const missingIds: string[] = [];
+    const now = Date.now();
+    for (const id of ids) {
+      const cached = previewCache.get(id);
+      if (cached && now < cached.expires) {
+        retained[id] = cached.preview;
+        // Keep recently used entries at the end of the cache.
+        previewCache.delete(id);
+        previewCache.set(id, cached);
+      } else {
+        previewCache.delete(id);
+        missingIds.push(id);
+      }
+    }
+    setBrandPreviews(retained);
+    if (!missingIds.length) return () => abort.abort();
     void fetchInChunks<ShopBrandPreview>(
-      ids,
+      missingIds,
       (chunk) => `/api/shops/brands?ids=${encodeURIComponent(chunk.join(","))}`,
       abort.signal,
     )
-      .then(setBrandPreviews)
+      .then((previews) => {
+        if (
+          abort.signal.aborted ||
+          mutationRevision !== getMutationRevision()
+        )
+          return;
+        const expires = Date.now() + previewCacheTtl;
+        for (const [id, preview] of Object.entries(previews)) {
+          previewCache.set(id, { preview, expires });
+        }
+        while (previewCache.size > previewCacheLimit) {
+          const oldest = previewCache.keys().next().value;
+          if (oldest === undefined) break;
+          previewCache.delete(oldest);
+        }
+        setBrandPreviews({ ...retained, ...previews });
+      })
       .catch((reason) => {
         if (!abort.signal.aborted)
           reportError(errorMessage(reason, "取扱銘柄を取得できませんでした"));
       });
     return () => abort.abort();
-  }, [previewShopIds, reportError]);
+  }, [previewShopIds, reportError, mutationRevision]);
 
   useEffect(() => {
     const abort = new AbortController();

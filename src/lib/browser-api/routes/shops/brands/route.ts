@@ -26,10 +26,12 @@ export async function GET(request: Request) {
 
   const db = await supabase();
   if (!db) return Response.json({});
-  const { data, error } = await db.rpc("shop_brand_previews", {
-    p_shop_ids: shopIds,
-    p_limit: 10,
-  });
+  const { data, error } = await db
+    .rpc("shop_brand_previews", {
+      p_shop_ids: shopIds,
+      p_limit: 10,
+    })
+    .abortSignal(request.signal);
   if (error)
     return Response.json(
       { error: "取扱銘柄を取得できませんでした" },
