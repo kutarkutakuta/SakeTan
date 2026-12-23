@@ -46,7 +46,7 @@ npm run refresh:brewery-instagram-icons
 node --env-file=.env.local node_modules/tsx/dist/cli.mjs scripts/refresh-instagram-profiles.ts --max-requests=50
 ```
 
-本番ではCloudflare WorkerのCron Triggerが10分ごとに最大10アカウントを更新する。Metaの利用率が70%に達するかレート制限が返った場合は、次の1時間は定期照会を休止する。PCのDBバックアップでは画像更新を実行しない。
+本番ではCloudflare WorkerのCron Triggerが5分ごとに起動する。通常は10分ごとに最大10アカウントを更新し、その間の5分の回は期限切れ画像のみを最大10アカウント追加更新する。Metaの利用率が70%に達するかレート制限が返った場合は、次の1時間は定期照会を休止する。PCのDBバックアップでは画像更新を実行しない。
 
 前回、以下の11蔵は再照会しても画像が返らなかったため再取得を保留している。APIの利用制限は発生していない。ビジネスアカウントかどうかは未確認。
 

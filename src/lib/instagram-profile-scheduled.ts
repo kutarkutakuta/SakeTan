@@ -18,6 +18,7 @@ type PauseStore = {
 
 export async function refreshScheduledInstagramProfiles(
   env: Record<string, unknown>,
+  expiredOnly = false,
 ) {
   const databaseUrl = env.NEXT_PUBLIC_SUPABASE_URL;
   const secret = env.SUPABASE_SECRET_KEY;
@@ -66,7 +67,12 @@ export async function refreshScheduledInstagramProfiles(
   const startedAt = new Date().toISOString();
   const rows = await rpc<InstagramRefreshCandidate[]>(
     "instagram_profile_refresh_candidates",
-    { p_max_accounts: batchSize },
+    {
+      p_kind: null,
+      p_retry_no_image: false,
+      p_max_accounts: batchSize,
+      p_expired_only: expiredOnly,
+    },
   );
   const groups = groupInstagramRefreshCandidates(rows);
   if (!groups.size) return;

@@ -57,7 +57,7 @@ NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID=
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`      | Maps JavaScript API・Places API (New)用の公開キー。Webサイト制限とAPI制限を設定                                                 |
 | `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID`       | Advanced Markerを使うGoogle Map ID                                                                                              |
 
-酒屋・酒蔵のInstagramリンク保存直後にプロフィール画像を取得するには、本番のCloudflare Workerに `SUPABASE_SECRET_KEY` をシークレットとして設定します。通常の登録・編集は利用者の認証とDB権限で処理します。本番WorkerのCron Triggerは10分ごとに最大10アカウントのプロフィール画像を更新します。Workerの実行環境には `NEXT_PUBLIC_SUPABASE_URL`、`SUPABASE_SECRET_KEY`、`INSTAGRAM_BUSINESS_ACCOUNT_ID`、`INSTAGRAM_BUSINESS_ACCESS_TOKEN` が必要です。Meta APIの利用率70%またはレート制限で1時間休止します。
+酒屋・酒蔵のInstagramリンク保存直後にプロフィール画像を取得するには、本番のCloudflare Workerに `SUPABASE_SECRET_KEY` をシークレットとして設定します。通常の登録・編集は利用者の認証とDB権限で処理します。本番WorkerのCron Triggerは10分ごとに最大10アカウントのプロフィール画像を更新し、期限切れ画像は間の5分の回にも最大10アカウント更新します。Workerの実行環境には `NEXT_PUBLIC_SUPABASE_URL`、`SUPABASE_SECRET_KEY`、`INSTAGRAM_BUSINESS_ACCOUNT_ID`、`INSTAGRAM_BUSINESS_ACCESS_TOKEN` が必要です。Meta APIの利用率70%またはレート制限で1時間休止します。
 
 ### 3. DB migration
 

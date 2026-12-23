@@ -10,10 +10,12 @@ type Assets = { fetch(request: Request): Promise<Response> };
 type Env = { ASSETS: Assets } & Record<string, unknown>;
 
 export default {
-  async scheduled(_controller: unknown, env: Env) {
+  async scheduled(controller: { scheduledTime: number }, env: Env) {
     const { refreshScheduledInstagramProfiles } =
       await import("./lib/instagram-profile-scheduled");
-    await refreshScheduledInstagramProfiles(env);
+    const expiredOnly =
+      new Date(controller.scheduledTime).getUTCMinutes() % 10 !== 0;
+    await refreshScheduledInstagramProfiles(env, expiredOnly);
   },
   async fetch(request: Request, env: Env, ctx: unknown) {
     const url = new URL(request.url);
