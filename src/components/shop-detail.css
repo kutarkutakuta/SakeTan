@@ -188,8 +188,8 @@
 }
 .shop-detail-comment-band {
   container-type: inline-size;
-  background: #fdfbf5;
-  border-bottom: 1px solid var(--shop-rule);
+  background: #f8f3e9;
+  border-bottom: 1px solid #dacbb0;
 }
 .shop-detail-comment-trigger {
   position: relative;
@@ -213,6 +213,12 @@
   color: var(--ink);
   font-size: 14px;
   font-weight: 600;
+}
+.shop-detail-comment-label {
+  padding-inline-end: 12px;
+  border-inline-end: 1px solid #d8c7a9;
+  font-weight: 700;
+  white-space: nowrap;
 }
 .shop-detail-comment-action {
   margin-left: auto;
@@ -739,6 +745,23 @@
   .shop-detail-page[data-comments-open="true"] {
     padding-right: var(--shop-comment-width);
   }
+  .shop-visit-editor {
+    inset-inline: 16px;
+    max-width: 880px;
+    margin-inline: auto;
+    border: 1px solid var(--shop-rule);
+    border-bottom: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+    box-shadow: 0 -2px 12px #49351b12;
+  }
+  .shop-detail-page[data-comments-open="true"] .shop-visit-editor {
+    inset-inline-end: calc(var(--shop-comment-width) + 16px);
+  }
+}
+@media (min-width: 801px) and (max-width: 1050px) {
+  .shop-detail-page[data-comments-open="true"] .shop-visit-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (max-width: 800px) {
   .shop-detail-page {
@@ -813,14 +836,15 @@
 @container (max-width: 800px) {
   .shop-detail-comment-trigger {
     min-height: 0;
-    padding-block: 5px;
+    padding-block: 7px 8px;
     display: grid;
     grid-template-columns: max-content max-content minmax(0, 1fr) max-content;
-    gap: 4px 7px;
+    gap: 6px 7px;
   }
   .shop-detail-comment-label {
     grid-column: 1;
     grid-row: 1;
+    padding-inline-end: 8px;
   }
   .shop-detail-comment-action {
     grid-column: 4;

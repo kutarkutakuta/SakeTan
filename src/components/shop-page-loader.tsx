@@ -354,7 +354,7 @@ export function ShopPageLoader({
           >
             <MessageSquareText size={18} aria-hidden="true" />
             <span className="shop-detail-comment-action-label">
-              すべて見る（{count}件）
+              酒帳（{count}件）
             </span>
             <span
               className="shop-detail-comment-action-count"

@@ -7580,6 +7580,8 @@ a.recorded-brand-brewery {
     overflow: hidden;
     overflow-wrap: anywhere;
     line-height: 1.65;
+    padding-inline-start: 8px;
+    border-inline-start: 2px solid #cbb897;
   }
   .footprint-latest .visit-brand-tags {
     grid-column: 1 / -1;
@@ -7604,6 +7606,15 @@ a.recorded-brand-brewery {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .footprint-latest .footprint-author-visit {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: start;
+    justify-content: flex-start;
+    max-width: 100%;
+    padding-inline-start: 8px;
+    border-inline-start: 2px solid #cbb897;
   }
 }
 
