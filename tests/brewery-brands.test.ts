@@ -18,12 +18,11 @@ test("brewery brands batch visible breweries and retain brands past the query li
     name_kana: `さけ${String(index).padStart(4, "0")}`,
     brewery_id: index % 2 ? "brewery-a" : "brewery-b",
     sakenowa_rank: index === 1000 ? 1 : null,
+    carrying_shop_count: index === 3 ? 1 : 0,
   }));
   const db = client(async (input) => {
     const url = new URL(String(input));
-    if (url.pathname.endsWith("/rpc/brand_carrying_shop_counts")) {
-      return Response.json({ "brand-3": 1 });
-    }
+    assert.equal(url.pathname, "/rest/v1/brands");
     requests.push(url);
     const offset = Number(url.searchParams.get("offset"));
     return Response.json(rows.slice(offset, offset + 1000));
@@ -46,7 +45,7 @@ test("brewery brands batch visible breweries and retain brands past the query li
   const params = requests[0].searchParams;
   assert.equal(
     params.get("select"),
-    "id,name,name_kana,brewery_id,registration_status,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name",
+    "id,name,name_kana,brewery_id,registration_status,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name,carrying_shop_count",
   );
   assert.equal(params.get("brewery_id"), "in.(brewery-a,brewery-b,empty)");
   assert.equal(params.get("is_active"), "eq.true");
@@ -84,25 +83,22 @@ test("brewery brand failures and cancellation do not become empty brand lists", 
   );
 });
 
-test("brewery detail requests counts including uniquely ranked and zero-count brands", async () => {
-  const db = client(async (input, init) => {
-    if (String(input).endsWith("/rpc/brand_carrying_shop_counts")) {
-      assert.deepEqual(JSON.parse(String(init?.body)), {
-        p_brand_ids: ["ranked", "unranked"],
-      });
-      return Response.json({ ranked: 12 });
-    }
+test("brewery detail reads ranked and zero shop counts in the brands query", async () => {
+  let requests = 0;
+  const db = client(async (input) => {
+    requests++;
+    assert.equal(new URL(String(input)).pathname, "/rest/v1/brands");
     return Response.json([
-      { id: "ranked", brewery_id: "brewery-a", name: "銘柄A", sakenowa_rank: 1 },
-      { id: "unranked", brewery_id: "brewery-a", name: "銘柄B" },
+      { id: "ranked", brewery_id: "brewery-a", name: "銘柄A", sakenowa_rank: 1, carrying_shop_count: 12 },
+      { id: "unranked", brewery_id: "brewery-a", name: "銘柄B", carrying_shop_count: 0 },
     ]);
   });
   const result = await loadBreweryBrands(
     db,
     ["brewery-a"],
     new AbortController().signal,
-    { includeShopCounts: true },
   );
+  assert.equal(requests, 1);
   assert.deepEqual(
     result["brewery-a"].map((brand) => [brand.id, brand.carrying_shop_count]),
     [["ranked", 12], ["unranked", 0]],

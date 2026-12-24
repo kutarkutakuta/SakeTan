@@ -18,7 +18,6 @@ import { instagramUsername } from "@/lib/instagram-brand-review";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
 import {
   loadBrandCatalog,
-  loadDuplicateBrandShopCounts,
   prioritizeDuplicateBrands,
 } from "@/lib/brand-catalog";
 import { prioritizeBrewerySearchResults } from "@/lib/brewery-search";
@@ -99,9 +98,6 @@ export function PostForm({
   const [query, setQuery] = useState("");
   const queryRevision = useRef(0);
   const [catalog, setCatalog] = useState<Brand[]>([]);
-  const [duplicateShopCounts, setDuplicateShopCounts] = useState<
-    Record<string, number>
-  >({});
   const [selectedPrefectures, setSelectedPrefectures] = useState<Set<string>>(
     new Set(),
   );
@@ -156,19 +152,6 @@ export function PostForm({
     })();
     return () => abort.abort();
   }, [showToast]);
-
-  useEffect(() => {
-    if (!catalog.length) return;
-    const abort = new AbortController();
-    void loadDuplicateBrandShopCounts(catalog, abort.signal)
-      .then((counts) => {
-        if (!abort.signal.aborted) setDuplicateShopCounts(counts);
-      })
-      .catch(() => {
-        // The catalog remains usable in its regular order if counts are unavailable.
-      });
-    return () => abort.abort();
-  }, [catalog]);
 
   useModalDialog(requestDialogRef, {
     open: requestOpen,
@@ -239,14 +222,13 @@ export function PostForm({
     }
     const ordered = sortBrands(filtered, sort, query);
     return isBrowsingCatalog
-      ? prioritizeDuplicateBrands(ordered, duplicateShopCounts, query)
+      ? prioritizeDuplicateBrands(ordered, query)
       : ordered;
   }, [
     catalog,
     isBrowsingCatalog,
     query,
     relationStatuses,
-    duplicateShopCounts,
     selectedPrefectures,
     shopRelations,
     sort,

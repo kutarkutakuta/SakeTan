@@ -13,6 +13,7 @@ import type { Brand, Brewery, EntityType, Shop } from "./types";
 
 type DirectoryBrewery = Brewery & {
   ranked_brands?: Brand[];
+  unranked_brewery_shop_count?: number;
 };
 
 export type DirectoryItemByType = {

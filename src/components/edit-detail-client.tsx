@@ -158,9 +158,6 @@ export function EditDetailClient({
               db,
               [id],
               controller.signal,
-              {
-                includeShopCounts: true,
-              },
             );
             brands = relatedBrands[id];
           }

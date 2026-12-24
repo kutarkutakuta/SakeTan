@@ -13,7 +13,7 @@ import {
   useDirectoryBrandSuggestions,
   useDirectoryBreweryBrandSearch,
   useDirectoryCatalog,
-  useDirectoryRelatedData,
+  useDirectoryBreweryBrands,
 } from "./use-directory-data";
 import {
   FilterRadioOptions,
@@ -112,15 +112,9 @@ export function EntityDirectory({ type }: { type: EntityType }) {
       brandFilter.breweryId,
     ],
   );
-  const relatedData = useDirectoryRelatedData(
-    type,
-    type !== "shop" && !directoryLoading && !directoryError
-      ? result.items
-          .filter(
-            (item) =>
-              type !== "brand" || shopBrandCounts[item.id] === undefined,
-          )
-          .map((item) => item.id)
+  const relatedData = useDirectoryBreweryBrands(
+    type === "brewery" && !directoryLoading && !directoryError
+      ? result.items.map((item) => item.id)
       : [],
   );
 
@@ -436,12 +430,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
                   type={type}
                   item={item}
                   returnTo={returnTo}
-                  relatedCount={
-                    type === "shop" || type === "brand"
-                      ? (shopBrandCounts[item.id] ??
-                        relatedData.counts[item.id])
-                      : relatedData.counts[item.id]
-                  }
+                  relatedCount={shopBrandCounts[item.id]}
                   breweryBrands={relatedData.brands[item.id]}
                   error={Boolean(relatedData.error)}
                   onFilterChange={updateFilters}

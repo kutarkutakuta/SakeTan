@@ -14,7 +14,7 @@ import {
   directoryMatchingBrands,
   type DirectoryItem,
 } from "@/lib/directory-index";
-import { loadBrandShopCounts, loadBrandShops } from "@/lib/brand-shops";
+import { loadBrandShops } from "@/lib/brand-shops";
 import { loadBreweryBrands, type BreweryBrand } from "@/lib/brewery-brands";
 import { errorMessage } from "@/lib/client";
 import { ReadCache } from "@/lib/read-cache";
@@ -246,20 +246,14 @@ export function useDirectoryBreweryBrandSearch(
 }
 
 type RelatedData = {
-  counts: Record<string, number>;
   brands: Record<string, BreweryBrand[]>;
   error: string;
 };
-const emptyRelatedData: RelatedData = { counts: {}, brands: {}, error: "" };
-const relatedDataCache = new ReadCache<RelatedData>(60_000, 12);
-const relatedErrors = {
-  brand: "取扱店舗数を取得できませんでした",
-  brewery: "酒蔵の銘柄を取得できませんでした",
-} as const;
+const emptyRelatedData: RelatedData = { brands: {}, error: "" };
+const relatedDataCache = new ReadCache<RelatedData["brands"]>(60_000, 12);
 
-export function useDirectoryRelatedData(type: EntityType, ids: string[]) {
-  const relatedIds = [...new Set(ids)].sort().join(",");
-  const key = relatedIds ? `${type}:${relatedIds}` : "";
+export function useDirectoryBreweryBrands(ids: string[]) {
+  const key = [...new Set(ids)].sort().join(",");
   const [data, setData] = useState<RelatedData & { key: string }>({
     ...emptyRelatedData,
     key: "",
@@ -267,38 +261,32 @@ export function useDirectoryRelatedData(type: EntityType, ids: string[]) {
   const [revision, setRevision] = useState(0);
   const dataRevision = useDataRevision();
   useEffect(() => {
-    if (!relatedIds || type === "shop") return;
+    if (!key) return;
     const controller = new AbortController();
     void relatedDataCache
       .read(
         key,
         controller.signal,
         async () => {
-          let counts: Record<string, number> = {};
-          let brands: Record<string, BreweryBrand[]> = {};
           const db = await supabase();
           if (!db) throw new Error("接続先が設定されていません");
-          const ids = relatedIds.split(",");
-          if (type === "brewery")
-            brands = await loadBreweryBrands(db, ids, controller.signal);
-          else counts = await loadBrandShopCounts(db, ids, controller.signal);
-          return { counts, brands, error: "" };
+          return loadBreweryBrands(db, key.split(","), controller.signal);
         },
         revision > 0,
       )
-      .then((result) => {
-        if (!controller.signal.aborted) setData({ key, ...result });
+      .then((brands) => {
+        if (!controller.signal.aborted) setData({ key, brands, error: "" });
       })
       .catch((reason) => {
         if (!controller.signal.aborted)
           setData({
             ...emptyRelatedData,
             key,
-            error: errorMessage(reason, relatedErrors[type]),
+            error: errorMessage(reason, "酒蔵の銘柄を取得できませんでした"),
           });
       });
     return () => controller.abort();
-  }, [relatedIds, key, type, revision, dataRevision]);
+  }, [key, revision, dataRevision]);
   return {
     ...(data.key === key ? data : emptyRelatedData),
     retry: () => {

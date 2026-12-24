@@ -61,18 +61,12 @@ export function buildPublicDetails(
       brandData.shops.push({ id, name, prefecture, city });
     }
   }
-  const shopCounts = Object.fromEntries(
-    Object.entries(snapshot.brands).map(([id, data]) => [
-      id,
-      data.shops.length,
-    ]),
-  );
   for (const brewery of Object.values(snapshot.breweries)) {
     brewery.brands = brewery.brands.map((brand) => ({
       ...brand,
-      carrying_shop_count: shopCounts[brand.id] ?? 0,
+      carrying_shop_count: brand.carrying_shop_count ?? snapshot.brands[brand.id].shops.length,
     }));
-    brewery.brands.sort((a, b) => compareShopBrands(a, b, shopCounts));
+    brewery.brands.sort(compareShopBrands);
   }
   for (const comment of comments) {
     const shop = snapshot.shops[comment.shop_id];

@@ -84,7 +84,7 @@ async function generateSitemap() {
       db
         .from("brands")
         .select(
-          "id,name,name_kana,brewery_id,is_active,registration_status,registered_at,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name,updated_at",
+          "id,name,name_kana,brewery_id,is_active,registration_status,registered_at,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name,carrying_shop_count,updated_at",
         )
         .eq("is_active", true)
         .eq("registration_status", "approved")

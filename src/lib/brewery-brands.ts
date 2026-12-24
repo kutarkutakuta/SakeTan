@@ -1,5 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { loadRankingTieCounts } from "./brand-shops";
 import { collectPaged } from "./paged-query";
 import { compareShopBrands } from "./shop-brand-order";
 import type { Brand } from "./types";
@@ -20,7 +19,6 @@ export async function loadBreweryBrands(
   db: SupabaseClient,
   breweryIds: string[],
   signal: AbortSignal,
-  { includeShopCounts = false } = {},
 ): Promise<Record<string, BreweryBrand[]>> {
   const ids = [...new Set(breweryIds)];
   const brandsByBrewery = Object.fromEntries(
@@ -33,7 +31,7 @@ export async function loadBreweryBrands(
     const { data, error } = await db
       .from("brands")
       .select(
-        "id,name,name_kana,brewery_id,registration_status,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name",
+        "id,name,name_kana,brewery_id,registration_status,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name,carrying_shop_count",
       )
       .in("brewery_id", ids)
       .eq("is_active", true)
@@ -49,17 +47,7 @@ export async function loadBreweryBrands(
     return (data ?? []) as BreweryBrand[];
   });
   for (const brand of rows) brandsByBrewery[brand.brewery_id]?.push(brand);
-  const brandLists = Object.values(brandsByBrewery);
-  const shopCounts = await loadRankingTieCounts(db, brandLists, signal, {
-    includeUnranked: true,
-    includeAll: includeShopCounts,
-  });
-  for (const brands of brandLists) {
-    if (includeShopCounts) {
-      for (const brand of brands)
-        brand.carrying_shop_count = shopCounts[brand.id] ?? 0;
-    }
-    brands.sort((a, b) => compareShopBrands(a, b, shopCounts));
-  }
+  for (const brands of Object.values(brandsByBrewery))
+    brands.sort(compareShopBrands);
   return brandsByBrewery;
 }

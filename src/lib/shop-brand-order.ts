@@ -77,8 +77,10 @@ export function compareShopBrands(
     if (national) return national;
   }
   const rank = shopBrandRankKey(a);
-  if (rank === shopBrandRankKey(b) && shopCounts) {
-    const difference = (shopCounts[b.id] ?? 0) - (shopCounts[a.id] ?? 0);
+  if (rank === shopBrandRankKey(b)) {
+    const countA = shopCounts?.[a.id] ?? a.carrying_shop_count ?? 0;
+    const countB = shopCounts?.[b.id] ?? b.carrying_shop_count ?? 0;
+    const difference = countB - countA;
     if (difference) return difference;
   }
   if (group(a) < 2) {

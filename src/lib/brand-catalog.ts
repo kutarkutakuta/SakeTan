@@ -1,5 +1,3 @@
-import { supabase } from "@/lib/supabase/browser";
-import { loadBrandShopCounts } from "./brand-shops";
 import { loadDirectoryCatalog } from "./directory-catalog";
 import { normalizeKanaSearchText } from "./search-text";
 import type { Brand } from "./types";
@@ -44,41 +42,20 @@ function duplicateGroups(brands: Brand[], key: (brand: Brand) => string) {
   return [...groups.values()].filter((group) => group.length > 1);
 }
 
-export async function loadDuplicateBrandShopCounts(
-  brands: Brand[],
-  signal: AbortSignal,
-) {
-  const indices = new Set([
-    ...duplicateGroups(brands, brandName).flat(),
-    ...duplicateGroups(brands, brandKana).flat(),
-  ]);
-  const ids = [...indices].map((index) => brands[index].id);
-  if (!ids.length) return {};
-  const db = await supabase();
-  if (!db) return {};
-  const counts: Record<string, number> = {};
-  const batchSize = 80;
-  for (let offset = 0; offset < ids.length; offset += batchSize) {
-    const batch = ids.slice(offset, offset + batchSize);
-    Object.assign(counts, await loadBrandShopCounts(db, batch, signal));
-  }
-  return counts;
-}
-
 export function prioritizeDuplicateBrands(
   brands: Brand[],
-  counts: Readonly<Record<string, number>>,
   query: string,
 ) {
-  if (!Object.keys(counts).length) return brands;
   const ordered = [...brands];
 
   function prioritize(key: (brand: Brand) => string) {
     for (const group of duplicateGroups(ordered, key)) {
       const candidates = group.map((index) => ordered[index]);
-      if (!candidates.every((brand) => Object.hasOwn(counts, brand.id)))
+      if (!candidates.every((brand) => brand.carrying_shop_count !== undefined))
         continue;
-      candidates.sort((a, b) => counts[b.id] - counts[a.id]);
+      candidates.sort(
+        (a, b) => (b.carrying_shop_count ?? 0) - (a.carrying_shop_count ?? 0),
+      );
       // Keep the original search positions of unrelated results.
       group.forEach((index, rank) => {
         ordered[index] = candidates[rank];

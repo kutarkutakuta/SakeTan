@@ -1,7 +1,6 @@
 import { fetchJson } from "@/lib/client";
 import { ReadCache } from "@/lib/read-cache";
 import { supabase } from "@/lib/supabase/browser";
-import { loadRankingTieCounts } from "./brand-shops";
 import {
   directoryLabels,
   type BrewerySearchBrand,
@@ -35,11 +34,6 @@ export function loadShopDirectory(signal: AbortSignal, refresh = false) {
   );
 }
 
-type DirectoryRankingCounts = {
-  brand_counts: Record<string, number>;
-  brewery_counts: Record<string, number>;
-};
-
 export function loadRankedDirectory(
   type: "brand" | "brewery",
   signal: AbortSignal,
@@ -58,37 +52,23 @@ async function fetchRankedDirectory(
   signal: AbortSignal,
   refresh: boolean,
 ) {
-  const db = await supabase();
-  if (!db) throw new Error("取扱店舗数の接続先が設定されていません");
-
-  const [items, { data, error }] = await Promise.all([
-    loadDirectoryCatalog(type, signal, undefined, refresh),
-    db
-      .rpc("directory_ranking_shop_counts", { p_type: type })
-      .abortSignal(signal),
-  ]);
-  signal.throwIfAborted();
-  if (!error) {
-    const counts = data as DirectoryRankingCounts;
+  if (type === "brand") {
+    const items = await loadDirectoryCatalog("brand", signal, undefined, refresh);
     return {
       items,
-      counts:
-        type === "brand"
-          ? Object.fromEntries(
-              items.map(({ id }) => [id, counts.brand_counts[id] ?? 0]),
-            )
-          : counts.brand_counts,
-      breweryCounts: counts.brewery_counts,
+      counts: Object.fromEntries(
+        items.map(({ id, carrying_shop_count }) => [id, carrying_shop_count ?? 0]),
+      ),
     };
   }
-  if (error.code !== "PGRST202")
-    throw new Error("取扱店舗数を取得できませんでした", { cause: error });
-
-  // During rollout, keep the previous ranking until the aggregate RPC is available.
-  const brands = items.flatMap((item) =>
-    "brewery_id" in item ? [item] : (item.ranked_brands ?? []),
-  );
-  return { items, counts: await loadRankingTieCounts(db, [brands], signal) };
+  const items = await loadDirectoryCatalog("brewery", signal, undefined, refresh);
+  return {
+    items,
+    counts: {},
+    breweryCounts: Object.fromEntries(
+      items.map(({ id, unranked_brewery_shop_count }) => [id, unranked_brewery_shop_count ?? 0]),
+    ),
+  };
 }
 
 async function fetchShopDirectory(signal: AbortSignal): Promise<ShopDirectory> {
@@ -141,12 +121,12 @@ const catalogs = {
   brand: {
     table: "brands",
     fields: (breweryFields: string) =>
-      `id,name,name_kana,brewery_id,registration_status,requested_brewery_name,registered_at,created_at,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name,breweries(${breweryFields})`,
+      `id,name,name_kana,brewery_id,registration_status,requested_brewery_name,registered_at,created_at,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name,carrying_shop_count,breweries(${breweryFields})`,
   },
   brewery: {
     table: "breweries",
     fields: (breweryFields: string) =>
-      `${breweryFields},created_at,website_url,ranked_brands:brands(id,name,name_kana,brewery_id,sakenowa_rank,sakenowa_area_rank)`,
+      `${breweryFields},created_at,website_url,unranked_brewery_shop_count,ranked_brands:brands(id,name,name_kana,brewery_id,sakenowa_rank,sakenowa_area_rank,carrying_shop_count)`,
   },
   shop: {
     table: "shops",

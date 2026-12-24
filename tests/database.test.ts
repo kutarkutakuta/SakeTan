@@ -489,6 +489,89 @@ before(async () => {
   ]);
 });
 after(() => db.close());
+test("stored brand shop counts track batch, shop visibility, relinking and deletion without brand history", async () => {
+  await asUser(admin);
+  await db.exec("reset role; begin");
+  try {
+    const house = await scalar(
+      "insert into public.breweries(name) values('件数検証蔵') returning id",
+    );
+    const first = await scalar(
+      "insert into public.brands(name,brewery_id) values('件数検証銘柄A',$1) returning id",
+      [house],
+    );
+    const second = await scalar(
+      "insert into public.brands(name,brewery_id) values('件数検証銘柄B',$1) returning id",
+      [house],
+    );
+    const insertShop = (name: string, active: boolean) =>
+      scalar(
+        "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude,is_active) values($1,'けんすう', '東京都','千代田区',35.6,139.7,$2) returning id",
+        [name, active],
+      );
+    const activeShop = await insertShop("件数検証店A", true);
+    const inactiveShop = await insertShop("件数検証店B", false);
+    const ids = [first, second];
+    const historyCount = () =>
+      scalar<number>(
+        "select count(*)::integer from public.change_histories where entity_type='brand' and entity_id=any($1::uuid[])",
+        [ids],
+      );
+    const initialHistoryCount = await historyCount();
+    const checkCounts = async (expected: number[]) => {
+      const current = await scalar<number[]>(
+        "select array(select carrying_shop_count from public.brands where id=any($1::uuid[]) order by array_position($1::uuid[],id))",
+        [ids],
+      );
+      const legacy = await scalar<Record<string, number>>(
+        "select public.brand_carrying_shop_counts($1)",
+        [ids],
+      );
+      assert.deepEqual(current, expected);
+      assert.deepEqual(current, ids.map((id) => legacy[id] ?? 0));
+    };
+    await checkCounts([0, 0]);
+    await db.query(
+      `insert into public.shop_brands(shop_id,brand_id,status)
+       values($1,$3,'available'),($1,$4,'available'),($2,$3,'available')`,
+      [activeShop, inactiveShop, first, second],
+    );
+    await checkCounts([1, 1]);
+    assert.equal(
+      await scalar<number>(
+        "select public.unranked_brewery_shop_count(b) from public.breweries b where id=$1",
+        [house],
+      ),
+      1,
+    );
+    await db.query("update public.shops set is_active=true where id=$1", [
+      inactiveShop,
+    ]);
+    await checkCounts([2, 1]);
+    await db.query(
+      "update public.shop_brands set last_seen_at=current_date where shop_id=$1",
+      [activeShop],
+    );
+    await checkCounts([2, 1]);
+    await db.query(
+      "update public.shop_brands set status='unavailable' where shop_id=$1 and brand_id=$2",
+      [activeShop, first],
+    );
+    await checkCounts([1, 1]);
+    await db.query(
+      "delete from public.shop_brands where shop_id=$1 and brand_id=$2",
+      [activeShop, first],
+    );
+    await db.query("update public.shop_brands set brand_id=$1 where brand_id=$2", ids);
+    await checkCounts([2, 0]);
+    await db.query("update public.shop_brands set is_active=false where brand_id=$1", [first]);
+    await checkCounts([0, 0]);
+    assert.equal(await historyCount(), initialHistoryCount);
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
 test("only admins can request brand information, while public browsing and ordinary edits preserve it", async () => {
   await asUser(alice);
   assert.equal(
