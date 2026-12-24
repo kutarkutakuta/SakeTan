@@ -1,3 +1,5 @@
+export const SHOP_COMMENT_MAX_LENGTH = 300;
+
 export function hasShopPostContent(
   isVisited: boolean,
   brandCount: number,

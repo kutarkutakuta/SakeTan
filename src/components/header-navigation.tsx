@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useState, type FocusEvent, type MouseEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type MouseEvent,
+} from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -239,10 +245,67 @@ function closeOnFocusOut(event: FocusEvent<HTMLDetailsElement>) {
 
 export function HeaderNavigation({ initialPostCount = 0 }: { initialPostCount?: number }) {
   const pathname = usePathname();
+  const navigationRef = useRef<HTMLElement>(null);
   const showFootprints = usePublicLedgerVisibility(pathname, initialPostCount);
   const [viewer, setViewer] = useState<HeaderViewer | null>();
   const announcementCurrent = pathname === "/announcements";
   const announcementUnread = useAnnouncementUnread(announcementCurrent);
+
+  useEffect(() => {
+    const element = navigationRef.current?.closest(".header");
+    if (!(element instanceof HTMLElement)) return;
+    const header = element;
+
+    const directionThreshold = 12;
+    const scrollPosition = () =>
+      Math.max(
+        0,
+        Math.min(
+          window.scrollY,
+          document.documentElement.scrollHeight - window.innerHeight,
+        ),
+      );
+    let anchor = scrollPosition();
+
+    function showHeader() {
+      header.removeAttribute("data-scroll-hidden");
+      anchor = scrollPosition();
+    }
+
+    function updateHeader() {
+      const top = scrollPosition();
+      if (
+        top <= header.offsetHeight ||
+        header.querySelector(".header-menu-details[open], :focus-visible")
+      ) {
+        showHeader();
+        return;
+      }
+      if (header.hasAttribute("data-scroll-hidden")) {
+        anchor = Math.max(anchor, top);
+        if (anchor - top >= directionThreshold) showHeader();
+      } else {
+        anchor = Math.min(anchor, top);
+        if (top - anchor >= directionThreshold) {
+          header.setAttribute("data-scroll-hidden", "");
+          anchor = top;
+        }
+      }
+    }
+
+    showHeader();
+    window.addEventListener("scroll", updateHeader, { passive: true });
+    window.addEventListener("resize", showHeader);
+    window.addEventListener("pageshow", showHeader);
+    header.addEventListener("focusin", showHeader);
+    return () => {
+      window.removeEventListener("scroll", updateHeader);
+      window.removeEventListener("resize", showHeader);
+      window.removeEventListener("pageshow", showHeader);
+      header.removeEventListener("focusin", showHeader);
+      showHeader();
+    };
+  }, [pathname]);
 
   useEffect(() => {
     let controller: AbortController | undefined;
@@ -272,7 +335,11 @@ export function HeaderNavigation({ initialPostCount = 0 }: { initialPostCount?: 
   }, []);
 
   return (
-    <nav className="header-navigation" aria-label="メインメニュー">
+    <nav
+      ref={navigationRef}
+      className="header-navigation"
+      aria-label="メインメニュー"
+    >
       <div className="header-directory-links">
         <DirectoryLinks pathname={pathname} showFootprints={showFootprints} />
       </div>

@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowUp } from "lucide-react";
 import { currentUser, supabase } from "@/lib/supabase/browser";
 import type { ShopComment } from "@/lib/types";
 import { ShopComments } from "@/components/shop-comments";
 import { ToastOnMount } from "@/components/toast-provider";
-import { countLedgerPosts, loadLedgerPage } from "@/lib/shop-visits";
+import { loadLedgerPage } from "@/lib/shop-visits";
 import type { MapRegion } from "@/lib/map-view";
 import { BrandListFilters } from "./brand-list-filters";
 import type { FilterChipProps } from "./brand-filter-controls";
@@ -14,7 +15,7 @@ import {
   type ExplorePickerMode,
 } from "./home/explore-picker";
 
-const pageSize = 30;
+const pageSize = 20;
 const emptyPrefectures = new Set<string>();
 const postFilterOptions = [
   ["visited", "足跡あり"],
@@ -27,7 +28,18 @@ const sortOptions = [
   ["oldest", "古い順"],
 ] as const;
 
+type LedgerPosition = {
+  query: string;
+  region?: MapRegion;
+  postFilters: PostFilters;
+  sort: (typeof sortOptions)[number][0];
+  top: number;
+};
+
 export function PublicFootprints() {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const restoreTop = useRef<number | null>(null);
   const [items, setItems] = useState<ShopComment[]>([]);
   const [query, setQuery] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -44,14 +56,79 @@ export function PublicFootprints() {
   const [error, setError] = useState("");
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
-  const [totalCount, setTotalCount] = useState(0);
-  const [allCount, setAllCount] = useState<number | null>(null);
   const [retry, setRetry] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const hasPostFilters = Object.values(postFilters).some(Boolean);
   const filtered = Boolean(
     searchQuery || region || postFilters.visited || postFilters.brands,
   );
+  useEffect(() => {
+    function updateBackToTop() {
+      setShowBackToTop(window.scrollY > window.innerHeight);
+    }
+    updateBackToTop();
+    window.addEventListener("scroll", updateBackToTop, { passive: true });
+    window.addEventListener("resize", updateBackToTop);
+    return () => {
+      window.removeEventListener("scroll", updateBackToTop);
+      window.removeEventListener("resize", updateBackToTop);
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const saved: LedgerPosition | undefined =
+      window.history.state?.ledgerPosition;
+    if (!saved) return;
+    window.history.replaceState(
+      { ...window.history.state, ledgerPosition: null },
+      "",
+    );
+    setQuery(saved.query);
+    setSearchQuery(saved.query);
+    setRegion(saved.region);
+    setPostFilters(saved.postFilters);
+    setSort(saved.sort);
+    restoreTop.current = saved.top;
+  }, []);
+
+  useLayoutEffect(() => {
+    if (loading || error || restoreTop.current === null) return;
+    const top = restoreTop.current;
+    if (
+      hasMore &&
+      document.documentElement.scrollHeight < top + window.innerHeight
+    ) {
+      setLoading(true);
+      setOffset((value) => value + pageSize);
+      return;
+    }
+    window.scrollTo({ top, behavior: "instant" });
+    restoreTop.current = null;
+  }, [loading, error, hasMore]);
+
+  useEffect(() => {
+    const target = sentinel.current;
+    if (
+      !target ||
+      !hasMore ||
+      loading ||
+      error ||
+      restoreTop.current !== null ||
+      !window.IntersectionObserver
+    )
+      return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        setLoading(true);
+        setOffset(offset + pageSize);
+      },
+      { rootMargin: "0px 0px 400px" },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMore, loading, error, offset]);
   useEffect(() => {
     let active = true;
     void currentUser()
@@ -72,28 +149,17 @@ export function PublicFootprints() {
         void (async () => {
           const db = await supabase();
           if (!db) throw new Error("接続できませんでした");
-          const [{ items: posts, count, hasMore }, overall] = await Promise.all(
-            [
-              loadLedgerPage(
-                db,
-                {
-                  query: searchQuery,
-                  prefecture: region?.prefecture,
-                  city: region?.city,
-                  hasFootprint: postFilters.visited,
-                  hasBrands: postFilters.brands,
-                  excludeAdmin: postFilters.excludeAdmin,
-                },
-                { offset, pageSize, sort, signal: abort.signal },
-              ),
-              filtered
-                ? countLedgerPosts(
-                    db,
-                    { excludeAdmin: postFilters.excludeAdmin },
-                    abort.signal,
-                  ).catch(() => null)
-                : Promise.resolve(null),
-            ],
+          const { items: posts, hasMore } = await loadLedgerPage(
+            db,
+            {
+              query: searchQuery,
+              prefecture: region?.prefecture,
+              city: region?.city,
+              hasFootprint: postFilters.visited,
+              hasBrands: postFilters.brands,
+              excludeAdmin: postFilters.excludeAdmin,
+            },
+            { offset, pageSize, sort, signal: abort.signal },
           );
           if (!abort.signal.aborted) {
             setItems((current) => {
@@ -104,8 +170,6 @@ export function PublicFootprints() {
                 ...posts.filter((post) => !knownIds.has(post.id)),
               ];
             });
-            setTotalCount(count);
-            setAllCount(overall);
             setHasMore(hasMore);
           }
         })()
@@ -116,25 +180,36 @@ export function PublicFootprints() {
             if (!abort.signal.aborted) setLoading(false);
           });
       },
-      searchQuery ? 250 : 0,
+      searchQuery && !offset ? 250 : 0,
     );
     return () => {
       window.clearTimeout(timer);
       abort.abort();
     };
-  }, [searchQuery, region, postFilters, sort, offset, retry, filtered]);
+  }, [searchQuery, region, postFilters, sort, offset, retry]);
+
+  function resetFeed() {
+    restoreTop.current = null;
+    setOffset(0);
+    setItems([]);
+    setLoading(true);
+    setHasMore(false);
+    setError("");
+    setRetry((value) => value + 1);
+  }
 
   function changeQuery(value: string) {
     setQuery(value);
-    if (!composing.current) {
-      setSearchQuery(value.normalize("NFKC").trim());
-      setOffset(0);
+    const normalized = value.normalize("NFKC").trim();
+    if (!composing.current && normalized !== searchQuery) {
+      setSearchQuery(normalized);
+      resetFeed();
     }
   }
 
   function changeRegion(value?: MapRegion) {
     setRegion(value);
-    setOffset(0);
+    resetFeed();
   }
 
   const chips: FilterChipProps[] = [];
@@ -147,9 +222,33 @@ export function PublicFootprints() {
     });
   }
   return (
-    <main id="main" className="page directory-page public-footprints-page">
+    <main
+      id="main"
+      className="page directory-page public-footprints-page"
+      onClickCapture={(event) => {
+        if (
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          !(event.target instanceof Element) ||
+          !event.target.closest(".comments-list a")
+        )
+          return;
+        const ledgerPosition: LedgerPosition = {
+          query: searchQuery,
+          region,
+          postFilters,
+          sort,
+          top: window.scrollY,
+        };
+        window.history.replaceState(
+          { ...window.history.state, ledgerPosition },
+          "",
+        );
+      }}
+    >
       <header className="ledger-heading">
-        <h1>
+        <h1 ref={heading} tabIndex={-1}>
           酒帳
           <span className="footprint-card-stamp" aria-hidden="true">
             記
@@ -178,7 +277,7 @@ export function PublicFootprints() {
         defaultSort="recent"
         onSortChange={(value) => {
           setSort(value);
-          setOffset(0);
+          resetFeed();
         }}
         sortOptions={sortOptions}
         additionalFilters={{
@@ -208,7 +307,7 @@ export function PublicFootprints() {
                           ...current,
                           [key]: checked,
                         }));
-                        setOffset(0);
+                        resetFeed();
                       }}
                     />
                     {label}
@@ -234,49 +333,58 @@ export function PublicFootprints() {
         onBrand={() => undefined}
         onRegion={changeRegion}
       />
-      {loading ? (
-        <p role="status">読込中…</p>
-      ) : error ? (
-        <>
-          <ToastOnMount message={error} tone="error" />
-          <button
-            className="button small ghost"
-            type="button"
-            onClick={() => setRetry((value) => value + 1)}
-          >
-            再読み込み
-          </button>
-        </>
-      ) : (
-        <>
-          <p className="directory-count" aria-live="polite">
-            {hasMore
-              ? `${totalCount}件中 1–${items.length}件`
-              : `${totalCount}件`}
-            {filtered && allCount !== null && <span>（全{allCount}件）</span>}
-          </p>
-          {items.length === 0 && filtered ? (
-            <p className="muted">条件に合う記帳がありません。</p>
-          ) : (
-            <ShopComments
-              comments={items}
-              userId={userId}
-              showBrandIcons
-              onChanged={() => {
-                setOffset(0);
-                setRetry((value) => value + 1);
-              }}
-            />
-          )}
-          {hasMore && (
+      {(items.length > 0 || (!loading && !error)) &&
+        (items.length === 0 && filtered ? (
+          <p className="muted">条件に合う記帳がありません。</p>
+        ) : (
+          <ShopComments
+            comments={items}
+            userId={userId}
+            showBrandIcons
+            onChanged={resetFeed}
+          />
+        ))}
+      <div ref={sentinel} className="ledger-feed-status muted" role="status">
+        {loading ? (
+          "読込中…"
+        ) : error ? (
+          <>
+            <ToastOnMount message={error} tone="error" />
             <button
-              className="button ghost full"
-              onClick={() => setOffset((value) => value + pageSize)}
+              className="button small ghost"
+              type="button"
+              onClick={() => setRetry((value) => value + 1)}
+            >
+              再読み込み
+            </button>
+          </>
+        ) : hasMore ? (
+          !window.IntersectionObserver && (
+            <button
+              className="button small ghost"
+              type="button"
+              onClick={() => setOffset(offset + pageSize)}
             >
               もっと表示
             </button>
-          )}
-        </>
+          )
+        ) : items.length > 0 ? (
+          "すべての記帳を表示しました"
+        ) : null}
+      </div>
+      {showBackToTop && (
+        <button
+          className="button ghost ledger-back-to-top"
+          type="button"
+          title="ページの先頭へ"
+          aria-label="ページの先頭へ"
+          onClick={() => {
+            heading.current?.focus({ preventScroll: true });
+            window.scrollTo({ top: 0, behavior: "instant" });
+          }}
+        >
+          <ArrowUp size={20} aria-hidden="true" />
+        </button>
       )}
     </main>
   );

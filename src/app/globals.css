@@ -1,5 +1,6 @@
 :root {
   --header-height: 56px;
+  --visible-header-height: var(--header-height);
   --map-footer-height: 36px;
   --font-display: "Zen Old Mincho", "Yu Mincho", "Hiragino Mincho ProN", serif;
   --font-ui: var(--font-display);
@@ -60,11 +61,11 @@
   --button-line: #d2bd97;
   --radius: 4px;
   --shop-marker-unregistered: #68727d;
-  --shop-marker-level-1: #ffda24;
-  --shop-marker-level-2: #ff8f16;
-  --shop-marker-level-3: #d92e45;
-  --shop-marker-level-4: #a226b5;
-  --shop-marker-level-5: #182bb7;
+  --shop-marker-level-1: #f5da67;
+  --shop-marker-level-2: #ecac45;
+  --shop-marker-level-3: #b85a45;
+  --shop-marker-level-4: #6069ba;
+  --shop-marker-level-5: #1746d7;
 }
 * {
   box-sizing: border-box;
@@ -245,7 +246,9 @@ footer {
   font-weight: 500;
 }
 .header {
-  position: relative;
+  position: sticky;
+  top: calc(var(--visible-header-height) - var(--header-height));
+  transition: top 180ms ease;
   z-index: 2000;
   height: var(--header-height);
   border-bottom: 1px solid #d9c8a8;
@@ -258,6 +261,17 @@ footer {
 }
 body:has(.my-ledger-page) .header {
   border-bottom-color: rgb(168 150 116 / 25%);
+}
+body:has(> .header[data-scroll-hidden]) {
+  --visible-header-height: 0px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .header {
+    transition: none;
+  }
+}
+#main {
+  scroll-margin-top: var(--header-height);
 }
 .header::before {
   content: "";
@@ -1646,21 +1660,6 @@ nav {
   content: "";
   pointer-events: none;
 }
-.shop-map-marker-info-flag {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  margin-right: 6px;
-  color: inherit;
-  line-height: 1;
-  pointer-events: none;
-}
-.shop-map-marker-info-flag svg {
-  display: block;
-  filter: none;
-  transform: none;
-}
 .shop-map-marker-label {
   display: block;
   flex: 1 1 auto;
@@ -2001,7 +2000,7 @@ nav {
 }
 .info-section[id],
 .info-section > h2[id] {
-  scroll-margin-top: 20px;
+  scroll-margin-top: calc(var(--header-height) + 20px);
 }
 .help-section-links {
   display: flex;
@@ -3875,6 +3874,9 @@ body:has(.shop-brand-filter-dialog[open]) {
 body:has(.history-page) {
   background: #faf9f6;
 }
+.page.history-page {
+  padding-top: 14px;
+}
 :is(.history-page, .history-dialog, .history-detail-panel) {
   --history-line: #d4cfc5;
   --history-row-line: #dfdcd4;
@@ -3887,13 +3889,18 @@ body:has(.history-page) {
   margin: 8px 0 14px;
 }
 .history-page-head {
-  align-items: center;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.history-page-head h1 {
+  line-height: 1.3;
 }
 .history-head-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 6px;
   min-width: 0;
   flex-wrap: wrap;
 }
@@ -3904,11 +3911,12 @@ body:has(.history-page) {
   font-size: 14px;
 }
 .history-filter {
-  min-width: 0;
+  min-width: min(100%, 132px);
 }
 .history-filter select {
   min-height: 36px;
   padding-block: 4px;
+  padding-inline: 10px;
   font-size: 14px;
 }
 .history-count {
@@ -3918,7 +3926,7 @@ body:has(.history-page) {
   white-space: nowrap;
 }
 .history-day {
-  margin-block: 12px;
+  margin-block: 8px;
   border: 1px solid var(--history-line);
   border-radius: 6px;
   background: #fff;
@@ -4344,7 +4352,7 @@ body:has(.history-page) {
     justify-content: flex-start;
   }
   .history-filter {
-    flex: 1;
+    flex: 1 1 132px;
   }
   .history-filter select {
     width: 100%;
@@ -4446,13 +4454,6 @@ body:has(.history-page) {
   font-weight: 600;
   letter-spacing: 0.04em;
 }
-.login-description {
-  max-width: 54%;
-  margin-top: 7px;
-  color: var(--muted);
-  font-size: 16px;
-  line-height: 1.65;
-}
 .login-benefits {
   margin-bottom: 22px;
 }
@@ -4525,19 +4526,6 @@ body:has(.history-page) {
 .login-privacy-note a {
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.login-note {
-  margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.7;
-}
-.login-privacy-note + .login-note {
-  margin-top: 8px;
-  padding-top: 0;
-  border-top: 0;
 }
 .login-benefits-link {
   margin-top: 10px;
@@ -6051,9 +6039,9 @@ button.instagram-profile-thumbnail:hover {
   border-color: #9c3025;
 }
 .skip {
-  position: absolute;
+  position: fixed;
   top: -100px;
-  z-index: 2000;
+  z-index: 2001;
   background: white;
   padding: 12px;
 }
@@ -6886,7 +6874,7 @@ button.instagram-profile-thumbnail:hover {
   gap: 8px;
 }
 .personal-footprints-section {
-  scroll-margin-top: 16px;
+  scroll-margin-top: calc(var(--header-height) + 16px);
   margin: 10px 0 16px;
 }
 .ledger-heading {
@@ -6894,6 +6882,21 @@ button.instagram-profile-thumbnail:hover {
 }
 .page.public-footprints-page {
   --directory-title-top: 34px;
+}
+.public-footprints-page .ledger-feed-status {
+  padding: 16px 0;
+  font-size: 14px;
+  text-align: center;
+}
+.public-footprints-page .ledger-back-to-top {
+  position: fixed;
+  z-index: 50;
+  inset-inline-end: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  box-shadow: 0 2px 6px #49351b1a;
 }
 .public-footprints-page > .ledger-heading {
   margin-top: 10px;

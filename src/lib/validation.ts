@@ -2,8 +2,16 @@ import { z } from "zod";
 import { todayJapan } from "./utils";
 import { prefectures } from "./brand-index";
 import { socialPlatform, socialLinkSlots } from "./social-links";
-import { hasShopPostContent } from "./shop-post-content";
+import {
+  hasShopPostContent,
+  SHOP_COMMENT_MAX_LENGTH,
+} from "./shop-post-content";
 const optionalText = z.string().trim().max(150).nullable();
+const shopCommentLengthMessage = `コメントは${SHOP_COMMENT_MAX_LENGTH}文字以内で入力してください`;
+const shopCommentText = z
+  .string()
+  .trim()
+  .max(SHOP_COMMENT_MAX_LENGTH, shopCommentLengthMessage);
 const prefecture = z.enum(prefectures);
 export const placeIconUrl = z
   .string()
@@ -115,7 +123,7 @@ export const actionSchema = z.discriminatedUnion("kind", [
       id: z.uuid(),
       shop_id: z.uuid(),
       brand_ids: z.array(z.uuid()),
-      comment: z.string().trim().max(1000),
+      comment: shopCommentText,
     })
     .refine(
       (post) =>
@@ -189,14 +197,20 @@ export const actionSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("shop_comment"),
     shop_id: z.uuid(),
-    comment: z.string().trim().min(1).max(1000),
+    comment: shopCommentText.min(1),
   }),
-  z.object({
-    kind: z.literal("shop_comment_edit"),
-    id: z.uuid(),
-    comment: z.string().trim().max(1000),
-    is_deleted: z.boolean(),
-  }),
+  z
+    .object({
+      kind: z.literal("shop_comment_edit"),
+      id: z.uuid(),
+      comment: z.string().trim().max(1000),
+      is_deleted: z.boolean(),
+    })
+    .refine(
+      ({ comment, is_deleted }) =>
+        is_deleted || comment.length <= SHOP_COMMENT_MAX_LENGTH,
+      { path: ["comment"], message: shopCommentLengthMessage },
+    ),
   z.object({
     kind: z.literal("shop_comment_date"),
     id: z.uuid(),

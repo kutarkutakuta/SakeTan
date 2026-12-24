@@ -65,9 +65,14 @@ export function ShopDetailMap({
             referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
           />
-          <Link className="shop-detail-map-open" href={mapHref}>
+          <Link
+            className="shop-detail-map-open"
+            href={mapHref}
+            aria-label="地図を開く"
+            title="地図を開く"
+          >
             <NavigationIcon name="map" size={18} />
-            <span>地図を開く</span>
+            <span>地図</span>
             <ChevronRight size={14} aria-hidden="true" />
           </Link>
         </>

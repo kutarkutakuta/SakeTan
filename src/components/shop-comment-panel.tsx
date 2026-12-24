@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { MessageSquareText, X } from "lucide-react";
 import type { Shop, ShopCommentThread } from "@/lib/types";
 import { errorMessage, mutate } from "@/lib/client";
+import { SHOP_COMMENT_MAX_LENGTH } from "@/lib/shop-post-content";
 import { useBackdropDismiss } from "./use-modal-dialog";
 import { ShopComments } from "./shop-comments";
 import { useShopCommentThread } from "./shop-comments-loader";
@@ -73,12 +74,6 @@ export function ShopCommentPanel({
     const mobile = window.matchMedia("(max-width: 800px)");
     const previousOverflow = document.body.style.overflow;
     const viewport = window.visualViewport;
-    const header = document.querySelector(".header");
-    function alignWithHeader() {
-      if (!dialog || mobile.matches) return;
-      const top = Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
-      dialog.style.setProperty("--shop-panel-top", `${top}px`);
-    }
     function updateViewport() {
       if (!dialog) return;
       if (mobile.matches && viewport) {
@@ -104,18 +99,15 @@ export function ShopCommentPanel({
         document.body.style.overflow = "hidden";
       } else {
         dialog.show();
-        alignWithHeader();
       }
       closeRef.current?.focus({ preventScroll: true });
       updateViewport();
     }
     show();
-    window.addEventListener("scroll", alignWithHeader, { passive: true });
     viewport?.addEventListener("resize", updateViewport);
     viewport?.addEventListener("scroll", updateViewport);
     mobile.addEventListener("change", show);
     return () => {
-      window.removeEventListener("scroll", alignWithHeader);
       mobile.removeEventListener("change", show);
       viewport?.removeEventListener("resize", updateViewport);
       viewport?.removeEventListener("scroll", updateViewport);
@@ -186,10 +178,13 @@ export function ShopCommentPanel({
             <span className="shop-detail-comment-handle" aria-hidden="true" />
             <div>
               <h2 id={titleId}>
-                酒帳
-                {thread ? `（${thread.total ?? thread.comments.length}）` : ""}
+                {shop.name}
+                {thread && (
+                  <span className="shop-detail-comment-count">
+                    （{thread.total ?? thread.comments.length}）
+                  </span>
+                )}
               </h2>
-              <p className="shop-detail-comment-shop-name">{shop.name}</p>
               {location && <p>{location}</p>}
             </div>
             <button
@@ -253,7 +248,7 @@ export function ShopCommentPanel({
                   setComment(event.target.value);
                   setPosted(false);
                 }}
-                maxLength={1000}
+                maxLength={SHOP_COMMENT_MAX_LENGTH}
                 rows={1}
                 disabled={busy}
                 placeholder="公開コメントを書く"

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { configured, supabase } from "@/lib/supabase/browser";
 import type { ShopComment, ShopCommentThread } from "@/lib/types";
 import { shopPostFields } from "@/lib/shop-visits";
+import { withBreweryProfile } from "@/lib/shop-instagram-profile";
 
 export async function GET(
   _request: Request,
@@ -23,14 +24,16 @@ export async function GET(
   }
 
   const [commentResult, authResult] = await Promise.all([
-    db
-      .from("shop_comments")
-      .select(shopPostFields, { count: "exact" })
-      .eq("shop_id", id.data)
-      .eq("is_deleted", false)
-      .order("commented_on", { ascending: false })
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false }),
+    withBreweryProfile((fields) =>
+      db
+        .from("shop_comments")
+        .select(shopPostFields(fields), { count: "exact" })
+        .eq("shop_id", id.data)
+        .eq("is_deleted", false)
+        .order("commented_on", { ascending: false })
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false }),
+    ),
     db.auth.getUser(),
   ]);
   if (commentResult.error)

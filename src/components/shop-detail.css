@@ -532,7 +532,8 @@
 .shop-detail-comment-panel {
   position: fixed;
   z-index: 1900;
-  inset: var(--shop-panel-top, 0px) 0 0 auto;
+  inset: var(--visible-header-height) 0 0 auto;
+  transition: top 180ms ease;
   width: var(--shop-comment-width);
   height: auto;
   max-width: 100vw;
@@ -561,25 +562,29 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 15px 18px 12px;
+  gap: 8px;
+  padding: 8px 18px;
   background: var(--shop-hero);
   border-bottom: 1px solid var(--shop-rule);
 }
 .shop-detail-comment-panel-head h2 {
-  font-size: 16px;
-  font-weight: 600;
-}
-.shop-detail-comment-panel-head p {
-  color: var(--shop-secondary);
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-.shop-detail-comment-panel-head .shop-detail-comment-shop-name {
   color: var(--ink);
   font-size: 18px;
   font-weight: 700;
   line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.shop-detail-comment-panel-head p {
+  color: var(--shop-secondary);
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.shop-detail-comment-count {
+  color: var(--shop-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 .shop-detail-comment-scroll {
   grid-row: 2;
@@ -845,6 +850,7 @@
 
   .shop-detail-comment-panel {
     inset: auto 0 0;
+    transition: none;
     width: 100%;
     height: min(85dvh, var(--shop-panel-viewport-height, 85dvh));
     max-height: 85dvh;
@@ -860,7 +866,7 @@
   }
   .shop-detail-comment-panel-head {
     position: relative;
-    padding-top: 20px;
+    padding-top: 16px;
     touch-action: pan-x;
   }
   .shop-detail-comment-handle {
@@ -888,6 +894,7 @@
 @media (prefers-reduced-motion: reduce) {
   .shop-detail-comment-panel[open] {
     animation: none;
+    transition: none;
   }
 }
 .shop-detail-page:has(.shop-visit-editor) {

@@ -152,55 +152,10 @@ function updateShopMarkerVisit(content: HTMLDivElement, visited: boolean) {
     ?.prepend(createVisitIcon("shop-map-marker-visit-label", 15));
 }
 
-function createShopInfoFlag() {
-  const flag = document.createElement("span");
-  flag.className = "shop-map-marker-info-flag";
-  flag.setAttribute("role", "img");
-  flag.setAttribute("aria-label", "銘柄情報求む");
-  flag.title = "銘柄情報求む";
-
-  const icon = document.createElementNS(svgNamespace, "svg");
-  icon.setAttribute("viewBox", "0 0 24 24");
-  icon.setAttribute("width", "16");
-  icon.setAttribute("height", "16");
-  icon.setAttribute("aria-hidden", "true");
-  icon.setAttribute("fill", "none");
-  icon.setAttribute("stroke", "currentColor");
-  icon.setAttribute("stroke-width", "2");
-  icon.setAttribute("stroke-linecap", "round");
-  icon.setAttribute("stroke-linejoin", "round");
-
-  const flagShape = document.createElementNS(svgNamespace, "path");
-  flagShape.setAttribute(
-    "d",
-    "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z",
-  );
-  const pole = document.createElementNS(svgNamespace, "path");
-  pole.setAttribute("d", "M4 22V15");
-  icon.append(flagShape, pole);
-  flag.append(icon);
-  return flag;
-}
-
-function updateShopMarkerLabel(
-  labelWrap: HTMLButtonElement,
-  label: HTMLSpanElement,
-  name: string,
-  seekingBrandInfo: boolean,
-) {
-  if (label.textContent !== name) label.textContent = name;
-  const flag = labelWrap.querySelector<HTMLElement>(
-    ".shop-map-marker-info-flag",
-  );
-  if (seekingBrandInfo && !flag) labelWrap.append(createShopInfoFlag());
-  if (!seekingBrandInfo) flag?.remove();
-}
-
 function createShopMarker(
   status: ShopMarkerStatus,
   brandTotal: number | undefined,
   name: string,
-  seekingBrandInfo: boolean,
 ) {
   const content = document.createElement("div");
   content.className = "shop-map-marker";
@@ -242,7 +197,6 @@ function createShopMarker(
   labelWrap.type = "button";
   labelWrap.className = "shop-map-marker-label-wrap";
   labelWrap.append(label, count);
-  if (seekingBrandInfo) labelWrap.append(createShopInfoFlag());
 
   content.append(pin, labelWrap);
   updateShopMarker(content, status, brandTotal);
@@ -442,13 +396,8 @@ export default function ShopMap({
           ".shop-map-marker-label-wrap",
         );
         if (labelWrap) labelWrap.setAttribute("aria-label", title);
-        if (label && labelWrap)
-          updateShopMarkerLabel(
-            labelWrap,
-            label,
-            shop.name,
-            shop.seeking_brand_info === true,
-          );
+        if (label && label.textContent !== shop.name)
+          label.textContent = shop.name;
         if (
           existing.latitude !== shop.latitude ||
           existing.longitude !== shop.longitude
@@ -467,7 +416,6 @@ export default function ShopMap({
         shopMarkerStatus(brandTotal),
         brandTotal,
         shop.name,
-        shop.seeking_brand_info === true,
       );
       updateShopMarkerVisit(shopContent, visited);
       const selectMarker = () => onSelectRef.current?.(shop.id);

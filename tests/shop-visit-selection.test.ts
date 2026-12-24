@@ -6,7 +6,10 @@ import { load } from "cheerio";
 import { ShopBrandList } from "../src/components/shop-brand-list";
 import { ShopComments } from "../src/components/shop-comments";
 import { ShopVisitEditor } from "../src/components/shop-visit-editor";
-import { ledgerStampMessage } from "../src/lib/shop-post-content";
+import {
+  ledgerStampMessage,
+  SHOP_COMMENT_MAX_LENGTH,
+} from "../src/lib/shop-post-content";
 import { PublicFootprints } from "../src/components/public-footprints";
 import { RecordedBrands } from "../src/components/recorded-brands";
 import { ToastProvider } from "../src/components/toast-provider";
@@ -126,7 +129,7 @@ test("the shared visit composer initially shows one comment line and the visit b
   assert.equal($("input[type=checkbox]:checked").length, 1);
   assert.equal($(".shop-visit-controls label svg").length, 1);
   assert.equal($(".shop-visit-controls label").text().trim(), "足跡を残す");
-  assert.equal($("textarea").attr("maxlength"), "1000");
+  assert.equal($("textarea").attr("maxlength"), String(SHOP_COMMENT_MAX_LENGTH));
   assert.equal($("textarea").attr("rows"), "1");
   assert.equal($("button[type=submit]").text().trim(), "記帳（1銘柄）");
   assert.equal($(".shop-visit-count").text(), "（1銘柄）");
@@ -418,8 +421,9 @@ test("the ledger body follows the seven valid visit, brand and comment combinati
     }
   }
 });
-test("public footprints use the same shop header with or without a comment and show available Instagram artwork", () => {
+test("public footprints use the same shop header and prefer configured artwork to Instagram", () => {
   const image = "https://cdninstagram.com/brand.png";
+  const customImage = "https://example.com/brand.png";
   const brandWithImage = {
     ...relation.brands,
     breweries: {
@@ -432,6 +436,15 @@ test("public footprints use the same shop header with or without a comment and s
     ...relation.brands,
     id: "no-image",
     name: "画像なし",
+  };
+  const brandWithCustomImage = {
+    ...brandWithImage,
+    id: "custom-image",
+    name: "URL指定",
+    breweries: {
+      ...brandWithImage.breweries,
+      icon: { image_url: customImage, use_image_url: true },
+    },
   };
   const $ = load(
     renderToStaticMarkup(
@@ -461,6 +474,7 @@ test("public footprints use the same shop header with or without a comment and s
             shop_post_brands: [
               { brands: brandWithImage },
               { brands: brandWithoutImage },
+              { brands: brandWithCustomImage },
             ],
           },
           {
@@ -526,20 +540,24 @@ test("public footprints use the same shop header with or without a comment and s
   assert.equal(commentFooter.find("p").text(), "品揃えが豊富でした");
   assert.equal(row.find(".footprint-author").length, 0);
   assert.equal($(".footprint-author").length, 2);
-  assert.equal($(".visit-brand-tags .instagram-profile-thumbnail img").length, 1);
-  assert.equal($(".visit-brand-tags .instagram-profile-thumbnail img").attr("src"), image);
-  const imageLink = $(".visit-brand-tags .instagram-profile-thumbnail img").closest("a");
+  assert.equal($(".visit-brand-tags .instagram-profile-thumbnail img").length, 2);
+  const imageLink = $(`.visit-brand-tags a[href='/brands/${brandWithImage.id}']`);
+  assert.equal(imageLink.find(".instagram-profile-thumbnail img").attr("src"), image);
+  assert.equal(
+    $(".visit-brand-tags a[href='/brands/custom-image'] .instagram-profile-thumbnail img").attr("src"),
+    customImage,
+  );
   assert.equal(imageLink.attr("href"), `/brands/${brandWithImage.id}`);
   assert.equal(imageLink.find(".brand-tag-name").text(), brandWithImage.name);
-  assert.equal($(".visit-brand-tags a").length, 2);
-  assert.equal($(".visit-brand-tags a.brand-tag").length, 2);
+  assert.equal($(".visit-brand-tags a").length, 3);
+  assert.equal($(".visit-brand-tags a.brand-tag").length, 3);
   assert.equal(imageLink.find("img.brand-card-art").attr("src"), "/header-icons/brand.png");
   assert.equal(
     $(".visit-brand-tags a[href='/brands/no-image'] > img.brand-card-art")
       .attr("src"),
     "/header-icons/brand.png",
   );
-  assert.equal($(".visit-brand-tags .brand-tag > .brand-card-art").length, 2);
+  assert.equal($(".visit-brand-tags .brand-tag > .brand-card-art").length, 3);
 });
 
 test("recorded brand cards show newest encounters first, rank, artwork and expandable shop history", () => {

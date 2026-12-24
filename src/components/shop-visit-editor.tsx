@@ -9,6 +9,7 @@ import { errorMessage, mutate } from "@/lib/client";
 import {
   hasShopPostContent,
   ledgerStampMessage,
+  SHOP_COMMENT_MAX_LENGTH,
 } from "@/lib/shop-post-content";
 import type { Brand } from "@/lib/types";
 
@@ -158,7 +159,7 @@ export function ShopVisitEditor({
       <textarea
         rows={expanded ? 2 : 1}
         aria-label="公開コメント（任意）"
-        maxLength={1000}
+        maxLength={SHOP_COMMENT_MAX_LENGTH}
         value={comment}
         disabled={saving}
         onFocus={() => setFocused(true)}

@@ -16,6 +16,7 @@ import { ToastOnMount } from "./toast-provider";
 import { todayJapan } from "@/lib/utils";
 import {
   hasShopPostContent,
+  SHOP_COMMENT_MAX_LENGTH,
   shopPostActionText,
 } from "@/lib/shop-post-content";
 
@@ -54,11 +55,12 @@ export function ShopComments({
       !onChanged ||
       busy ||
       (!remove &&
-        !hasShopPostContent(
-          item.is_visited === true,
-          item.shop_post_brands?.length ?? 0,
-          editText,
-        ))
+        (editText.trim().length > SHOP_COMMENT_MAX_LENGTH ||
+          !hasShopPostContent(
+            item.is_visited === true,
+            item.shop_post_brands?.length ?? 0,
+            editText,
+          )))
     )
       return;
     setBusy(true);
@@ -206,13 +208,7 @@ export function ShopComments({
                   }
                   art={
                     showBrandIcons ? (
-                      <BrandCardArt
-                        brewery={
-                          brand.breweries
-                            ? { ...brand.breweries, icon: null }
-                            : null
-                        }
-                      />
+                      <BrandCardArt brewery={brand.breweries} />
                     ) : undefined
                   }
                 />
@@ -233,15 +229,22 @@ export function ShopComments({
                 aria-label="コメントを編集"
                 value={editText}
                 onChange={(event) => setEditText(event.target.value)}
-                maxLength={1000}
+                maxLength={SHOP_COMMENT_MAX_LENGTH}
                 required={!isVisited && brandCount === 0}
               />
+              {editText.trim().length > SHOP_COMMENT_MAX_LENGTH && (
+                <small className="muted">
+                  {SHOP_COMMENT_MAX_LENGTH}文字以内にしてください。
+                </small>
+              )}
               <div className="actions">
                 <button
                   className="button small"
                   type="submit"
                   disabled={
-                    busy || !hasShopPostContent(isVisited, brandCount, editText)
+                    busy ||
+                    editText.trim().length > SHOP_COMMENT_MAX_LENGTH ||
+                    !hasShopPostContent(isVisited, brandCount, editText)
                   }
                 >
                   保存

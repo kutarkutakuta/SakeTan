@@ -875,17 +875,6 @@ export function HistoryContent({
       >
         {!dialog && <h1>更新履歴</h1>}
         <div className="history-head-actions">
-          {!dialog && (
-            <button
-              type="button"
-              className="button small ghost history-range-trigger"
-              aria-haspopup="dialog"
-              onClick={() => setRangeOpen(true)}
-            >
-              <CalendarDays size={16} aria-hidden="true" />
-              {rangeLabel}
-            </button>
-          )}
           {canFilterTarget && (
             <label className="history-filter">
               <span className="sr-only">更新対象</span>
@@ -914,6 +903,17 @@ export function HistoryContent({
               )}
             </select>
           </label>
+          {!dialog && (
+            <button
+              type="button"
+              className="button small ghost history-range-trigger"
+              aria-haspopup="dialog"
+              onClick={() => setRangeOpen(true)}
+            >
+              <CalendarDays size={16} aria-hidden="true" />
+              {rangeLabel}
+            </button>
+          )}
           {data && (
             <span className="history-count">
               {data.count.toLocaleString("ja-JP")}件

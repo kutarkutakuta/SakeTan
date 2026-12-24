@@ -1,12 +1,13 @@
 import type { Brand, ShopComment } from "@/lib/types";
+import { withBreweryProfile } from "@/lib/shop-instagram-profile";
 import { supabase } from "@/lib/supabase/browser";
 
 export type VisitFilter = "all" | "unvisited" | "visited";
 
 export const publicLedgerThreshold = 10;
 
-export const shopPostFields =
-  "id,shop_id,user_id,comment,commented_on,is_deleted,posted_anonymously,is_visited,created_at,users(name,image_url,avatar_mode,custom_avatar),shop_post_brands(brands(id,name,name_kana,brewery_id,is_active,registration_status,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name,breweries(id,name,name_kana,prefecture,social_urls,is_active,instagram_profile:brewery_instagram_profiles(username,image_url))))";
+export const shopPostFields = (breweryFields: string) =>
+  `id,shop_id,user_id,comment,commented_on,is_deleted,posted_anonymously,is_visited,created_at,users(name,image_url,avatar_mode,custom_avatar),shop_post_brands(brands(id,name,name_kana,brewery_id,is_active,registration_status,sakenowa_rank,sakenowa_area_rank,sakenowa_area_name,breweries(${breweryFields})))`;
 
 type LedgerFilters = {
   query?: string;
@@ -52,13 +53,15 @@ export async function loadLedgerPage(
   },
 ) {
   const ascending = sort === "oldest";
-  const { data, error, count } = await searchLedgerPosts(db, filters)
-    .select(`${shopPostFields},shops!inner(name,prefecture,city,is_active)`)
-    .order("commented_on", { ascending })
-    .order("created_at", { ascending })
-    .order("id", { ascending })
-    .range(offset, offset + pageSize - 1)
-    .abortSignal(signal);
+  const { data, error, count } = await withBreweryProfile((fields) =>
+    searchLedgerPosts(db, filters)
+      .select(`${shopPostFields(fields)},shops!inner(name,prefecture,city,is_active)`)
+      .order("commented_on", { ascending })
+      .order("created_at", { ascending })
+      .order("id", { ascending })
+      .range(offset, offset + pageSize - 1)
+      .abortSignal(signal),
+  );
   if (error) throw error;
   const items = (data ?? []) as unknown as ShopComment[];
   return {
