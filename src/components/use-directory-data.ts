@@ -1,245 +1,62 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import {
-  loadBrewerySearchBrands,
-  loadDirectoryCatalog,
-  loadRankedDirectory,
-  loadShopDirectory,
-} from "@/lib/directory-catalog";
-import { sortBrands } from "@/lib/brand-index";
-import {
-  directoryBreweryBrandMatches,
-  directoryLabels,
-  directoryMatchingBrands,
-  type DirectoryItem,
-} from "@/lib/directory-index";
-import { loadBrandShops } from "@/lib/brand-shops";
+import { useEffect, useState } from "react";
+import { loadDirectoryPage } from "@/lib/directory-catalog";
+import { directoryLabels, type DirectoryFilters } from "@/lib/directory-index";
 import { loadBreweryBrands, type BreweryBrand } from "@/lib/brewery-brands";
 import { errorMessage } from "@/lib/client";
 import { ReadCache } from "@/lib/read-cache";
 import { useDataRevision } from "@/components/use-data-revision";
 import { supabase } from "@/lib/supabase/browser";
-import type { Brand, Brewery, EntityType } from "@/lib/types";
-export function useDirectoryCatalog(type: EntityType) {
-  const [catalog, setCatalog] = useState<{
-    items: DirectoryItem[];
-    counts: Record<string, number>;
-    breweryCounts?: Record<string, number>;
-  }>({ items: [], counts: {} });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [revision, setRevision] = useState(0);
-  const dataRevision = useDataRevision();
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    const request =
-      type === "shop"
-        ? loadShopDirectory(controller.signal, revision > 0)
-        : loadRankedDirectory(type, controller.signal, revision > 0);
-    void request
-      .then((result) => {
-        if (!controller.signal.aborted) setCatalog(result);
-      })
-      .catch((reason) => {
-        if (!controller.signal.aborted)
-          setError(
-            errorMessage(
-              reason,
-              `${directoryLabels[type]}一覧を取得できませんでした`,
-            ),
-          );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [type, revision, dataRevision]);
-  return {
-    ...catalog,
-    loading,
-    error,
-    retry: () => setRevision((value) => value + 1),
-  };
-}
+import type { EntityType } from "@/lib/types";
 
-export function useDirectoryBrandFilter(
-  brandId: string | undefined,
+export function useDirectoryCatalog(
   type: EntityType,
+  filters: DirectoryFilters,
 ) {
-  const key = brandId ? `${type}:${brandId}` : undefined;
-  const [results, setResults] = useState<
-    Record<
-      string,
-      {
-        name?: string;
-        breweryId?: string;
-        shopIds?: ReadonlySet<string>;
-        error?: string;
-      }
-    >
-  >({});
-  const result = key ? results[key] : undefined;
+  const [data, setData] = useState<{
+    type: EntityType;
+    filters: DirectoryFilters;
+    result?: Awaited<ReturnType<typeof loadDirectoryPage>>;
+    error?: string;
+  }>();
   const [revision, setRevision] = useState(0);
   const dataRevision = useDataRevision();
-  useEffect(() => setResults({}), [dataRevision]);
+  const current =
+    data?.type === type && data.filters === filters ? data : undefined;
 
   useEffect(() => {
-    if (!brandId || !key || result) return;
     const controller = new AbortController();
-    const { signal } = controller;
-    void (async () => {
-      const db = await supabase();
-      if (!db) throw new Error("接続先が設定されていません");
-      const [{ data, error }, shops] = await Promise.all([
-        db
-          .from("brands")
-          .select("name,brewery_id")
-          .eq("id", brandId)
-          .eq("is_active", true)
-          .in("registration_status", ["approved", "pending"])
-          .abortSignal(signal)
-          .maybeSingle(),
-        type === "shop" ? loadBrandShops(db, brandId, signal) : undefined,
-      ]);
-      if (error) throw error;
-      if (!signal.aborted)
-        setResults((current) => ({
-          ...current,
-          [key]: {
-            name: data?.name,
-            breweryId: data?.brewery_id ?? undefined,
-            shopIds: shops && new Set(data ? shops.map((shop) => shop.id) : []),
-          },
-        }));
-    })().catch((reason) => {
-      if (!signal.aborted)
-        setResults((current) => ({
-          ...current,
-          [key]: {
-            error: errorMessage(
-              reason,
-              type === "shop"
-                ? "取扱店舗を取得できませんでした"
-                : "銘柄の酒蔵を取得できませんでした",
-            ),
-          },
-        }));
-    });
-    return () => controller.abort();
-  }, [brandId, key, result, revision, type, dataRevision]);
-  return {
-    ...result,
-    loading: Boolean(brandId && !result),
-    retry: () => {
-      if (!key) return;
-      setResults((current) => {
-        const next = { ...current };
-        delete next[key];
-        return next;
-      });
-      setRevision((value) => value + 1);
-    },
-  };
-}
-
-export function useDirectoryBrandSuggestions(query?: string) {
-  const enabled = Boolean(query?.trim());
-  const [catalog, setCatalog] = useState<Brand[]>();
-  const [error, setError] = useState("");
-  const [revision, setRevision] = useState(0);
-  const dataRevision = useDataRevision();
-  useEffect(() => setCatalog(undefined), [dataRevision]);
-
-  useEffect(() => {
-    if (!enabled || catalog) return;
-    const controller = new AbortController();
-    setError("");
-    void loadDirectoryCatalog(
-      "brand",
-      controller.signal,
-      undefined,
-      revision > 0,
-    )
-      .then((brands) => {
-        if (!controller.signal.aborted) setCatalog(brands);
-      })
-      .catch((reason) => {
-        if (!controller.signal.aborted)
-          setError(errorMessage(reason, "銘柄候補を取得できませんでした"));
-      });
-    return () => controller.abort();
-  }, [catalog, enabled, revision, dataRevision]);
-
-  const brands = useMemo(
-    () =>
-      query && catalog
-        ? sortBrands(
-            directoryMatchingBrands(catalog, query),
-            "brand",
-            query,
-          ).slice(0, 8)
-        : [],
-    [catalog, query],
-  );
-  return {
-    brands,
-    error: enabled ? error : "",
-    retry: () => setRevision((value) => value + 1),
-  };
-}
-
-export function useDirectoryBreweryBrandSearch(
-  query = "",
-  breweries?: readonly Brewery[],
-) {
-  const enabled = Boolean(query.trim());
-  const [brands, setBrands] =
-    useState<Awaited<ReturnType<typeof loadBrewerySearchBrands>>>();
-  const [error, setError] = useState("");
-  const [revision, setRevision] = useState(0);
-  const dataRevision = useDataRevision();
-  useEffect(() => setBrands(undefined), [dataRevision]);
-
-  useEffect(() => {
-    if (!enabled || brands) return;
-    const controller = new AbortController();
-    void loadBrewerySearchBrands(controller.signal, revision > 0)
-      .then((items) => {
-        if (!controller.signal.aborted) setBrands(items);
-      })
-      .catch((reason) => {
-        if (!controller.signal.aborted)
-          setError(
-            errorMessage(reason, "銘柄検索データを取得できませんでした"),
-          );
-      });
-    return () => controller.abort();
-  }, [enabled, brands, revision, dataRevision]);
-
-  const matches = useMemo(() => {
-    if (!enabled || !brands || !breweries) return;
-    const byId = new Map(breweries.map((brewery) => [brewery.id, brewery]));
-    const candidates = directoryBreweryBrandMatches(brands, query).flatMap(
-      (brand) => {
-        const brewery = byId.get(brand.brewery_id);
-        return brewery ? [{ ...brand, breweries: brewery }] : [];
-      },
-    );
-    return {
-      breweryIds: new Set(candidates.map((brand) => brand.brewery_id)),
-      suggestions: sortBrands(candidates, "brand", query).slice(0, 8),
+    const load = () => {
+      void loadDirectoryPage(type, filters, controller.signal, revision > 0)
+        .then((result) => {
+          if (!controller.signal.aborted) setData({ type, filters, result });
+        })
+        .catch((reason) => {
+          if (!controller.signal.aborted)
+            setData({
+              type,
+              filters,
+              error: errorMessage(
+                reason,
+                directoryLabels[type] + "一覧を取得できませんでした",
+              ),
+            });
+        });
     };
-  }, [enabled, brands, breweries, query]);
+    const timer = window.setTimeout(load, filters.query.trim() ? 180 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [type, filters, revision, dataRevision]);
+
   return {
-    breweryIds: matches?.breweryIds,
-    brands: matches?.suggestions ?? [],
-    loading: enabled && !brands && !error,
-    error: enabled ? error : "",
+    result: current?.result,
+    loading: !current,
+    error: current?.error,
     retry: () => {
-      setError("");
+      setData(undefined);
       setRevision((value) => value + 1);
     },
   };

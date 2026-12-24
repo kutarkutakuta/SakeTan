@@ -11,6 +11,8 @@
 - PostgRESTクライアントとSQL migration。ORMは追加していません。
 - Google Maps JavaScript API / Advanced Markers / Places API (New)
 - Noto Sans JP（ローカル配信）、生成り・白・墨色・朱のモバイルUI
+
+取扱店舗一覧の現在地判定には「国土数値情報（行政区域データ）」（国土交通省）を加工した[都道府県境界](public/prefecture-boundaries-2026.json)を使用します。[国土交通省の原典](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html)から作られた[公開データの2026-08-04.1版](https://geo.maderaojen.me/en/)を、90mの許容値で簡略化し、座標を10万分の1度に丸めています。
 - Node.js 22以上推奨（検証: Node.js 24）、npm
 
 `/`、`/account`、`/brands`、`/edit`、`/help`、`/history`、`/login`、`/post`、`/privacy` は静的アセットとして配信します。店舗・銘柄・酒蔵の公開詳細も、ビルド時に個別のHTMLとして生成します。各HTMLは自己URLのcanonical、名前入りのtitle・description・OGP、名称・所在地・取扱情報の初期本文を持ち、Cloudflareのアセット優先配信でWorkerを呼ばずに表示します。画面の閲覧・検索・投稿はブラウザーからSupabaseへ直接接続し、DB側のRLSとRPCの権限チェックを適用します。新規登録直後でまだ静的HTMLがない詳細と個別編集は、軽量ルーターがcanonicalなしの `/detail-shell` を返し、ブラウザーでURLを解釈します。Next.jsのサーバー処理はOAuth等の `/auth/*` とInstagramの投稿取得に使います。

@@ -1,120 +1,74 @@
-import { fetchJson } from "@/lib/client";
+import { prefectures } from "@/lib/brand-index";
 import { ReadCache } from "@/lib/read-cache";
 import { supabase } from "@/lib/supabase/browser";
 import {
   directoryLabels,
-  type BrewerySearchBrand,
+  directorySearchParams,
+  type DirectoryFilters,
   type DirectoryItem,
   type DirectoryItemByType,
 } from "./directory-index";
-import type { Brand, EntityType, Shop } from "./types";
+import type { Brand, EntityType } from "./types";
 import {
   shopInstagramProfileFields,
   withBreweryProfile,
   withShopIcon,
 } from "./shop-instagram-profile";
 
-type ShopDirectory = { items: Shop[]; counts: Record<string, number> };
-type ShopDirectoryRow = Shop & { brand_count: number };
-const shopDirectoryCache = new ReadCache<ShopDirectory>(60_000, 1);
+type DirectoryPage = {
+  items: DirectoryItem[];
+  count: number;
+  total: number;
+  page: number;
+  pageCount: number;
+  start: number;
+  counts: Record<string, number>;
+  suggestions: Brand[];
+  selectedBrandName?: string | null;
+};
 const catalogCache = new ReadCache<DirectoryItem[]>(60_000, 3);
-const rankedDirectoryCache = new ReadCache<
-  Awaited<ReturnType<typeof fetchRankedDirectory>>
->(60_000, 2);
-const brewerySearchCache = new ReadCache<
-  Awaited<ReturnType<typeof fetchBrewerySearchBrands>>
->(60_000, 1);
+const directoryPageCache = new ReadCache<DirectoryPage>(60_000, 20);
 
-export function loadShopDirectory(signal: AbortSignal, refresh = false) {
-  return shopDirectoryCache.read(
-    "shop",
-    signal,
-    () => fetchShopDirectory(signal),
-    refresh,
-  );
-}
-
-export function loadRankedDirectory(
-  type: "brand" | "brewery",
+export function loadDirectoryPage(
+  type: EntityType,
+  filters: DirectoryFilters,
   signal: AbortSignal,
   refresh = false,
 ) {
-  return rankedDirectoryCache.read(
-    type,
+  const key = type + ":" + directorySearchParams(filters, type).toString();
+  return directoryPageCache.read(
+    key,
     signal,
-    () => fetchRankedDirectory(type, signal, refresh),
+    async () => {
+      const db = await supabase();
+      if (!db) throw new Error("一覧の接続先が設定されていません");
+      const { data, error } = await db
+        .rpc("public_directory_page", {
+          p_type: type,
+          p_query: filters.query,
+          p_sort: filters.sort,
+          p_page: filters.page,
+          p_prefectures: [...filters.prefectures],
+          p_status: filters.status,
+          p_brand_id: filters.brandId,
+          p_region_prefecture: filters.region?.prefecture,
+          p_region_city: filters.region?.city,
+          p_seeking: Boolean(filters.seekingBrandInfo),
+          p_prefecture_order:
+            filters.sort === "region" && type === "shop"
+              ? prefectures
+              : undefined,
+        })
+        .abortSignal(signal);
+      signal.throwIfAborted();
+      if (error || !data)
+        throw new Error(directoryLabels[type] + "一覧を取得できませんでした", {
+          cause: error,
+        });
+      return data as DirectoryPage;
+    },
     refresh,
   );
-}
-
-async function fetchRankedDirectory(
-  type: "brand" | "brewery",
-  signal: AbortSignal,
-  refresh: boolean,
-) {
-  if (type === "brand") {
-    const items = await loadDirectoryCatalog("brand", signal, undefined, refresh);
-    return {
-      items,
-      counts: Object.fromEntries(
-        items.map(({ id, carrying_shop_count }) => [id, carrying_shop_count ?? 0]),
-      ),
-    };
-  }
-  const items = await loadDirectoryCatalog("brewery", signal, undefined, refresh);
-  return {
-    items,
-    counts: {},
-    breweryCounts: Object.fromEntries(
-      items.map(({ id, unranked_brewery_shop_count }) => [id, unranked_brewery_shop_count ?? 0]),
-    ),
-  };
-}
-
-async function fetchShopDirectory(signal: AbortSignal): Promise<ShopDirectory> {
-  const db = await supabase();
-  if (!db) throw new Error("酒屋一覧の接続先が設定されていません");
-
-  const items: Shop[] = [];
-  const counts: Record<string, number> = {};
-  const limit = 1000;
-  let after: string | null = null;
-  for (;;) {
-    const { data, error } = await db
-      .rpc("shop_directory", { p_after: after, p_limit: limit })
-      .abortSignal(signal);
-    signal.throwIfAborted();
-    if (error?.code === "PGRST202" && !after)
-      return fetchLegacyShopDirectory(signal);
-    if (error)
-      throw new Error("酒屋一覧を取得できませんでした", { cause: error });
-
-    const page = (data ?? []) as ShopDirectoryRow[];
-    for (const { brand_count, ...shop } of page) {
-      items.push(shop);
-      counts[shop.id] = Number(brand_count);
-    }
-    if (page.length < limit) return { items, counts };
-    after = page[page.length - 1].id;
-  }
-}
-
-async function fetchLegacyShopDirectory(
-  signal: AbortSignal,
-): Promise<ShopDirectory> {
-  const items = await loadDirectoryCatalog("shop", signal);
-  const batches = [];
-  for (let offset = 0; offset < items.length; offset += 500) {
-    const ids = items.slice(offset, offset + 500).map(({ id }) => id);
-    batches.push(
-      fetchJson<Record<string, number>>(
-        `/api/shops/brand-totals?ids=${encodeURIComponent(ids.join(","))}`,
-        { signal },
-        "取扱銘柄数を取得できませんでした",
-      ),
-    );
-  }
-  return { items, counts: Object.assign({}, ...(await Promise.all(batches))) };
 }
 
 const catalogs = {
@@ -126,56 +80,13 @@ const catalogs = {
   brewery: {
     table: "breweries",
     fields: (breweryFields: string) =>
-      `${breweryFields},created_at,website_url,unranked_brewery_shop_count,ranked_brands:brands(id,name,name_kana,brewery_id,sakenowa_rank,sakenowa_area_rank,carrying_shop_count)`,
+      `${breweryFields},created_at,website_url`,
   },
   shop: {
     table: "shops",
     fields: `id,name,name_kana,prefecture,city,google_place_id,is_active,created_at,official_website_url,online_shop_url,social_urls,seeking_brand_info,${shopInstagramProfileFields}`,
   },
 } as const;
-
-export function loadBrewerySearchBrands(signal: AbortSignal, refresh = false) {
-  return brewerySearchCache.read(
-    "brands",
-    signal,
-    () => fetchBrewerySearchBrands(signal),
-    refresh,
-  );
-}
-
-async function fetchBrewerySearchBrands(signal: AbortSignal) {
-  const db = await supabase();
-  if (!db) throw new Error("銘柄検索の接続先が設定されていません");
-
-  const brands: (BrewerySearchBrand &
-    Pick<Brand, "id" | "registration_status">)[] = [];
-  const limit = 1000;
-  let after: string | undefined;
-  for (;;) {
-    let query = db
-      .from("brands")
-      .select("id,name,name_kana,brewery_id,registration_status")
-      .eq("is_active", true)
-      .in("registration_status", ["pending", "approved"])
-      .not("brewery_id", "is", null)
-      .order("id")
-      .limit(limit)
-      .abortSignal(signal);
-    if (after) query = query.gt("id", after);
-    const { data, error } = await query;
-    signal.throwIfAborted();
-    if (error)
-      throw new Error("銘柄検索データを取得できませんでした", { cause: error });
-
-    const page = data ?? [];
-    for (const brand of page) {
-      if (brand.brewery_id)
-        brands.push({ ...brand, brewery_id: brand.brewery_id });
-    }
-    if (page.length < limit) return brands;
-    after = page[page.length - 1].id;
-  }
-}
 
 export async function loadDirectoryCatalog<T extends EntityType>(
   type: T,
@@ -227,16 +138,6 @@ async function fetchDirectoryCatalog<T extends EntityType>(
     if (ids) query = query.in("id", ids);
     if (type === "brand")
       query = query.in("registration_status", ["pending", "approved"]);
-    if (type === "brewery") {
-      // Load the ranked candidates so ties can be resolved by carrying shop count.
-      const referencedTable = "ranked_brands";
-      query = query
-        .eq(`${referencedTable}.is_active`, true)
-        .in(`${referencedTable}.registration_status`, ["pending", "approved"])
-        .or("sakenowa_rank.not.is.null,sakenowa_area_rank.lte.5", {
-          referencedTable,
-        });
-    }
     if (lastId) query = query.gt("id", lastId);
     return query;
   };

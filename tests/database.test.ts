@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { compareShopBrands } from "../src/lib/shop-brand-order";
+import { directoryFilters, directoryPage } from "../src/lib/directory-index";
 import type { Brand } from "../src/lib/types";
 const db = new PGlite();
 const alice = "10000000-0000-4000-8000-000000000001",
@@ -30,6 +31,76 @@ async function asUser(id: string | null) {
   ]);
   await db.exec("set role " + (id ? "authenticated" : "anon"));
 }
+
+test("directory pages apply filters and ranking before returning public rows", async () => {
+  await db.exec("begin");
+  try {
+    await db.exec("reset role");
+    const directoryBrewery = await scalar(
+      "insert into public.breweries(name,name_kana,prefecture) values('一覧試験蔵','いちらんしけんぐら','長野県') returning id",
+    );
+    await db.query(
+      `insert into public.brands(name,name_kana,brewery_id,sakenowa_area_rank)
+       select '一覧限定酒' || lpad(n::text,2,'0'),'づくり' || lpad(n::text,2,'0'),$1,
+       case when n<5 then n end from generate_series(1,63) n`,
+      [directoryBrewery],
+    );
+    const { rows: fixtures } = await db.query<Brand>(
+      "select * from public.brands where brewery_id=$1 order by id",
+      [directoryBrewery],
+    );
+    const brandId = fixtures[0].id;
+    const target = await scalar(
+      "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude,seeking_brand_info) values('一覧限定酒店','いちらんげんてい','長野県','長野市東町',36.6,138.2,true) returning id",
+    );
+    await db.query("insert into public.shop_brands(shop_id,brand_id,status) values($1,$2,'available')", [target, brandId]);
+    await db.query("update public.brands set is_active=false where id=$1", [fixtures[1].id]);
+    await asUser(null);
+
+    type Page = {
+      items: Array<{ id: string }>;
+      suggestions: Array<{ id: string }>;
+      count: number;
+      total: number;
+      page: number;
+      start: number;
+      counts: Record<string, number>;
+    };
+    const brandPage = await scalar<Page>(
+      "select public.public_directory_page('brand','ずくり','ranking',999,array['長野県'])",
+    );
+    const expected = directoryPage(
+      "brand",
+      fixtures.filter(({ id }) => id !== fixtures[1].id)
+        .map((brand) => ({ ...brand, prefecture: "長野県", carrying_shop_count: Number(brand.id === brandId) })),
+      directoryFilters(new URLSearchParams("q=ずくり&prefectures=長野県&page=999")),
+    );
+    assert.equal(brandPage.count, 62);
+    assert.equal(brandPage.page, 2);
+    assert.equal(brandPage.start, 60);
+    assert.deepEqual(brandPage.items.map(({ id }) => id), expected.items.map(({ id }) => id));
+
+    const matchingBrewery = await scalar<Page>(
+      "select public.public_directory_page('brewery','ヅクリ')",
+    );
+    assert.equal(matchingBrewery.count, 1);
+    assert.equal(matchingBrewery.items[0].id, directoryBrewery);
+    assert.equal(matchingBrewery.suggestions.length, 8);
+
+    const shops = await scalar<Page>(
+      `select public.public_directory_page('shop','一覧限定','region',1,
+         p_brand_id=>$1,p_region_prefecture=>'長野県',p_region_city=>'長野市',p_seeking=>true)`,
+      [brandId],
+    );
+    assert.equal(shops.count, 1);
+    assert.equal(shops.items[0].id, target);
+    assert.equal(shops.counts[target], 1);
+    assert.ok(shops.total >= shops.count);
+    assert.equal(shops.suggestions.length, 8);
+  } finally {
+    await db.exec("rollback");
+  }
+});
 
 test("brewery master saves, publishes and clears social links with one URL per platform", async () => {
   const urls = [

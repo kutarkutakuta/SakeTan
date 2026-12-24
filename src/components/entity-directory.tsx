@@ -9,9 +9,6 @@ import { getPageNumbers } from "./numbered-pagination";
 import { DirectoryCard } from "./directory-card";
 import { ToastOnMount } from "./toast-provider";
 import {
-  useDirectoryBrandFilter,
-  useDirectoryBrandSuggestions,
-  useDirectoryBreweryBrandSearch,
   useDirectoryCatalog,
   useDirectoryBreweryBrands,
 } from "./use-directory-data";
@@ -30,14 +27,13 @@ import {
   directoryDefaultSort,
   directoryFilters,
   directoryLabels,
-  directoryPage,
   directoryPaths,
   directorySearchParams,
   type DirectoryFilters,
   type DirectorySort,
 } from "@/lib/directory-index";
 import { mapReturnPath } from "@/lib/map-view";
-import type { Brand, Brewery, EntityType } from "@/lib/types";
+import type { Brand, EntityType } from "@/lib/types";
 
 const shopBrandInfoOptions = [
   ["all", "すべて"],
@@ -66,52 +62,24 @@ export function EntityDirectory({ type }: { type: EntityType }) {
   }, [filters.query]);
 
   const {
-    items,
-    counts: shopBrandCounts,
-    breweryCounts,
-    loading,
-    error,
+    result: response,
+    loading: directoryLoading,
+    error: directoryError,
     retry,
-  } = useDirectoryCatalog(type);
-  const brandFilter = useDirectoryBrandFilter(filters.brandId, type);
-  const shopBrandSuggestions = useDirectoryBrandSuggestions(
-    type === "shop" ? filters.query : undefined,
-  );
-  const breweryBrandSearch = useDirectoryBreweryBrandSearch(
-    type === "brewery" ? filters.query : undefined,
-    type === "brewery" ? (items as Brewery[]) : undefined,
-  );
-  const brandSuggestions =
-    type === "brewery" ? breweryBrandSearch : shopBrandSuggestions;
-  const directoryLoading =
-    loading || brandFilter.loading || breweryBrandSearch.loading;
-  const directoryError = error || brandFilter.error || breweryBrandSearch.error;
+  } = useDirectoryCatalog(type, filters);
+  const result = response ?? {
+    items: [],
+    counts: {},
+    suggestions: [],
+    selectedBrandName: null,
+    total: 0,
+    count: 0,
+    page: 1,
+    pageCount: 1,
+    start: 0,
+  };
   const label = directoryLabels[type];
   const pathname = directoryPaths[type];
-
-  const result = useMemo(
-    () =>
-      directoryPage(
-        type,
-        items,
-        filters,
-        brandFilter.shopIds,
-        shopBrandCounts,
-        breweryCounts,
-        breweryBrandSearch.breweryIds,
-        brandFilter.breweryId,
-      ),
-    [
-      type,
-      items,
-      filters,
-      brandFilter.shopIds,
-      shopBrandCounts,
-      breweryCounts,
-      breweryBrandSearch.breweryIds,
-      brandFilter.breweryId,
-    ],
-  );
   const relatedData = useDirectoryBreweryBrands(
     type === "brewery" && !directoryLoading && !directoryError
       ? result.items.map((item) => item.id)
@@ -225,7 +193,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
     const name =
       chosenBrand?.id === filters.brandId
         ? chosenBrand.name
-        : (brandFilter.name ?? "銘柄");
+        : (result.selectedBrandName ?? "銘柄");
     chips.push({
       label: name,
       removeLabel: name + "の銘柄フィルタを解除",
@@ -333,20 +301,9 @@ export function EntityDirectory({ type }: { type: EntityType }) {
         }
         showPrefectureOptions={type !== "shop"}
         searchSuggestions={
-          brandSuggestions.error ? (
-            <p className="hint" role="status">
-              <ToastOnMount message={brandSuggestions.error} tone="error" />
-              <button
-                type="button"
-                className="inline-link"
-                onClick={brandSuggestions.retry}
-              >
-                再読み込み
-              </button>
-            </p>
-          ) : brandSuggestions.brands.length ? (
+          result.suggestions.length ? (
             <>
-              {brandSuggestions.brands.map((brand) => (
+              {result.suggestions.map((brand) => (
                 <ExploreBrandSearchResult
                   key={brand.id}
                   brand={brand}
@@ -392,17 +349,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
       {directoryError && (
         <div className="directory-feedback">
           <ToastOnMount message={directoryError} tone="error" />
-          <button
-            className="button small ghost"
-            type="button"
-            onClick={
-              error
-                ? retry
-                : brandFilter.error
-                  ? brandFilter.retry
-                  : breweryBrandSearch.retry
-            }
-          >
+          <button className="button small ghost" type="button" onClick={retry}>
             再読み込み
           </button>
         </div>
@@ -419,7 +366,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
               filters.seekingBrandInfo ||
               filters.region ||
               (type === "brand" && filters.status !== "all")) && (
-              <span>（全{items.length}件）</span>
+              <span>（全{result.total}件）</span>
             )}
           </p>
           <div className="brand-list directory-list">
@@ -430,7 +377,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
                   type={type}
                   item={item}
                   returnTo={returnTo}
-                  relatedCount={shopBrandCounts[item.id]}
+                  relatedCount={result.counts[item.id]}
                   breweryBrands={relatedData.brands[item.id]}
                   error={Boolean(relatedData.error)}
                   onFilterChange={updateFilters}

@@ -1,17 +1,11 @@
-import { prefectures } from "./brand-index";
-import { addressComponent } from "./google-address";
-import { loadGoogleGeocoding } from "./google-maps";
+import { prefectureAt, type PrefectureBoundary } from "./prefecture-boundaries";
 
 type CurrentLocation = { latitude: number; longitude: number };
 
 const locationKey = "saketan:current-location";
 const locationMaxAge = 300000;
 let lastLocation: CurrentLocation | undefined;
-let cached: {
-  location: CurrentLocation;
-  retryAfter?: number;
-  prefecture: string | null;
-} | undefined;
+let boundaries: Promise<PrefectureBoundary[]> | undefined;
 let pending: Promise<string | null> | undefined;
 
 export function rememberCurrentPosition(position: GeolocationPosition) {
@@ -35,8 +29,10 @@ function readCurrentLocation(): CurrentLocation | undefined {
     const location = saved ? (JSON.parse(saved) as CurrentLocation) : undefined;
     if (
       location &&
-      Number.isFinite(location.latitude) && Math.abs(location.latitude) <= 90 &&
-      Number.isFinite(location.longitude) && Math.abs(location.longitude) <= 180
+      Number.isFinite(location.latitude) &&
+      Math.abs(location.latitude) <= 90 &&
+      Number.isFinite(location.longitude) &&
+      Math.abs(location.longitude) <= 180
     ) {
       lastLocation = location;
       return location;
@@ -48,40 +44,39 @@ function readCurrentLocation(): CurrentLocation | undefined {
 
 async function resolveCurrentPrefecture() {
   const savedLocation = readCurrentLocation();
-  const permission = await navigator.permissions?.query({ name: "geolocation" });
+  const permission = await navigator.permissions?.query({
+    name: "geolocation",
+  });
   if (permission?.state === "denied") return null;
-  if (!savedLocation && (!navigator.geolocation || permission?.state !== "granted"))
+  if (
+    !savedLocation &&
+    (!navigator.geolocation || permission?.state !== "granted")
+  )
     return null;
 
-  const location = savedLocation ?? rememberCurrentPosition(
-    await new Promise<GeolocationPosition>((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(resolve, reject, {
-        timeout: 5000,
-        maximumAge: locationMaxAge,
-      });
-    }),
-  );
-  if (
-    cached && (cached.retryAfter === undefined || Date.now() < cached.retryAfter) &&
-    cached.location.latitude === location.latitude &&
-    cached.location.longitude === location.longitude
-  ) return cached.prefecture;
-
-  const { Geocoder } = await loadGoogleGeocoding();
-  const { results } = await new Geocoder().geocode({
-    location: { lat: location.latitude, lng: location.longitude },
-  });
-  const prefecture = addressComponent(
-    results[0]?.address_components,
-    ["administrative_area_level_1"],
-  );
-  const result = prefectures.some((name) => name === prefecture) ? prefecture : null;
-  cached = {
-    location,
-    prefecture: result,
-    retryAfter: result ? undefined : Date.now() + 15000,
-  };
-  return result;
+  const location =
+    savedLocation ??
+    rememberCurrentPosition(
+      await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          timeout: 5000,
+          maximumAge: locationMaxAge,
+        });
+      }),
+    );
+  boundaries ??= fetch("/prefecture-boundaries-2026.json", {
+    signal: AbortSignal.timeout(5000),
+  })
+    .then(async (response) => {
+      if (!response.ok) throw new Error("都道府県の境界を取得できませんでした");
+      const data: { boundaries: PrefectureBoundary[] } = await response.json();
+      return data.boundaries;
+    })
+    .catch((error: unknown) => {
+      boundaries = undefined;
+      throw error;
+    });
+  return prefectureAt(await boundaries, location.latitude, location.longitude);
 }
 
 export function currentPrefecture() {
