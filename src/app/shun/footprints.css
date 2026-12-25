@@ -37,6 +37,25 @@
   align-items: start;
   gap: 22px;
 }
+.shun-shopping-products:not(:empty) {
+  margin-top: clamp(28px, 4vw, 40px);
+}
+.shun-product-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.shun-product-searchbox {
+  position: relative;
+  flex: 0 1 21rem;
+  min-height: 44px;
+}
+.shun-product-searchbox input {
+  flex: 1;
+  min-width: 0;
+}
 .footprint-ranking-heading {
   padding-bottom: 7px;
   border-bottom: 1px solid var(--line);

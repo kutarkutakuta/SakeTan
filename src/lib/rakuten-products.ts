@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
   cachedShoppingProducts,
+  cheapestShoppingProducts,
+  matchesShoppingProduct,
   normalizeShoppingText,
   type ShoppingProduct,
 } from "./shopping-product-search";
@@ -88,7 +90,7 @@ export function searchRakutenProducts(
       } = parsed.data;
       if (
         products.has(itemCode) ||
-        !normalizeShoppingText(itemName).includes(normalizedBrand)
+        !matchesShoppingProduct(itemName, normalizedBrand)
       )
         continue;
       const tracked = affiliateId ? trustedUrl(affiliateUrl) : undefined;
@@ -117,8 +119,7 @@ export function searchRakutenProducts(
             ? image.href
             : undefined,
       });
-      if (products.size === 6) break;
     }
-    return [...products.values()];
+    return cheapestShoppingProducts(products.values());
   });
 }

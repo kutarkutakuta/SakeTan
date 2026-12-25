@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
   cachedShoppingProducts,
+  cheapestShoppingProducts,
+  matchesShoppingProduct,
   normalizeShoppingText,
   type ShoppingProduct,
 } from "./shopping-product-search";
@@ -119,7 +121,7 @@ async function searchProducts(
     const { code, name, url, inStock, image, price } = parsed.data;
     if (
       inStock === false ||
-      !normalizeShoppingText(name).includes(normalizedBrand) ||
+      !matchesShoppingProduct(name, normalizedBrand) ||
       products.has(code)
     )
       continue;
@@ -132,9 +134,8 @@ async function searchProducts(
       price: price || undefined,
       image: productImage(image?.medium) ?? productImage(image?.small),
     });
-    if (products.size === 6) break;
   }
-  return [...products.values()];
+  return cheapestShoppingProducts(products.values());
 }
 
 export async function searchYahooProducts(

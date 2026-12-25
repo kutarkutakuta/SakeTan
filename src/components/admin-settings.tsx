@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { InstagramProfileSettings } from "@/components/instagram-profile-settings";
+import { ShoppingAdSettings } from "@/components/shopping-ad-settings";
 import { ToastOnMount } from "@/components/toast-provider";
 import { authorization } from "@/lib/supabase/browser";
 
@@ -34,7 +35,12 @@ export function AdminSettings() {
       <div className="page-head">
         <h1>管理設定</h1>
       </div>
-      {access === "admin" && <InstagramProfileSettings />}
+      {access === "admin" && (
+        <div className="form-stack">
+          <ShoppingAdSettings />
+          <InstagramProfileSettings />
+        </div>
+      )}
       {access === "loading" && (
         <p className="muted" role="status">
           管理者権限を確認しています…

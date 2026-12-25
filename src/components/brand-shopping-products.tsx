@@ -1,12 +1,29 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import type { Brand } from "@/lib/types";
-import type {
-  ShoppingProductsResult,
-  ShoppingStore,
+import {
+  normalizeShoppingText,
+  shoppingProductDetails,
+  type ShoppingProduct,
+  type ShoppingProductsResult,
+  type ShoppingStore,
 } from "@/lib/shopping-product-search";
+import {
+  rankingPreferredProductsPerBrand,
+  rankingProductLimit,
+  rankingShoppingCandidates,
+  rankingShoppingCards,
+  type ShoppingBrand,
+} from "@/lib/ranking-shopping";
+import {
+  rankingAdPriorityColumn,
+  shoppingAdSettingsTable,
+} from "@/lib/shopping-ad-settings";
+import { supabase } from "@/lib/supabase/browser";
+import { todayJapan } from "@/lib/utils";
+import { RankingProductSearch } from "./ranking-product-search";
 
 const yen = new Intl.NumberFormat("ja-JP", {
   style: "currency",
@@ -14,62 +31,218 @@ const yen = new Intl.NumberFormat("ja-JP", {
 });
 
 const storeNames = { yahoo: "Yahoo!ショッピング", rakuten: "楽天市場" };
+const breweryProductLimit = 3;
 
 export function BrandShoppingProducts({
   brand,
   brewery,
-  brandPicker,
-  scope,
 }: {
   brand: string;
   brewery?: string;
-  brandPicker?: ReactNode;
-  scope?: "brewery";
+}) {
+  const brands = useMemo(() => [brand], [brand]);
+  return <ShoppingProducts brands={brands} brewery={brewery} />;
+}
+
+export function BreweryShoppingProducts({
+  brewery,
+  brands,
+}: {
+  brewery: string;
+  brands: readonly Pick<Brand, "id" | "name" | "registration_status">[];
+}) {
+  const approved = useMemo(
+    () => [
+      ...new Set(
+        brands
+          .filter((brand) => brand.registration_status === "approved")
+          .map((brand) => brand.name),
+      ),
+    ],
+    [brands],
+  );
+  if (!approved.length) return null;
+  return <ShoppingProducts brands={approved} brewery={brewery} grouped />;
+}
+
+export function RankingShoppingProducts({
+  brands,
+}: {
+  brands: readonly ShoppingBrand[];
+}) {
+  const [deprioritized, setDeprioritized] = useState<string[]>();
+  const day = todayJapan();
+  useEffect(() => {
+    const controller = new AbortController();
+    const local = process.env.NODE_ENV === "development";
+    const column = rankingAdPriorityColumn(local);
+    void (async () => {
+      const db = await supabase();
+      if (!db || controller.signal.aborted) return;
+      const { data, error } = await db
+        .from(shoppingAdSettingsTable)
+        .select(column)
+        .eq("singleton", true)
+        .abortSignal(controller.signal)
+        .single();
+      if (!error && !controller.signal.aborted) setDeprioritized(data[column]);
+    })().catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  const ranking = useMemo(() => {
+    if (!deprioritized) return;
+    const candidates = rankingShoppingCandidates(brands, deprioritized, day);
+    return {
+      names: candidates.map(({ name }) => name),
+      breweries: new Map(
+        candidates.map(({ name, brewery }) => [name, brewery]),
+      ),
+      lowerPriority: new Set(deprioritized.map(normalizeShoppingText)),
+    };
+  }, [brands, day, deprioritized]);
+
+  if (!ranking) return null;
+  return <ShoppingProducts brands={ranking.names} ranking={ranking} />;
+}
+
+type ProductGroup = {
+  brand: string;
+  products: ShoppingProduct[];
+};
+
+function ShoppingProducts({
+  brands,
+  brewery,
+  grouped = false,
+  ranking,
+}: {
+  brands: readonly string[];
+  brewery?: string;
+  grouped?: boolean;
+  ranking?: {
+    breweries: ReadonlyMap<string, string | undefined>;
+    lowerPriority: ReadonlySet<string>;
+  };
 }) {
   const titleId = useId();
   const [selectedStore, setSelectedStore] = useState<ShoppingStore>();
-  const [result, setResult] = useState<
-    ShoppingProductsResult & { query: string }
-  >();
-  const params = new URLSearchParams({ brand });
-  if (brewery) params.set("brewery", brewery);
-  if (scope) params.set("scope", scope);
-  if (selectedStore) params.set("store", selectedStore);
-  const query = params.toString();
-  const products = result?.query === query ? result.products : [];
+  const [searchedBrand, setSearchedBrand] = useState<ShoppingBrand>();
+  const [searchFailed, setSearchFailed] = useState(false);
+  const [result, setResult] = useState<{
+    stores: ShoppingStore[];
+    store: ShoppingStore | null;
+    groups: ProductGroup[];
+    brands: readonly string[];
+    brewery?: string;
+    requestedStore?: ShoppingStore;
+    searchedBrand?: ShoppingBrand;
+  }>();
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetch("/api/shopping/products?" + query, {
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        const result: ShoppingProductsResult = await response.json();
-        if (!controller.signal.aborted) setResult({ ...result, query });
-      })
-      .catch(() => undefined);
+    setSearchFailed(false);
+    void (async () => {
+      let groups: ProductGroup[] = [];
+      const names = searchedBrand ? [searchedBrand.name] : brands;
+      // The availability check keeps brand search available even when the ranking is empty.
+      for (const brand of names.length ? names : [""]) {
+        if (
+          !searchedBrand &&
+          ranking?.lowerPriority.has(normalizeShoppingText(brand)) &&
+          groups.reduce(
+            (count, { products }) =>
+              count +
+              Math.min(products.length, rankingPreferredProductsPerBrand),
+            0,
+          ) >= rankingProductLimit
+        )
+          break;
+        const params = new URLSearchParams({ brand });
+        const brandBrewery = searchedBrand
+          ? searchedBrand.brewery
+          : (ranking?.breweries.get(brand) ?? brewery);
+        if (brandBrewery) params.set("brewery", brandBrewery);
+        if (!brand) params.set("scope", "availability");
+        else if (grouped || (searchedBrand && brandBrewery))
+          params.set("scope", "brewery");
+        if (selectedStore) params.set("store", selectedStore);
+        const response = await fetch("/api/shopping/products?" + params, {
+          signal: controller.signal,
+        });
+        const { stores, store, products }: ShoppingProductsResult =
+          await response.json();
+        if (controller.signal.aborted) return;
+        groups = store && brand ? [...groups, { brand, products }] : [];
+        setResult({
+          stores,
+          store,
+          groups,
+          brands,
+          brewery,
+          requestedStore: selectedStore,
+          searchedBrand,
+        });
+        if (searchedBrand && !response.ok) setSearchFailed(true);
+        if (
+          !store ||
+          (ranking &&
+            groups.filter(({ products }) => products.length > 0).length >=
+              rankingProductLimit)
+        )
+          break;
+      }
+    })().catch(() => {
+      if (searchedBrand && !controller.signal.aborted) setSearchFailed(true);
+    });
     return () => controller.abort();
-  }, [query]);
+  }, [brands, brewery, grouped, ranking, selectedStore, searchedBrand]);
 
   if (!result?.store || !result.stores.length) return null;
-  const store =
-    result.query === query ? result.store : (selectedStore ?? result.store);
+  const showingCurrentSearch =
+    result.requestedStore === selectedStore &&
+    result.brands === brands &&
+    result.brewery === brewery &&
+    result.searchedBrand === searchedBrand;
+  const store = showingCurrentSearch
+    ? result.store
+    : (selectedStore ?? result.store);
   const storeName = storeNames[store];
-  const search = encodeURIComponent([brand, brewery].filter(Boolean).join(" "));
-  const searchUrl =
-    store === "rakuten"
-      ? `https://search.rakuten.co.jp/search/mall/${search}/100337/`
-      : `https://shopping.yahoo.co.jp/search/${search}/1359/`;
+  const currentGroups = showingCurrentSearch ? result.groups : [];
+  const groups = grouped
+    ? currentGroups
+        .filter(({ products }) => products.length > 0)
+        .map(({ brand, products }) => ({
+          brand,
+          products: products.slice(0, breweryProductLimit),
+        }))
+    : currentGroups;
+  const rankingCards =
+    ranking &&
+    !searchedBrand &&
+    rankingShoppingCards(groups, ranking.lowerPriority);
+  const hasProducts = rankingCards
+    ? rankingCards.length > 0
+    : groups.some(({ products }) => products.length > 0);
+  const isAffiliate = rankingCards
+    ? rankingCards.some(({ product }) => product.affiliate)
+    : groups.some(({ products }) =>
+        products.some(({ affiliate }) => affiliate),
+      );
+  if (grouped && !hasProducts && result.stores.length === 1) return null;
 
   return (
     <section className="master-related-section" aria-labelledby={titleId}>
       <div className="shopping-product-heading">
         <h2 id={titleId}>{storeName}の商品</h2>
-        {products.some((product) => product.affiliate) && (
-          <span>広告・アフィリエイトリンク</span>
-        )}
+        {isAffiliate && <span>広告</span>}
       </div>
-      {brandPicker}
+      {ranking && (
+        <RankingProductSearch
+          selected={searchedBrand}
+          onSelect={setSearchedBrand}
+        />
+      )}
       {result.stores.length > 1 && (
         <div
           className="shopping-store-picker"
@@ -93,107 +266,138 @@ export function BrandShoppingProducts({
           ))}
         </div>
       )}
-      {products.length ? (
-        <>
-          <ul className="master-related-cards shopping-product-cards">
-            {products.map((product) => (
-              <li key={product.id}>
-                <a
-                  href={product.url}
-                  target="_blank"
-                  rel={product.affiliate ? "sponsored noopener" : "noopener"}
-                >
-                  {product.image && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={product.image}
-                      alt=""
-                      width={56}
-                      height={56}
-                      loading="lazy"
-                    />
-                  )}
-                  <span className="shopping-product-info">
-                    <span className="shopping-product-name">
-                      {product.name}
-                    </span>
-                    {product.price !== undefined && (
-                      <span className="shopping-product-price">
-                        {yen.format(product.price)}
-                      </span>
-                    )}
-                  </span>
-                  <ExternalLink size={15} aria-hidden="true" />
-                </a>
-              </li>
-            ))}
-          </ul>
-          <p className="shopping-product-credit">
-            {store === "rakuten" ? (
-              <a href="https://developers.rakuten.com/" target="_blank">
-                Supported by Rakuten Developers
-              </a>
-            ) : (
-              <span style={{ margin: "15px 15px 15px 15px" }}>
-                <a href="https://developer.yahoo.co.jp/sitemap/">
-                  Webサービス by Yahoo! JAPAN
-                </a>
-              </span>
-            )}
-          </p>
-        </>
+      {searchedBrand &&
+      (searchFailed || !showingCurrentSearch || !hasProducts) ? (
+        <p role="status">
+          {searchFailed
+            ? "商品を検索できませんでした。"
+            : !showingCurrentSearch
+              ? `${searchedBrand.name}の商品を検索しています…`
+              : `${searchedBrand.name}の商品が見つかりませんでした。`}
+        </p>
+      ) : rankingCards ? (
+        <ul className="master-related-cards shopping-product-cards">
+          {rankingCards.map(({ brand, product }) => (
+            <ProductCard
+              key={JSON.stringify([brand, product.id])}
+              brand={brand}
+              product={product}
+            />
+          ))}
+        </ul>
       ) : (
-        <a
-          className="button small ghost"
-          href={searchUrl}
-          target="_blank"
-          rel="noopener"
-        >
-          {storeName}で探す
-          <ExternalLink size={15} aria-hidden="true" />
-        </a>
+        <div className={grouped ? "shopping-brand-groups" : undefined}>
+          {groups.map(({ brand, products }) => (
+            <div key={brand}>
+              <ProductCards
+                brand={brand}
+                brewery={searchedBrand?.brewery ?? brewery}
+                store={store}
+                products={products}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+      {hasProducts && (
+        <p className="shopping-product-credit">
+          {store === "rakuten" ? (
+            <a href="https://developers.rakuten.com/" target="_blank">
+              Supported by Rakuten Developers
+            </a>
+          ) : (
+            <span style={{ margin: "15px 15px 15px 15px" }}>
+              <a href="https://developer.yahoo.co.jp/sitemap/">
+                Webサービス by Yahoo! JAPAN
+              </a>
+            </span>
+          )}
+        </p>
       )}
     </section>
   );
 }
 
-export function BreweryShoppingProducts({
+function ProductCards({
+  brand,
   brewery,
-  brands,
+  store,
+  products,
 }: {
-  brewery: string;
-  brands: readonly Pick<Brand, "id" | "name" | "registration_status">[];
+  brand: string;
+  brewery?: string;
+  store: ShoppingStore;
+  products: ShoppingProduct[];
 }) {
-  const [selectedId, setSelectedId] = useState("");
-  const choices = brands.filter(
-    (brand) => brand.registration_status === "approved",
-  );
-  const selected =
-    choices.find((brand) => brand.id === selectedId) ?? choices[0];
-  if (!selected) return null;
-
+  if (!products.length) {
+    const search = encodeURIComponent(
+      [brand, brewery].filter(Boolean).join(" "),
+    );
+    const searchUrl =
+      store === "rakuten"
+        ? `https://search.rakuten.co.jp/search/mall/${search}/100337/`
+        : `https://shopping.yahoo.co.jp/search/${search}/1359/`;
+    return (
+      <a
+        className="button small ghost"
+        href={searchUrl}
+        target="_blank"
+        rel="noopener"
+      >
+        {storeNames[store]}で探す
+        <ExternalLink size={15} aria-hidden="true" />
+      </a>
+    );
+  }
   return (
-    <BrandShoppingProducts
-      brand={selected.name}
-      brewery={brewery}
-      scope="brewery"
-      brandPicker={
-        choices.length > 1 && (
-          <label className="shopping-product-picker">
-            <span>銘柄</span>
-            <select
-              value={selected.id}
-              onChange={(event) => setSelectedId(event.target.value)}
-            >
-              {choices.map((brand) => (
-                <option key={brand.id} value={brand.id}>
-                  {brand.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )
-      }
-    />
+    <ul className="master-related-cards shopping-product-cards">
+      {products.map((product) => (
+        <ProductCard key={product.id} brand={brand} product={product} />
+      ))}
+    </ul>
+  );
+}
+
+function ProductCard({
+  brand,
+  product,
+}: {
+  brand: string;
+  product: ShoppingProduct;
+}) {
+  const { kind, volume } = shoppingProductDetails(product.name);
+  return (
+    <li>
+      <a
+        href={product.url}
+        target="_blank"
+        rel={product.affiliate ? "sponsored noopener" : "noopener"}
+      >
+        {product.image && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={product.image}
+            alt=""
+            width={56}
+            height={56}
+            loading="lazy"
+          />
+        )}
+        <span className="shopping-product-info">
+          <span className="shopping-product-details">
+            <strong className="shopping-product-brand">{brand}</strong>
+            {kind && <span>{kind}</span>}
+            <span>{volume ?? "容量は販売ページで確認"}</span>
+            <span className="shopping-product-price">
+              {product.price === undefined
+                ? "価格は販売ページで確認"
+                : yen.format(product.price)}
+            </span>
+          </span>
+          <span className="shopping-product-name">{product.name}</span>
+        </span>
+        <ExternalLink size={15} aria-hidden="true" />
+      </a>
+    </li>
   );
 }

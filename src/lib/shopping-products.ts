@@ -1,3 +1,4 @@
+import { shoppingAdsVisible } from "./shopping-ad-settings";
 import {
   rakutenShoppingSettings,
   searchRakutenProducts,
@@ -15,12 +16,14 @@ import {
 export async function shoppingProducts(
   request: Request,
   env: Record<string, unknown>,
+  local = false,
 ) {
   const yahoo = yahooShoppingSettings(env);
   const rakuten = rakutenShoppingSettings(env);
-  const stores: ShoppingStore[] = [];
+  let stores: ShoppingStore[] = [];
   if (yahoo) stores.push("yahoo");
   if (rakuten) stores.push("rakuten");
+  if (stores.length && !(await shoppingAdsVisible(env, local))) stores = [];
 
   const params = new URL(request.url).searchParams;
   const requestedStore = params.get("store");
@@ -33,6 +36,7 @@ export async function shoppingProducts(
   const reply = (status = 200) =>
     Response.json(result, { status, headers: { "Cache-Control": "no-store" } });
   if (!store) return reply();
+  if (params.get("scope") === "availability") return reply();
 
   const search = shoppingSearchTerms(params);
   if (!search) return reply(400);

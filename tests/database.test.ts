@@ -146,6 +146,47 @@ test("brewery master saves, publishes and clears social links with one URL per p
   );
 });
 
+test("only admins can change independently scoped shopping ad settings", async () => {
+  await db.exec("reset role; begin");
+  try {
+    await asUser(null);
+    assert.equal(await scalar<boolean>("select show_publicly from public.shopping_ad_settings"), false);
+    assert.equal(await scalar<boolean>("select show_locally from public.shopping_ad_settings"), true);
+    const defaultDeprioritized = ["十四代", "新政", "而今", "花陽浴", "ソガペールエフィス"];
+    assert.deepEqual(
+      await scalar<string[]>("select ranking_deprioritized_local from public.shopping_ad_settings"),
+      defaultDeprioritized,
+    );
+    await db.exec("savepoint anon_shopping_settings");
+    await assert.rejects(
+      db.exec("update public.shopping_ad_settings set show_locally=false"),
+      /permission denied/,
+    );
+    await db.exec("rollback to savepoint anon_shopping_settings");
+
+    await asUser(alice);
+    assert.equal(
+      (await db.query("update public.shopping_ad_settings set show_locally=false, ranking_deprioritized_local=array['赤武'] returning singleton")).rows.length,
+      0,
+    );
+
+    await asUser(admin);
+    await db.exec("update public.shopping_ad_settings set show_locally=false, ranking_deprioritized_local=array['赤武']");
+    assert.equal(await scalar<boolean>("select show_locally from public.shopping_ad_settings"), false);
+    assert.equal(await scalar<boolean>("select show_publicly from public.shopping_ad_settings"), false);
+    assert.deepEqual(
+      await scalar<string[]>("select ranking_deprioritized_local from public.shopping_ad_settings"),
+      ["赤武"],
+    );
+    assert.deepEqual(
+      await scalar<string[]>("select ranking_deprioritized_public from public.shopping_ad_settings"),
+      defaultDeprioritized,
+    );
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
 test("only admins can change Instagram profile visibility and can always preview active profiles", async () => {
   await db.exec("reset role; begin");
   try {

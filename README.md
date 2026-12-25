@@ -21,11 +21,13 @@
 
 成果計測を有効にするには、[NAINS AFFILIATE（旧バリューコマース）](https://www.valuecommerce.ne.jp/)にさけたんを登録し、Yahoo!ショッピングと提携します。自由テキスト広告を作成し、広告コードの `<a href="…">` から `https://ck.jp.ap.valuecommerce.com/servlet/referral?sid=…&pid=…` のURLだけをコピーして `YAHOO_SHOPPING_AFFILIATE_URL` に設定します。アプリが `vc_url` の追加とURLエンコードを行います。成果計測用のリンクを表示しているときは、銘柄詳細に広告表示が出ます。[Yahoo!ショッピングのアフィリエイト連携手順](https://developer.yahoo.co.jp/webapi/shopping/affiliate.html)
 
-Yahoo!ショッピングの商品欄を出すには `YAHOO_SHOPPING_PRODUCTS_ENABLED=true` を設定します。広告URLが未設定でも、Client IDがあれば通常の商品リンクを表示できます。検証中はローカルの `.env.local` だけで有効化できます。
+Yahoo!ショッピングを商品欄の候補にするには `YAHOO_SHOPPING_PRODUCTS_ENABLED=true` を設定します。広告URLが未設定でも、Client IDがあれば通常の商品リンクを表示できます。
 
 楽天市場を使う場合は、`RAKUTEN_PRODUCTS_ENABLED=true`、`RAKUTEN_APPLICATION_ID`、`RAKUTEN_ACCESS_KEY`（本番では Secret）を同じ環境に設定します。成果計測には `RAKUTEN_AFFILIATE_ID` も設定します。[楽天市場商品検索APIの仕様](https://webservice.rakuten.co.jp/documentation/ichiba-item-search)
 
-どちらも初期状態では非表示です。両方を有効にしたときはYahoo!ショッピングが最初に表示され、利用者が楽天市場を選んだときに楽天の商品を取得します。酒蔵詳細では登録済みの所属銘柄を選んで検索できます。選択中のモールの商品を取得できない場合は、そのモールの検索結果へのリンクを表示します。
+本番の商品欄は **管理設定 → 広告の表示設定** で切り替えます。初期値は非表示です。開発サーバー（`npm run dev`）では、対象モールの環境変数を設定すると表示します。本番のWorkerには対象モールの環境変数に加え、`NEXT_PUBLIC_SUPABASE_URL` と `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` を設定します。
+
+両方のモールを有効にしたときはYahoo!ショッピングが最初に表示され、利用者が楽天市場を選んだときに楽天の商品を取得します。酒蔵詳細では商品が見つかった所属銘柄ごとに最大3件を表示します。「旬」の商品欄には急上昇の銘柄から最大6件を表示し、銘柄を指定して検索することもできます。
 
 取扱銘柄の編集で「Instagramから銘柄を探す」を使うには、MetaのBusiness Discoveryを利用できるプロアカウントを用意し、そのInstagramユーザーIDを `INSTAGRAM_BUSINESS_ACCOUNT_ID` に、対応するFacebook Loginのユーザーアクセストークンを `INSTAGRAM_BUSINESS_ACCESS_TOKEN` に設定します。開発では `.env.local`、本番ではCloudflare Workerの環境変数を使い、トークンはSecretにします。店舗のSNS欄に公開プロアカウントのプロフィールURLを登録すると、ログインしたユーザーが直近100件までを照合できます。
 

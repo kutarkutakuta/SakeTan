@@ -5,11 +5,13 @@ import Link from "next/link";
 import { NumberedPagination } from "./numbered-pagination";
 import { NavigationIcon } from "./navigation-icon";
 import { DirectoryCard } from "./directory-card";
+import { RankingShoppingProducts } from "./brand-shopping-products";
 import { ToastOnMount } from "./toast-provider";
 import { directoryLabels, type DirectoryItem } from "@/lib/directory-index";
 import { loadDirectoryCatalog } from "@/lib/directory-catalog";
 import { fetchJson } from "@/lib/client";
 import { mapReturnPath } from "@/lib/map-view";
+import type { ShoppingBrand } from "@/lib/ranking-shopping";
 import {
   footprintTypes,
   type FootprintRank,
@@ -21,6 +23,7 @@ const rankingLabels = { trend: "最近の急上昇", total: "累計閲覧数" } 
 type RankingKind = keyof typeof rankingLabels;
 const numberFormat = new Intl.NumberFormat("ja-JP");
 const pageSize = 10;
+const shoppingTrendRankLimit = 10;
 const minimumVisibleViews = 10;
 type RankingRow = {
   rank: FootprintRank;
@@ -30,6 +33,7 @@ type RankingRow = {
 
 export function FootprintRankings() {
   const [type, setType] = useState<FootprintType>("brand");
+  const [shoppingBrands, setShoppingBrands] = useState<ShoppingBrand[]>([]);
   return (
     <>
       <div
@@ -48,12 +52,27 @@ export function FootprintRankings() {
           </button>
         ))}
       </div>
-      <FootprintRankingContent key={type} type={type} />
+      <div hidden={type !== "brand"}>
+        <FootprintRankingContent
+          type="brand"
+          onBrandsLoaded={setShoppingBrands}
+        />
+      </div>
+      {type === "shop" && <FootprintRankingContent type="shop" />}
+      <div className="shun-shopping-products">
+        <RankingShoppingProducts brands={shoppingBrands} />
+      </div>
     </>
   );
 }
 
-function FootprintRankingContent({ type }: { type: FootprintType }) {
+function FootprintRankingContent({
+  type,
+  onBrandsLoaded,
+}: {
+  type: FootprintType;
+  onBrandsLoaded?: (brands: ShoppingBrand[]) => void;
+}) {
   const [rows, setRows] = useState<RankingRow[] | null>(null);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -99,12 +118,23 @@ function FootprintRankingContent({ type }: { type: FootprintType }) {
             ]
           : [];
       });
-      if (!controller.signal.aborted) setRows(rankedItems);
+      if (controller.signal.aborted) return;
+      setRows(rankedItems);
+      onBrandsLoaded?.(
+        rankedItems.flatMap(({ rank, item }) =>
+          rank.ranking === "trend" &&
+          rank.rank_number <= shoppingTrendRankLimit &&
+          "brewery_id" in item &&
+          item.registration_status === "approved"
+            ? [{ name: item.name, brewery: item.breweries?.name }]
+            : [],
+        ),
+      );
     })().catch(() => {
       if (!controller.signal.aborted) setError(true);
     });
     return () => controller.abort();
-  }, [type, retry]);
+  }, [type, retry, onBrandsLoaded]);
 
   return (
     <>

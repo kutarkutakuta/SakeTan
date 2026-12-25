@@ -23,6 +23,67 @@ const cache = new Map<
 export const normalizeShoppingText = (text: string) =>
   text.normalize("NFKC").toLowerCase().replace(/\s/gu, "");
 
+// The storefront title is the only available evidence that the offer names the sake.
+const uncertainSakeOffer =
+  /(?:日本酒|お酒|清酒|地酒|銘酒|酒)(?:の)?(?:くじ|クジ|ガチャ)|酒[籤鬮]|くじ引き|福袋|ランダム|おまかせ|お任せ|銘柄(?:は)?選べ(?:ない|ません)|飲み比べ|詰め合わせ|詰合せ|アソート|ハズレなし|はずれなし|(?:^|[【[(])(?:くじ|クジ|ガチャ)/u;
+
+export function matchesShoppingProduct(name: string, normalizedBrand: string) {
+  const normalizedName = normalizeShoppingText(name);
+  return (
+    normalizedName.includes(normalizedBrand) &&
+    !uncertainSakeOffer.test(normalizedName)
+  );
+}
+
+const sakeKind =
+  /純米大吟醸|純米吟醸|特別純米|特別本醸造|大吟醸|吟醸|純米|本醸造|普通酒/u;
+const sakeStyle = /スパークリング|にごり酒|どぶろく|生原酒|生酒|原酒/u;
+
+export function shoppingProductDetails(name: string) {
+  const title = name.normalize("NFKC").toLowerCase();
+  const volumes = new Set<number>();
+  for (const [, amount, unit] of title.matchAll(
+    /([0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?)\s*(ml|ミリリットル|リットル|l)(?![a-z])/gu,
+  )) {
+    const number = Number(amount.replaceAll(",", ""));
+    if (number > 0)
+      volumes.add(unit === "l" || unit === "リットル" ? number * 1000 : number);
+  }
+  if (/一升瓶|1升瓶/u.test(title)) volumes.add(1800);
+  if (/四合瓶|4合瓶/u.test(title)) volumes.add(720);
+  const [ml] = volumes;
+  const compactTitle = title.replace(/\s/gu, "");
+  return {
+    kind:
+      compactTitle.match(sakeKind)?.[0] ?? compactTitle.match(sakeStyle)?.[0],
+    volume: volumes.size === 1 ? `${ml.toLocaleString("ja-JP")} mL` : undefined,
+  };
+}
+
+const sakeVariant =
+  /newborn|生原酒|生貯蔵|生詰|生酒|火入れ|無濾過|無ろ過|にごり|おりがらみ|スパークリング|ひやおろし|秋あがり|しぼりたて|あらばしり|中取り|原酒|新酒/gu;
+const multipleBottles =
+  /[2-9]\d*本|1\d+本|[二三四五六七八九十]本|セット|ケース|[×x]\d+/u;
+
+// Each search is scoped to one brand and store. Keep the first position of a
+// comparable group, even if a cheaper listing appears later in the results.
+export function cheapestShoppingProducts(products: Iterable<ShoppingProduct>) {
+  const groups = new Map<string, ShoppingProduct>();
+  for (const product of products) {
+    const { kind, volume } = shoppingProductDetails(product.name);
+    const title = normalizeShoppingText(product.name);
+    const variants = [...new Set(title.match(sakeVariant))].sort();
+    const key =
+      kind && volume && !multipleBottles.test(title)
+        ? JSON.stringify([kind, volume, variants])
+        : product.id;
+    const previous = groups.get(key);
+    if (!previous || (product.price ?? Infinity) < (previous.price ?? Infinity))
+      groups.set(key, product);
+  }
+  return [...groups.values()].slice(0, 6);
+}
+
 export function shoppingSearchTerms(params: URLSearchParams) {
   const brand = params.get("brand")?.normalize("NFKC").split("(", 1)[0].trim();
   const brewery = params.get("brewery")?.normalize("NFKC").trim() ?? "";
