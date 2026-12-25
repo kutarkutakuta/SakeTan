@@ -3797,18 +3797,25 @@ body:has(.shop-brand-filter-dialog[open]) {
   margin: 0;
   accent-color: var(--visit-accent);
 }
-.ledger-options input:checked + svg {
+.ledger-options input:checked + svg:not(.ledger-private-icon) {
   color: var(--visit-accent);
 }
 .ledger-private-mark {
   display: inline-flex;
   align-items: center;
-  vertical-align: middle;
-  margin-inline-start: 8px;
+  flex: none;
   gap: 3px;
   font-size: 13px;
+  font-weight: 400;
   white-space: nowrap;
   color: var(--muted);
+}
+.ledger-private-icon {
+  flex: none;
+  color: #895600;
+}
+.ledger-private-icon > rect {
+  fill: #f7bf32;
 }
 .comment-edit {
   display: grid;

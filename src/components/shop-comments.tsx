@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, LockKeyhole, Pencil, Trash2 } from "lucide-react";
-import { LedgerOptions } from "./ledger-options";
+import { CalendarDays, Pencil, Trash2 } from "lucide-react";
+import { LedgerOptions, LedgerPrivateIcon } from "./ledger-options";
 import dynamic from "next/dynamic";
 import { FootprintIcon } from "@/components/footprint-icon";
 import { errorMessage, mutate } from "@/lib/client";
@@ -385,16 +385,16 @@ export function ShopComments({
                               </a>
                             )}
                             {visitIcon}
+                            {item.is_private && editing !== item.id && (
+                              <span className="ledger-private-mark">
+                                <LedgerPrivateIcon />
+                                内緒
+                              </span>
+                            )}
                           </div>
-                          {(shopLocation || item.is_private) && (
+                          {shopLocation && (
                             <div className="footprint-card-location">
                               {shopLocation}
-                              {item.is_private && editing !== item.id && (
-                                <span className="ledger-private-mark">
-                                  <LockKeyhole size={14} aria-hidden="true" />
-                                  内緒
-                                </span>
-                              )}
                             </div>
                           )}
                         </>

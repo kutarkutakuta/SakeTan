@@ -1,7 +1,19 @@
-import { LockKeyhole } from "lucide-react";
+import { Lock } from "lucide-react";
 import { FootprintIcon } from "./footprint-icon";
 
 export type LedgerOptions = { visited: boolean; privatePost: boolean };
+
+export function LedgerPrivateIcon() {
+  return (
+    <Lock className="ledger-private-icon" size={16} aria-hidden="true">
+      <path
+        d="M11 17.4a2 2 0 1 1 2 0l.5 2.1h-3z"
+        fill="currentColor"
+        stroke="none"
+      />
+    </Lock>
+  );
+}
 
 export function LedgerOptions({
   value,
@@ -33,7 +45,7 @@ export function LedgerOptions({
           }
           disabled={disabled}
         />
-        <LockKeyhole size={16} aria-hidden="true" />
+        <LedgerPrivateIcon />
         内緒
       </label>
     </div>
