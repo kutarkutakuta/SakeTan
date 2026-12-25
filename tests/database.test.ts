@@ -4147,6 +4147,102 @@ test("footprints saved from the shared composer use the submission day in Japan"
     await db.exec("rollback; reset role");
   }
 });
+test("making a post private anonymizes just its history, including date edits and creator snapshots", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const store = await scalar(
+      "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude) values('履歴酒店','りれき','東京都','港区',35.5,139.5) returning id",
+    );
+    const post = await scalar("select gen_random_uuid()");
+    await asUser(bob);
+    await scalar(
+      "select public.set_shop_brand_status($1,$2,'available','別の利用者による登録')",
+      [store, otherBrand],
+    );
+    await db.exec("select set_config('saketan.reason','',true)");
+    await asUser(alice);
+    await scalar(
+      "select public.record_shop_post_with_progress($1,$2,true,array[$3::uuid,$4::uuid],'公開メモ',false)",
+      [post, store, brand, otherBrand],
+    );
+    await scalar("select public.edit_shop_comment_date($1,'2020-01-01')", [
+      post,
+    ]);
+    const feed = (actor: string) =>
+      scalar<number>(
+        "select count(*)::int from public.history_feed_scoped_operation_page('shop_brand',null,$1) where changed_by=$2",
+        [store, actor],
+      );
+    const change = (secret: boolean) =>
+      scalar("select public.edit_my_shop_post($1,'メモ',true,$2,$3)", [
+        post,
+        secret,
+        !secret,
+      ]);
+    await asUser(bob);
+    assert.ok((await feed(alice)) > 0);
+    await scalar(
+      "select public.set_shop_brand_status($1,$2,'unavailable','別の利用者の変更')",
+      [store, brand],
+    );
+    await asUser(alice);
+    await change(true);
+    for (const viewer of [bob, null]) {
+      await asUser(viewer);
+      assert.equal(await feed(alice), 0);
+      assert.ok((await feed(bob)) > 0);
+      assert.equal(
+        await scalar(
+          "select count(*)::int from public.change_histories where entity_type='shop_brand' and after_data->>'shop_id'=$1 and (changed_by=$2::uuid or before_data->>'created_by'=($2::uuid)::text or after_data->>'created_by'=($2::uuid)::text)",
+          [store, alice],
+        ),
+        0,
+      );
+      assert.equal(
+        await scalar(
+          "select status from public.shop_brands where shop_id=$1 and brand_id=$2 and created_by is null",
+          [store, brand],
+        ),
+        "unavailable",
+      );
+      assert.equal(
+        await scalar(
+          "select created_by from public.shop_brands where shop_id=$1 and brand_id=$2",
+          [store, otherBrand],
+        ),
+        bob,
+      );
+    }
+    await asUser(alice);
+    await change(false);
+    await change(true);
+    assert.equal(await feed(alice), 0);
+    await db.exec("reset role");
+    assert.equal(
+      await scalar(
+        "select count(*)::int from saketan_private.ledger_history l join public.change_histories h on h.id=l.history_id where l.post_id=$1 and (h.changed_by is not null or h.reason is distinct from '匿名での銘柄追加')",
+        [post],
+      ),
+      0,
+    );
+    assert.equal(
+      await scalar(
+        "select count(*)::int from public.change_histories where changed_by=$1 and reason='別の利用者の変更'",
+        [bob],
+      ),
+      1,
+    );
+    assert.equal(
+      await scalar(
+        "select has_table_privilege('authenticated','saketan_private.ledger_history','SELECT')",
+      ),
+      false,
+    );
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
+
 test("private ledger entries share only missing listings and allow owner-only flag changes", async () => {
   await db.exec("reset role; begin");
   try {
