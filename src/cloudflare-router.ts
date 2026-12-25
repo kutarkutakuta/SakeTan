@@ -4,7 +4,7 @@ import {
   legacyEditIndexHref,
   legacyMasterEditHref,
 } from "./lib/master-navigation";
-import { rakutenProducts } from "./lib/rakuten-products";
+import { shoppingProducts } from "./lib/shopping-products";
 
 type Assets = { fetch(request: Request): Promise<Response> };
 type Env = { ASSETS: Assets } & Record<string, unknown>;
@@ -33,9 +33,9 @@ export default {
 
     if (request.method !== "GET" && request.method !== "HEAD")
       return new Response(null, { status: 405 });
-    if (url.pathname === "/api/rakuten/products") {
+    if (url.pathname === "/api/shopping/products") {
       if (request.method !== "GET") return new Response(null, { status: 405 });
-      return rakutenProducts(request, env);
+      return shoppingProducts(request, env);
     }
     if (url.pathname.startsWith("/api/"))
       return Response.json(

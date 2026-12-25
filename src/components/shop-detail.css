@@ -191,6 +191,16 @@
   background: #f8f3e9;
   border-bottom: 1px solid #dacbb0;
 }
+.shop-detail-comment-band[data-highlighted],
+.shop-detail-comment-scroll .footprint-card[data-highlighted] {
+  animation: shop-ledger-background 1.2s ease-in-out 3;
+}
+@keyframes shop-ledger-background {
+  30%,
+  65% {
+    background-color: #ffe1a1;
+  }
+}
 .shop-detail-comment-trigger {
   position: relative;
   display: flex;
@@ -204,8 +214,7 @@
 .shop-detail-comment-action:focus-visible {
   outline-offset: -3px;
 }
-.shop-detail-comment-label,
-.shop-detail-comment-action {
+.shop-detail-comment-label {
   display: flex;
   flex: none;
   align-items: center;
@@ -213,44 +222,17 @@
   color: var(--ink);
   font-size: 14px;
   font-weight: 600;
-}
-.shop-detail-comment-label {
   padding-inline-end: 12px;
   border-inline-end: 1px solid #d8c7a9;
   font-weight: 700;
   white-space: nowrap;
 }
-.shop-detail-comment-action {
+.button.shop-detail-comment-action {
   margin-left: auto;
   gap: 4px;
-  min-height: 28px;
+  min-height: 32px;
   padding: 2px 7px;
-  border: 1px solid var(--selection-border);
-  background: var(--interaction-hover);
-  border-radius: var(--button-radius);
-  color: var(--selection-ink);
-  line-height: 1.5;
-}
-.shop-detail-comment-action svg {
-  stroke-width: 1.75;
-}
-.shop-detail-comment-action-count {
-  display: none;
-}
-.shop-detail-comment-action svg:last-child {
-  color: var(--link-arrow-color);
-}
-.shop-detail-comment-action:is(:hover, :focus-visible) {
-  background: var(--selection-bg);
-  color: var(--selection-ink);
-}
-.shop-detail-comment-action[aria-expanded="true"] {
-  background: var(--selection-bg);
-  color: var(--selection-ink);
-}
-.shop-detail-comment-action:is(:hover, :focus-visible, [aria-expanded="true"])
-  svg:last-child {
-  color: inherit;
+  white-space: nowrap;
 }
 .shop-detail-comment-action[aria-expanded="true"] svg:last-child {
   transform: rotate(180deg);
@@ -558,7 +540,7 @@
 .shop-detail-comment-panel-inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   width: 100%;
   min-height: 0;
 }
@@ -605,6 +587,9 @@
   padding: 10px;
   margin-bottom: 16px;
 }
+.shop-detail-comment-scroll .footprint-card[data-highlighted] {
+  background-blend-mode: multiply;
+}
 .shop-detail-comment-scroll .footprint-card-header {
   gap: 8px;
 }
@@ -630,7 +615,7 @@
   height: 48px;
 }
 .shop-detail-comment-compose {
-  grid-row: 3;
+  grid-row: 4;
   grid-column: 1;
   padding: 8px 12px;
   border-top: 1px solid var(--shop-rule);
@@ -659,6 +644,10 @@
   min-width: 84px;
   white-space: nowrap;
 }
+.shop-detail-comment-compose
+  button[type="submit"]:disabled:not([aria-busy="true"]) {
+  cursor: default;
+}
 .shop-detail-comment-compose.comment-form > p {
   grid-column: 1 / -1;
 }
@@ -672,6 +661,9 @@
   width: min(380px, calc(100% - 24px));
   margin: 0 0 8px;
   justify-items: center;
+}
+.shop-detail-comment-panel-inner > .shop-detail-visit-notification {
+  grid-row: 3;
 }
 .shop-detail-comment-handle {
   display: none;
@@ -846,21 +838,12 @@
     grid-row: 1;
     padding-inline-end: 8px;
   }
-  .shop-detail-comment-action {
+  .button.shop-detail-comment-action {
     grid-column: 4;
     grid-row: 1;
     justify-content: center;
     min-width: 0;
-    min-height: 28px;
     padding: 2px 6px;
-    gap: 4px;
-  }
-  .shop-detail-comment-action-label,
-  .shop-detail-comment-action-arrow {
-    display: none;
-  }
-  .shop-detail-comment-action-count {
-    display: inline;
   }
 }
 @media (max-width: 800px) {

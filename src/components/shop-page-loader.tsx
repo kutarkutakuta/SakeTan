@@ -12,19 +12,25 @@ import {
   MapPin,
   ChevronRight,
   ExternalLink,
-  Pencil,
   MessageSquareText,
+  Pencil,
 } from "lucide-react";
 import { ShopBrandList } from "@/components/shop-brand-list";
 import { ShopBrandInfoNotice } from "@/components/shop-brand-info-notice";
-import { ShopCommentPanel } from "@/components/shop-comment-panel";
+import {
+  ShopCommentPanel,
+  shopCommentPanelMobileQuery,
+} from "@/components/shop-comment-panel";
 import { ShopComments } from "@/components/shop-comments";
 import { useShopCommentThread } from "@/components/shop-comments-loader";
 import { ShopDetailMap } from "@/components/shop-detail-map";
 import { ShopEditDialog } from "@/components/shop-edit-dialog";
 import { MasterExternalLinks } from "@/components/master-external-links";
 import { ShopCardArt } from "@/components/shop-card-art";
-import { ShopVisitEditor } from "@/components/shop-visit-editor";
+import {
+  ShopVisitEditor,
+  type SavedShopVisit,
+} from "@/components/shop-visit-editor";
 import { HomeRedirect } from "@/components/home-redirect";
 import { DetailHistoryButton } from "@/components/detail-history-button";
 import {
@@ -69,10 +75,18 @@ export function ShopPageLoader({
     () => new Map(),
   );
   const [visitSaving, setVisitSaving] = useState(false);
+  const [savedVisit, setSavedVisit] = useState<SavedShopVisit>();
+  const [previewPulse, setPreviewPulse] = useState<"waiting" | "playing">();
   useFootprintView("shop", id, Boolean(data?.shop.is_active && !missing));
   const [commentsOpen, setCommentsOpen] = useState(false);
   const commentTrigger = useRef<HTMLButtonElement>(null);
+  const latestCommentBand = useRef<HTMLDivElement>(null);
   const commentThread = useShopCommentThread(id, true);
+  const latestPost = commentThread.thread?.comments[0];
+  const savedPostIsInThread = Boolean(
+    savedVisit &&
+    commentThread.thread?.comments.some((post) => post.id === savedVisit.id),
+  );
   const [editReturnPath, setEditReturnPath] = useState<string>();
   const shopEditTrigger = useRef<HTMLButtonElement>(null);
   const savedScroll = useRef<number | null>(null);
@@ -95,13 +109,41 @@ export function ShopPageLoader({
     };
   }, []);
 
-  function openComments() {
+  useLayoutEffect(() => {
+    const band = latestCommentBand.current;
+    if (!band || previewPulse !== "waiting") return;
+
+    if (commentsOpen) {
+      if (
+        !savedPostIsInThread ||
+        window.matchMedia(shopCommentPanelMobileQuery).matches
+      )
+        return;
+      const { top, bottom } = band.getBoundingClientRect();
+      if (bottom > 0 && top < window.innerHeight) setPreviewPulse("playing");
+      return;
+    }
+
+    if (commentThread.loading) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      observer.disconnect();
+      setPreviewPulse("playing");
+    });
+    observer.observe(band);
+    return () => observer.disconnect();
+  }, [previewPulse, commentsOpen, commentThread.loading, savedPostIsInThread]);
+
+  function openComments(visit?: SavedShopVisit) {
+    setSavedVisit(visit);
+    if (visit) setPreviewPulse("waiting");
     void commentThread.load();
     setCommentsOpen(true);
   }
 
   function closeComments() {
     setCommentsOpen(false);
+    setSavedVisit(undefined);
     const url = new URL(window.location.href);
     if (url.searchParams.get("tab") === "comments")
       url.searchParams.delete("tab");
@@ -230,7 +272,7 @@ export function ShopPageLoader({
     .join(" ");
 
   const count = commentThread.thread?.total ?? data.commentCount;
-  const commentAction = commentsOpen ? "閉じる" : "見る";
+  const commentCountLabel = `全${count}件`;
   const latest = commentThread.thread
     ? (commentThread.thread.comments[0] ?? null)
     : data.latestComment;
@@ -326,15 +368,23 @@ export function ShopPageLoader({
         </div>
       </header>
 
-      <div className="shop-detail-comment-band">
+      <div
+        ref={latestCommentBand}
+        className="shop-detail-comment-band"
+        data-highlighted={previewPulse === "playing" || undefined}
+        onAnimationEnd={(event) => {
+          if (
+            event.target === event.currentTarget &&
+            event.animationName === "shop-ledger-background"
+          )
+            setPreviewPulse(undefined);
+        }}
+      >
         <div className="shop-detail-inner shop-detail-comment-trigger">
           <span className="shop-detail-comment-label">最新の記帳</span>
           <div className="footprint-latest">
-            {commentThread.thread?.comments[0] ? (
-              <ShopComments
-                comments={[commentThread.thread.comments[0]]}
-                authorInHeader={false}
-              />
+            {latestPost ? (
+              <ShopComments comments={[latestPost]} authorInHeader={false} />
             ) : (
               <p className="muted">
                 {latest
@@ -346,27 +396,15 @@ export function ShopPageLoader({
           <button
             ref={commentTrigger}
             type="button"
-            className="shop-detail-comment-action"
+            className="button small ghost shop-detail-comment-action"
             aria-haspopup="dialog"
             aria-expanded={commentsOpen}
-            aria-label={`酒帳 ${count}件。酒帳を${commentAction}`}
-            onClick={commentsOpen ? closeComments : openComments}
+            aria-label={`${commentCountLabel}の記帳一覧を${commentsOpen ? "閉じる" : "開く"}`}
+            onClick={commentsOpen ? closeComments : () => openComments()}
           >
-            <MessageSquareText size={18} aria-hidden="true" />
-            <span className="shop-detail-comment-action-label">
-              酒帳（{count}件）
-            </span>
-            <span
-              className="shop-detail-comment-action-count"
-              aria-hidden="true"
-            >
-              {count > 99 ? "99+" : count}
-            </span>
-            <ChevronRight
-              className="shop-detail-comment-action-arrow"
-              size={16}
-              aria-hidden="true"
-            />
+            <MessageSquareText size={14} aria-hidden="true" />
+            <span>{commentCountLabel}</span>
+            <ChevronRight size={16} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -409,10 +447,11 @@ export function ShopPageLoader({
           onRemove={toggleVisitBrand}
           saving={visitSaving}
           onSavingChange={setVisitSaving}
-          onSaved={() => {
+          onSaved={(visit) => {
             setVisitSelection(new Map());
             void load();
-            void commentThread.load();
+            if (visit) openComments(visit);
+            else void commentThread.load();
           }}
         />
       )}
@@ -420,6 +459,7 @@ export function ShopPageLoader({
         <ShopCommentPanel
           shop={data.shop}
           {...commentThread}
+          savedVisit={savedVisit}
           onClose={closeComments}
         />
       )}

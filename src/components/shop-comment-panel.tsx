@@ -9,8 +9,15 @@ import { SHOP_COMMENT_MAX_LENGTH } from "@/lib/shop-post-content";
 import { useBackdropDismiss } from "./use-modal-dialog";
 import { ShopComments } from "./shop-comments";
 import { useShopCommentThread } from "./shop-comments-loader";
-import { ToastOnMount, ToastProvider } from "./toast-provider";
+import type { SavedShopVisit } from "./shop-visit-editor";
+import {
+  ToastNotification,
+  ToastOnMount,
+  ToastProvider,
+} from "./toast-provider";
 import "./shop-detail.css";
+
+export const shopCommentPanelMobileQuery = "(max-width: 800px)";
 
 type CommentPanelShop = Pick<
   Shop,
@@ -47,6 +54,7 @@ export function ShopCommentPanel({
   error,
   load,
   onClose,
+  savedVisit,
 }: {
   shop: CommentPanelShop;
   thread: ShopCommentThread | null;
@@ -54,6 +62,7 @@ export function ShopCommentPanel({
   error: string;
   load: () => Promise<void>;
   onClose: () => void;
+  savedVisit?: SavedShopVisit;
 }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -65,13 +74,19 @@ export function ShopCommentPanel({
   const [busy, setBusy] = useState(false);
   const [postError, setPostError] = useState("");
   const [posted, setPosted] = useState(false);
+  const [dismissedVisitId, setDismissedVisitId] = useState<string>();
   const backdrop = useBackdropDismiss(onClose, busy);
   const location = [shop.prefecture, shop.city].filter(Boolean).join(" ");
+  const highlightedPostId = savedVisit?.id;
+
+  useEffect(() => {
+    if (highlightedPostId) listRef.current?.scrollTo({ top: 0 });
+  }, [highlightedPostId]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    const mobile = window.matchMedia("(max-width: 800px)");
+    const mobile = window.matchMedia(shopCommentPanelMobileQuery);
     const previousOverflow = document.body.style.overflow;
     const viewport = window.visualViewport;
     function updateViewport() {
@@ -170,7 +185,7 @@ export function ShopCommentPanel({
                 !busy &&
                 start !== null &&
                 event.changedTouches[0].clientY - start > 65 &&
-                window.matchMedia("(max-width: 800px)").matches
+                window.matchMedia(shopCommentPanelMobileQuery).matches
               )
                 onClose();
             }}
@@ -228,10 +243,20 @@ export function ShopCommentPanel({
                 admin={thread.admin}
                 showBrandIcons
                 cardLayout
+                highlightedPostId={highlightedPostId}
                 onChanged={() => void load()}
               />
             )}
           </div>
+          {savedVisit && dismissedVisitId !== savedVisit.id && (
+            <div className="toast-region shop-detail-visit-notification">
+              <ToastNotification
+                message={savedVisit.message}
+                ledger={savedVisit.ledger}
+                onDismiss={() => setDismissedVisitId(savedVisit.id)}
+              />
+            </div>
+          )}
           {thread?.ready && shop.is_active && (
             <form
               ref={formRef}
@@ -258,6 +283,7 @@ export function ShopCommentPanel({
                 className="button small"
                 type="submit"
                 disabled={busy || !comment.trim()}
+                aria-busy={busy}
               >
                 <MessageSquareText size={17} aria-hidden="true" />
                 {busy ? "投稿中" : "投稿"}

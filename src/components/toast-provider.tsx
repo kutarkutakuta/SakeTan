@@ -52,42 +52,51 @@ function ToastItem({
   }, [dismiss, toast.id, toast.tone, toast.ledger]);
 
   return (
+    <ToastNotification
+      message={toast.message}
+      tone={toast.tone}
+      ledger={toast.ledger}
+      onDismiss={() => dismiss(toast.id)}
+    />
+  );
+}
+
+export function ToastNotification({
+  message,
+  tone = "success",
+  ledger,
+  onDismiss,
+}: Pick<Toast, "message" | "ledger"> & {
+  tone?: ToastTone;
+  onDismiss: () => void;
+}) {
+  return (
     <div
-      className={`toast-notification ${toast.tone}`}
-      role={toast.tone === "error" ? "alert" : "status"}
+      className={`toast-notification ${tone}`}
+      role={tone === "error" ? "alert" : "status"}
       aria-atomic="true"
     >
       <span
-        className={
-          toast.ledger ? "footprint-card-stamp toast-stamp" : "toast-icon"
-        }
+        className={ledger ? "footprint-card-stamp toast-stamp" : "toast-icon"}
         aria-hidden="true"
       >
-        {toast.ledger ? (
+        {ledger ? (
           "記"
-        ) : toast.tone === "error" ? (
+        ) : tone === "error" ? (
           <TriangleAlert size={17} />
         ) : (
           <Check size={17} />
         )}
       </span>
       <p>
-        {toast.message}
-        {toast.ledger && (
-          <a
-            href={
-              toast.ledger === "brands" ? "/my-ledger#brands" : "/my-ledger"
-            }
-          >
+        {message}
+        {ledger && (
+          <a href={ledger === "brands" ? "/my-ledger#brands" : "/my-ledger"}>
             わたしの酒帳を見る
           </a>
         )}
       </p>
-      <button
-        type="button"
-        aria-label="通知を閉じる"
-        onClick={() => dismiss(toast.id)}
-      >
+      <button type="button" aria-label="通知を閉じる" onClick={onDismiss}>
         <X size={16} aria-hidden="true" />
       </button>
     </div>

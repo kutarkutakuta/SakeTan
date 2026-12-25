@@ -17,7 +17,15 @@
 
 `/`、`/account`、`/brands`、`/edit`、`/help`、`/history`、`/login`、`/post`、`/privacy` は静的アセットとして配信します。店舗・銘柄・酒蔵の公開詳細も、ビルド時に個別のHTMLとして生成します。各HTMLは自己URLのcanonical、名前入りのtitle・description・OGP、名称・所在地・取扱情報の初期本文を持ち、Cloudflareのアセット優先配信でWorkerを呼ばずに表示します。画面の閲覧・検索・投稿はブラウザーからSupabaseへ直接接続し、DB側のRLSとRPCの権限チェックを適用します。新規登録直後でまだ静的HTMLがない詳細と個別編集は、軽量ルーターがcanonicalなしの `/detail-shell` を返し、ブラウザーでURLを解釈します。Next.jsのサーバー処理はOAuth等の `/auth/*` とInstagramの投稿取得に使います。
 
-銘柄詳細の楽天市場商品を有効にするには、楽天ウェブサービスでサイトを登録し、`RAKUTEN_APPLICATION_ID`、`RAKUTEN_ACCESS_KEY`、`RAKUTEN_AFFILIATE_ID` を `.env.local` と本番の Cloudflare Worker の環境変数（アクセスキーは Secret）に設定します。掲載サイトは楽天アフィリエイトのサイト情報にも登録してください。3項目が揃った環境で、楽天市場から対象銘柄の商品を取得できた場合に表示されます。
+銘柄詳細にYahoo!ショッピングの商品カードを表示するには、[Yahoo!デベロッパーネットワークのアプリケーション管理](https://e.developer.yahoo.co.jp/dashboard/)でさけたんを登録し、発行された Client ID を `YAHOO_SHOPPING_CLIENT_ID` に設定します。開発では `.env.local`、本番では Cloudflare Worker の「Variables and Secrets」に設定します。[商品検索API v3の仕様](https://developer.yahoo.co.jp/webapi/shopping/v3/itemsearch.html)
+
+成果計測を有効にするには、[NAINS AFFILIATE（旧バリューコマース）](https://www.valuecommerce.ne.jp/)にさけたんを登録し、Yahoo!ショッピングと提携します。自由テキスト広告を作成し、広告コードの `<a href="…">` から `https://ck.jp.ap.valuecommerce.com/servlet/referral?sid=…&pid=…` のURLだけをコピーして `YAHOO_SHOPPING_AFFILIATE_URL` に設定します。アプリが `vc_url` の追加とURLエンコードを行います。成果計測用のリンクを表示しているときは、銘柄詳細に広告表示が出ます。[Yahoo!ショッピングのアフィリエイト連携手順](https://developer.yahoo.co.jp/webapi/shopping/affiliate.html)
+
+Yahoo!ショッピングの商品欄を出すには `YAHOO_SHOPPING_PRODUCTS_ENABLED=true` を設定します。広告URLが未設定でも、Client IDがあれば通常の商品リンクを表示できます。検証中はローカルの `.env.local` だけで有効化できます。
+
+楽天市場を使う場合は、`RAKUTEN_PRODUCTS_ENABLED=true`、`RAKUTEN_APPLICATION_ID`、`RAKUTEN_ACCESS_KEY`（本番では Secret）を同じ環境に設定します。成果計測には `RAKUTEN_AFFILIATE_ID` も設定します。[楽天市場商品検索APIの仕様](https://webservice.rakuten.co.jp/documentation/ichiba-item-search)
+
+どちらも初期状態では非表示です。両方を有効にしたときはYahoo!ショッピングが最初に表示され、利用者が楽天市場を選んだときに楽天の商品を取得します。酒蔵詳細では登録済みの所属銘柄を選んで検索できます。選択中のモールの商品を取得できない場合は、そのモールの検索結果へのリンクを表示します。
 
 取扱銘柄の編集で「Instagramから銘柄を探す」を使うには、MetaのBusiness Discoveryを利用できるプロアカウントを用意し、そのInstagramユーザーIDを `INSTAGRAM_BUSINESS_ACCOUNT_ID` に、対応するFacebook Loginのユーザーアクセストークンを `INSTAGRAM_BUSINESS_ACCESS_TOKEN` に設定します。開発では `.env.local`、本番ではCloudflare Workerの環境変数を使い、トークンはSecretにします。店舗のSNS欄に公開プロアカウントのプロフィールURLを登録すると、ログインしたユーザーが直近100件までを照合できます。
 

@@ -21,7 +21,10 @@ import { ToastOnMount } from "@/components/toast-provider";
 import { BrandCardArt } from "@/components/brand-card-art";
 import { PlaceCardArt } from "@/components/place-card-art";
 import { InstagramProfileArt } from "@/components/instagram-profile-art";
-import { BrandRakutenProducts } from "@/components/brand-rakuten-products";
+import {
+  BrandShoppingProducts,
+  BreweryShoppingProducts,
+} from "@/components/brand-shopping-products";
 import { BrandShopList } from "@/components/brand-shop-list";
 import { BrandReviewPanel } from "@/components/brand-review-panel";
 import { LoginRequired } from "@/components/login-required";
@@ -607,7 +610,7 @@ export function EditDetailClient({
         id &&
         !pending &&
         publicRecord?.is_active !== false && (
-          <BrandRakutenProducts
+          <BrandShoppingProducts
             key={JSON.stringify([id, recordName, recordBrewery?.name])}
             brand={recordName}
             brewery={recordBrewery?.name}
@@ -643,6 +646,17 @@ export function EditDetailClient({
       ) : (
         <LoginRequired next={next} ready={configured()} />
       )}
+      {recordName &&
+        type === "brewery" &&
+        id &&
+        state &&
+        publicRecord?.is_active !== false && (
+          <BreweryShoppingProducts
+            key={`brewery-shopping-${id}`}
+            brewery={recordName}
+            brands={state.brands}
+          />
+        )}
     </main>
   );
 }

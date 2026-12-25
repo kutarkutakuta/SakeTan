@@ -274,6 +274,51 @@ test("footprint lists use plain brand tags and show the comment author beside th
   assert.equal($(".visit-brand-tags img, .visit-brand-tags svg").length, 0);
 });
 
+test("the shop ledger puts the saved record first only while it is highlighted", () => {
+  const comments = ["newest", "older", "saved"].map((id, index) => ({
+    id,
+    shop_id: relation.shop_id,
+    user_id: "user",
+    comment: id,
+    commented_on: `2026-12-${22 - index}`,
+    is_deleted: false,
+    posted_anonymously: false,
+    users: { name: "投稿者" },
+  }));
+  const render = (highlightedPostId?: string) =>
+    load(
+      renderToStaticMarkup(
+        createElement(ShopComments, {
+          comments,
+          cardLayout: true,
+          highlightedPostId,
+        }),
+      ),
+    );
+
+  const highlighted = render("saved");
+  assert.deepEqual(
+    highlighted(".footprint-card time")
+      .map((_, time) => highlighted(time).text())
+      .get(),
+    ["2026.12.20", "2026.12.22", "2026.12.21"],
+  );
+  assert.equal(highlighted(".footprint-card[data-highlighted]").length, 1);
+  assert.equal(
+    highlighted(".footprint-card[data-highlighted] time").text(),
+    "2026.12.20",
+  );
+
+  const regular = render();
+  assert.deepEqual(
+    regular(".footprint-card time")
+      .map((_, time) => regular(time).text())
+      .get(),
+    ["2026.12.22", "2026.12.21", "2026.12.20"],
+  );
+  assert.equal(regular("[data-highlighted]").length, 0);
+});
+
 test("anonymous and retired authors use a person icon", () => {
   for (const user_id of ["anonymous-user", null]) {
     const $ = load(

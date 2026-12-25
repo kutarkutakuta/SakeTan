@@ -13,6 +13,12 @@ import {
 } from "@/lib/shop-post-content";
 import type { Brand } from "@/lib/types";
 
+export type SavedShopVisit = {
+  id: string;
+  message: string;
+  ledger: "visits" | "brands";
+};
+
 export function ShopVisitEditor({
   shopId,
   selected,
@@ -26,7 +32,7 @@ export function ShopVisitEditor({
   onRemove: (brand: Brand) => void;
   saving: boolean;
   onSavingChange: (saving: boolean) => void;
-  onSaved: (visit: boolean) => void;
+  onSaved: (visit: SavedShopVisit | null) => void;
 }) {
   const requestId = useRef<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -77,14 +83,17 @@ export function ShopVisitEditor({
   async function save(visit: boolean) {
     if (submitting.current) return;
     if (!hasShopPostContent(visit, brandCount, comment)) {
-      showToast("足跡や銘柄をチェックするか、コメントを入力してください。", "error");
+      showToast(
+        "足跡や銘柄をチェックするか、コメントを入力してください。",
+        "error",
+      );
       return;
     }
     submitting.current = true;
     onSavingChange(true);
     try {
       requestId.current ??= crypto.randomUUID();
-      const { progress } = await mutate({
+      const { id, progress } = await mutate({
         kind: "shop_post",
         id: requestId.current,
         shop_id: shopId,
@@ -96,12 +105,17 @@ export function ShopVisitEditor({
       setComment("");
       setVisited(true);
       setFocused(false);
-      const stamp =
-        ledgerStampMessage(progress, brandCount) ??
-        (visit ? "足跡を残しました" : null);
-      if (stamp) showToast(stamp, "success", visit ? "visits" : "brands");
-      else showToast("コメントを投稿しました");
-      onSaved(visit);
+      if (visit || brandCount > 0) {
+        onSaved({
+          id,
+          message:
+            ledgerStampMessage(progress, brandCount) ?? "足跡を残しました",
+          ledger: visit ? "visits" : "brands",
+        });
+      } else {
+        showToast("コメントを投稿しました");
+        onSaved(null);
+      }
     } catch (reason) {
       showToast(
         errorMessage(

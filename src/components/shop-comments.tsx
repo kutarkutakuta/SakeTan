@@ -32,6 +32,7 @@ export function ShopComments({
   showBrandIcons = false,
   cardLayout = false,
   personalLedger = false,
+  highlightedPostId,
   onChanged,
 }: {
   comments: ShopComment[];
@@ -41,6 +42,7 @@ export function ShopComments({
   showBrandIcons?: boolean;
   cardLayout?: boolean;
   personalLedger?: boolean;
+  highlightedPostId?: string;
   onChanged?: (countDelta: number) => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
@@ -109,11 +111,23 @@ export function ShopComments({
     }
   }
 
+  const highlightedIndex = highlightedPostId
+    ? comments.findIndex((comment) => comment.id === highlightedPostId)
+    : -1;
+  const orderedComments =
+    highlightedIndex > 0
+      ? [
+          comments[highlightedIndex],
+          ...comments.slice(0, highlightedIndex),
+          ...comments.slice(highlightedIndex + 1),
+        ]
+      : comments;
+
   return (
     <div className="comments-list">
       {feedback && <ToastOnMount message={feedback} />}
       {error && <ToastOnMount message={error} tone="error" />}
-      {comments.map((item) => {
+      {orderedComments.map((item) => {
         const brands = (item.shop_post_brands ?? [])
           .flatMap(({ brands }) => (brands ? [brands] : []))
           .sort(compareShopBrands);
@@ -296,6 +310,7 @@ export function ShopComments({
         return (
           <article
             className={`comment-item footprint-ledger${showCard ? " footprint-card" : automaticAction && !brandCount && editing !== item.id ? " footprint-ledger-compact" : ""}`}
+            data-highlighted={item.id === highlightedPostId || undefined}
             key={item.id}
           >
             {showCard ? (

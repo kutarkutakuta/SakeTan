@@ -4914,7 +4914,7 @@ body:has(.history-page) {
   margin-bottom: 24px;
 }
 .master-related-section > h2,
-.rakuten-product-heading {
+.shopping-product-heading {
   margin-bottom: 10px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--line);
@@ -5007,39 +5007,61 @@ body:has(.history-page) {
   background: var(--interaction-hover);
   color: var(--selection-ink);
 }
-.rakuten-product-heading {
+.shopping-product-heading {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   column-gap: 10px;
 }
-.rakuten-product-heading > span,
-.rakuten-product-credit {
+.shopping-product-heading > span {
   color: var(--muted);
   font-size: 14px;
 }
-.rakuten-product-credit {
-  margin-top: 6px;
+.shopping-product-credit {
+  margin-top: 10px;
 }
-.rakuten-product-credit a {
-  text-decoration: underline;
+.shopping-product-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 10px;
 }
-.rakuten-product-cards a:has(img) {
+.shopping-product-picker select {
+  min-width: 0;
+}
+.shopping-store-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.shopping-product-cards a:has(img) {
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
-.rakuten-product-cards img {
+.shopping-product-cards img {
   display: block;
   object-fit: contain;
   border-radius: 4px;
   background: white;
 }
-.rakuten-product-cards a > span {
+.shopping-product-info {
+  display: grid;
+  min-width: 0;
+  row-gap: 4px;
+}
+.shopping-product-name {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
   font-size: 14px;
   overflow-wrap: anywhere;
+}
+.shopping-product-price {
+  font-size: 14px;
+  font-weight: 600;
 }
 .brand-shop-filter-summary {
   display: flex;
