@@ -32,6 +32,54 @@ async function asUser(id: string | null) {
   await db.exec("set role " + (id ? "authenticated" : "anon"));
 }
 
+test("admin access analytics uses Japanese calendar days and ranks shops and brands by period views", async () => {
+  const request = (days: number) => db.query("select public.admin_access_analytics($1)", [days]);
+  await asUser(null);
+  await assert.rejects(request(7), /permission denied/u);
+  await asUser(alice);
+  await assert.rejects(request(7), /administrator access required/u);
+  await asUser(admin);
+  await assert.rejects(request(8), /period must be 7 or 30 days/u);
+
+  type Report = {
+    daily: { date: string; shop_views: number; brand_views: number }[];
+    shops: { id: string; views: number }[];
+    brands: { id: string; views: number }[];
+  };
+  await db.exec("reset role; begin");
+  try {
+    await db.exec("delete from saketan_private.footprint_daily");
+    const older = await scalar(
+      "insert into public.brands(name) values('解析期間確認酒') returning id",
+    );
+    const today = await scalar<string>("select (now() at time zone 'Asia/Tokyo')::date::text");
+    await db.query(
+      `insert into saketan_private.footprint_daily(entity_type,entity_id,viewed_on,views)
+       select v.entity_type,v.id,(now() at time zone 'Asia/Tokyo')::date-v.days_ago,v.views
+       from (values ('shop',$1::uuid,0,5),('shop',$1,6,3),('shop',$1,7,9),
+         ('brand',$2,0,4),('brand',$3,29,15),('brand',$3,30,100),('brand',$3,-1,100),
+         ('brewery',$4,0,200)) as v(entity_type,id,days_ago,views)`,
+      [shop, brand, older, brewery],
+    );
+    await asUser(admin);
+    const week = await scalar<Report>("select public.admin_access_analytics(7)");
+    assert.equal(week.daily.length, 7);
+    assert.deepEqual(week.daily.at(-1), { date: today, shop_views: 5, brand_views: 4 });
+    assert.deepEqual(week.daily.map(({ shop_views, brand_views }) => [shop_views, brand_views]), [
+      [3, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [5, 4],
+    ]);
+    assert.deepEqual(week.shops.map(({ id, views }) => [id, views]), [[shop, 8]]);
+    assert.deepEqual(week.brands.map(({ id, views }) => [id, views]), [[brand, 4]]);
+    const month = await scalar<Report>("select public.admin_access_analytics(30)");
+    assert.equal(month.daily.length, 30);
+    assert.equal(month.daily[0].brand_views, 15);
+    assert.deepEqual(month.shops.map(({ id, views }) => [id, views]), [[shop, 17]]);
+    assert.deepEqual(month.brands.map(({ id, views }) => [id, views]), [[older, 15], [brand, 4]]);
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
 test("directory pages apply filters and ranking before returning public rows", async () => {
   await db.exec("begin");
   try {

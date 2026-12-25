@@ -10,6 +10,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ChartNoAxesColumn,
   CircleQuestionMark,
   History,
   Menu,
@@ -423,6 +424,14 @@ export function HeaderNavigation({ initialPostCount = 0 }: { initialPostCount?: 
               <Link href="/admin" prefetch={false}>
                 <Settings size={19} aria-hidden="true" />
                 管理設定
+              </Link>
+              <Link
+                href="/admin/analytics"
+                prefetch={false}
+                aria-current={pathname === "/admin/analytics" ? "page" : undefined}
+              >
+                <ChartNoAxesColumn size={19} aria-hidden="true" />
+                アクセス解析
               </Link>
             </div>
           )}

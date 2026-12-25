@@ -5,7 +5,7 @@ import {
   readdirSync,
   readFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const source = join(process.cwd(), ".next", "server", "app");
 const assets = join(process.cwd(), ".open-next", "assets");
@@ -53,6 +53,7 @@ for (const route of [
   "account",
   "my-ledger",
   "admin",
+  "admin/analytics",
   "announcements",
   "brands",
   "breweries",
@@ -71,7 +72,9 @@ for (const route of [
     if (!existsSync(file)) {
       throw new Error(`${name} が静的生成されていません`);
     }
-    copyFileSync(file, join(assets, name));
+    const target = join(assets, name);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(file, target);
   }
 }
 
