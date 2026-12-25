@@ -2258,6 +2258,9 @@ nav {
   color: #6b5d52;
   font-size: 14px;
 }
+.announcement-card > p {
+  white-space: pre-line;
+}
 .help-contribute-sections {
   grid-template-columns: minmax(0, 1fr) minmax(0, min(25%, 260px));
 }
