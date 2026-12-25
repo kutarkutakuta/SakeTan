@@ -120,6 +120,7 @@ export const actionSchema = z.discriminatedUnion("kind", [
     .object({
       kind: z.literal("shop_post"),
       is_visited: z.boolean(),
+      is_private: z.boolean().default(false),
       id: z.uuid(),
       shop_id: z.uuid(),
       brand_ids: z.array(z.uuid()),
@@ -211,6 +212,14 @@ export const actionSchema = z.discriminatedUnion("kind", [
         is_deleted || comment.length <= SHOP_COMMENT_MAX_LENGTH,
       { path: ["comment"], message: shopCommentLengthMessage },
     ),
+  z.object({
+    kind: z.literal("shop_post_edit"),
+    id: z.uuid(),
+    comment: shopCommentText,
+    is_visited: z.boolean(),
+    is_private: z.boolean(),
+    was_private: z.boolean(),
+  }),
   z.object({
     kind: z.literal("shop_comment_date"),
     id: z.uuid(),

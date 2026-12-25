@@ -26,7 +26,10 @@ export async function handleAction(
   } = await db.auth.getUser();
   if (authError && authError.name !== "AuthSessionMissingError")
     return Response.json(
-      { error: "ログイン状態を確認できませんでした。時間をおいて再度お試しください。" },
+      {
+        error:
+          "ログイン状態を確認できませんでした。時間をおいて再度お試しください。",
+      },
       { status: 503 },
     );
   const guestAllowed =
@@ -59,14 +62,23 @@ export async function handleAction(
     const args = {
       p_id: p.id,
       p_is_visited: p.is_visited,
+      ...(p.is_private ? { p_is_private: true } : {}),
       p_shop_id: p.shop_id,
       p_brand_ids: p.brand_ids,
       p_comment: p.comment,
     };
     result = await db.rpc("record_shop_post_with_progress", args);
     // Keep older databases usable during deployment. Never retry a failed write.
-    if (result.error?.code === "PGRST202")
+    if (!p.is_private && result.error?.code === "PGRST202")
       result = await db.rpc("record_shop_post", args);
+  } else if (p.kind === "shop_post_edit") {
+    result = await db.rpc("edit_my_shop_post", {
+      p_id: p.id,
+      p_comment: p.comment,
+      p_is_visited: p.is_visited,
+      p_is_private: p.is_private,
+      p_was_private: p.was_private,
+    });
   } else if (p.kind === "post")
     result = await db.rpc("post_sighting", {
       p_shop_id: p.shop_id,
@@ -211,6 +223,14 @@ export async function handleAction(
   if (result.error) {
     const code = result.error.code;
     if (
+      code === "PGRST202" &&
+      (p.kind === "shop_post_edit" || (p.kind === "shop_post" && p.is_private))
+    )
+      return Response.json(
+        { error: "この設定はまだ利用できません。記帳は保存されていません。" },
+        { status: 503 },
+      );
+    if (
       (p.kind === "shop_comment" || p.kind === "shop_post") &&
       code === "PT429"
     )
@@ -239,6 +259,7 @@ export async function handleAction(
   if (
     typeof window !== "undefined" &&
     (p.kind === "shop_post" ||
+      p.kind === "shop_post_edit" ||
       p.kind === "shop_comment" ||
       p.kind === "shop_comment_edit" ||
       p.kind === "shop_comment_date")

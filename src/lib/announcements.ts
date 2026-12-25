@@ -9,6 +9,13 @@ type Announcement = {
 
 export const announcements: readonly Announcement[] = [
   {
+    id: "private-ledger-posts",
+    publishedAt: "2026-12-25T21:49:00+09:00",
+    title: "記帳を「内緒」にできるようになりました",
+    body: "酒屋ページで「内緒」にチェックすると、記帳は自分だけに表示されます。お店に未登録の銘柄は、匿名で取扱一覧に追加されます。「行った」にチェックすると、銘柄を選ばなくても地図に足跡を残せます。どちらも「わたしの酒帳」の鉛筆マークから変更できます。公開後に「内緒」にしても、過去の取扱情報の更新履歴は残ります。",
+    link: { href: "/my-ledger", label: "わたしの酒帳を見る" },
+  },
+  {
     id: "privacy-email-storage",
     publishedAt: "2026-12-24T00:47:38+09:00",
     title: "プライバシーポリシーを改定しました",

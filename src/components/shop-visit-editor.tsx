@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MessageSquareText, X } from "lucide-react";
-import { FootprintIcon } from "@/components/footprint-icon";
+import { LedgerOptions } from "./ledger-options";
 import { NavigationIcon } from "@/components/navigation-icon";
 import { useToast } from "./toast-provider";
 import { errorMessage, mutate } from "@/lib/client";
@@ -22,6 +22,7 @@ export type SavedShopVisit = {
 export function ShopVisitEditor({
   shopId,
   selected,
+  hasNewBrand = false,
   onRemove,
   saving,
   onSavingChange,
@@ -29,6 +30,7 @@ export function ShopVisitEditor({
 }: {
   shopId: string;
   selected: ReadonlyMap<string, Brand>;
+  hasNewBrand?: boolean;
   onRemove: (brand: Brand) => void;
   saving: boolean;
   onSavingChange: (saving: boolean) => void;
@@ -39,11 +41,14 @@ export function ShopVisitEditor({
   const submitting = useRef(false);
   const { showToast } = useToast();
   const [comment, setComment] = useState("");
-  const [visited, setVisited] = useState(true);
+  const [options, setOptions] = useState({ visited: true, privatePost: false });
+  const { visited, privatePost } = options;
   const [focused, setFocused] = useState(false);
   const hasComment = Boolean(comment.trim());
   const brandCount = selected.size;
-  const commentOnly = hasComment && !visited && brandCount === 0;
+  const canSave = !saving && hasShopPostContent(visited, brandCount, comment);
+  const commentOnly =
+    hasComment && !visited && !privatePost && brandCount === 0;
   const expanded = focused || hasComment;
 
   useEffect(() => {
@@ -80,15 +85,8 @@ export function ShopVisitEditor({
     };
   }, []);
 
-  async function save(visit: boolean) {
-    if (submitting.current) return;
-    if (!hasShopPostContent(visit, brandCount, comment)) {
-      showToast(
-        "足跡や銘柄をチェックするか、コメントを入力してください。",
-        "error",
-      );
-      return;
-    }
+  async function save() {
+    if (submitting.current || !canSave) return;
     submitting.current = true;
     onSavingChange(true);
     try {
@@ -97,20 +95,29 @@ export function ShopVisitEditor({
         kind: "shop_post",
         id: requestId.current,
         shop_id: shopId,
-        is_visited: visit,
+        is_visited: visited,
+        is_private: privatePost,
         brand_ids: [...selected.keys()],
         comment,
       });
       requestId.current = null;
       setComment("");
-      setVisited(true);
+      setOptions({ visited: true, privatePost: false });
       setFocused(false);
-      if (visit || brandCount > 0) {
+      if (privatePost) {
+        const progressMessage = ledgerStampMessage(progress, brandCount);
+        showToast(
+          ["内緒で記帳しました", progressMessage].filter(Boolean).join("\n"),
+          "success",
+          "visits",
+        );
+        onSaved(null);
+      } else if (visited || brandCount > 0) {
         onSaved({
           id,
           message:
             ledgerStampMessage(progress, brandCount) ?? "足跡を残しました",
-          ledger: visit ? "visits" : "brands",
+          ledger: visited ? "visits" : "brands",
         });
       } else {
         showToast("コメントを投稿しました");
@@ -120,9 +127,7 @@ export function ShopVisitEditor({
       showToast(
         errorMessage(
           reason,
-          visit || brandCount
-            ? "記帳できませんでした"
-            : "コメントを投稿できませんでした",
+          commentOnly ? "コメントを投稿できませんでした" : "記帳できませんでした",
         ),
         "error",
       );
@@ -143,16 +148,23 @@ export function ShopVisitEditor({
       }}
       onSubmit={(event) => {
         event.preventDefault();
-        void save(visited);
+        void save();
       }}
     >
-      <div className="shop-visit-summary">
-        <span id="shop-visit-disclosure">
-          {brandCount
-            ? "酒帳に公開し、選んだ銘柄を取扱情報に反映します。"
-            : "記帳内容は酒帳に公開されます。"}
-        </span>
-        {brandCount > 0 && (
+      <span id="shop-visit-disclosure" aria-live="polite" className="sr-only">
+        {privatePost
+          ? "記帳は自分だけに表示されます。"
+          : "記帳は酒帳に公開されます。"}
+      </span>
+      {brandCount > 0 && (
+        <div className="shop-visit-summary">
+          {hasNewBrand && (
+            <span aria-live="polite">
+              {privatePost
+                ? "未登録の銘柄は匿名で追加"
+                : "未登録の銘柄を取扱一覧に追加"}
+            </span>
+          )}
           <ul aria-label="選択した銘柄">
             {[...selected.values()].map((brand) => (
               <li key={brand.id}>
@@ -168,11 +180,13 @@ export function ShopVisitEditor({
               </li>
             ))}
           </ul>
-        )}
-      </div>
+        </div>
+      )}
       <textarea
         rows={expanded ? 2 : 1}
-        aria-label="公開コメント（任意）"
+        aria-label={
+          privatePost ? "内緒のコメント（任意）" : "公開コメント（任意）"
+        }
         maxLength={SHOP_COMMENT_MAX_LENGTH}
         value={comment}
         disabled={saving}
@@ -181,21 +195,17 @@ export function ShopVisitEditor({
         placeholder="コメント（任意）"
       />
       <div className="shop-visit-controls">
-        <label>
-          <input
-            type="checkbox"
-            checked={visited}
-            onChange={(e) => setVisited(e.target.checked)}
-            disabled={saving}
-          />
-          <FootprintIcon size={17} aria-hidden="true" />
-          足跡を残す
-        </label>
+        <LedgerOptions
+          value={options}
+          onChange={setOptions}
+          disabled={saving}
+        />
         <button
           type="submit"
           aria-describedby="shop-visit-disclosure"
           className="button small"
-          disabled={saving}
+          aria-busy={saving}
+          disabled={!canSave}
         >
           {commentOnly ? (
             <MessageSquareText size={17} aria-hidden="true" />

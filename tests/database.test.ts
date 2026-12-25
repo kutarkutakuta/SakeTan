@@ -4147,6 +4147,224 @@ test("footprints saved from the shared composer use the submission day in Japan"
     await db.exec("rollback; reset role");
   }
 });
+test("private ledger entries share only missing listings and allow owner-only flag changes", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const store = await scalar(
+      "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude) values('内緒酒店','ないしょ','東京都','港区',35.5,139.5) returning id",
+    );
+    const sake = await scalar(
+      "insert into public.brands(name) values('内緒試験酒') returning id",
+    );
+    const post = "10000000-0000-4000-8000-000000008085";
+    const count = (from: string, id = post) =>
+      scalar<number>("select count(*)::int from public." + from, [id]);
+    const edit = (visit: boolean, secret: boolean, was: boolean) =>
+      scalar("select public.edit_my_shop_post($1,'メモ',$2,$3,$4)", [
+        post,
+        visit,
+        secret,
+        was,
+      ]);
+    const record = () =>
+      scalar(
+        "select public.record_shop_post_with_progress($1,$2,true,array[$3::uuid],'内緒メモ',true)",
+        [post, store, sake],
+      );
+    await asUser(alice);
+    assert.deepEqual(await record(), await record());
+    assert.notEqual(
+      await scalar("select current_setting('saketan.private_brand',true)"),
+      "true",
+    );
+    assert.equal(
+      await count(
+        "my_ledger_posts(true,false,false) where id=$1 and is_private",
+      ),
+      1,
+    );
+    assert.equal(await count("shop_post_brands where post_id=$1"), 1);
+    assert.equal(
+      await count("search_shops_by_footprint('visited') where id=$1", store),
+      1,
+    );
+    assert.equal(
+      await count("my_footprint_shop_ids() where shop_id=$1", store),
+      1,
+    );
+    assert.equal(await count("shop_comments where id=$1"), 0);
+    await db.exec("reset role");
+    const listing = await scalar(
+      "select id from public.shop_brands where shop_id=$1 and brand_id=$2 and created_by is null and status='available' and last_seen_at is null",
+      [store, sake],
+    );
+    assert.equal(
+      await count(
+        "change_histories where entity_id=$1 and changed_by is null and after_data->>'created_by' is null and reason='匿名での銘柄追加'",
+        listing,
+      ),
+      1,
+    );
+    assert.equal(await count("sightings where shop_brand_id=$1", listing), 0);
+
+    for (const actor of [null, bob, admin, guest]) {
+      await asUser(actor);
+      assert.equal(await count("shop_comments where id=$1"), 0);
+      assert.equal(await count("shop_post_brands where post_id=$1"), 0);
+      assert.equal(
+        await count("latest_shop_comments(array[$1::uuid])", store),
+        0,
+      );
+      assert.equal(await count("search_public_shop_posts() where id=$1"), 0);
+      if (!actor) continue;
+      assert.equal(
+        await count("my_ledger_posts(false,false,false) where id=$1"),
+        0,
+      );
+      assert.equal(
+        await count("my_footprint_shop_ids() where shop_id=$1", store),
+        0,
+      );
+      for (const attempt of [
+        () => edit(false, false, true),
+        () => scalar("select public.edit_shop_comment($1,'公開',true)", [post]),
+        () =>
+          scalar("select public.edit_shop_comment_date($1,'2000-01-01')", [
+            post,
+          ]),
+      ]) {
+        await db.exec("savepoint forbidden");
+        await assert.rejects(attempt(), { code: "42501" });
+        await db.exec("rollback to forbidden");
+      }
+    }
+    await asUser(alice);
+    await edit(false, true, true);
+    assert.equal(
+      await count("my_footprint_shop_ids() where shop_id=$1", store),
+      0,
+    );
+    assert.equal(
+      await count(
+        "my_ledger_posts(false,true,false) where id=$1 and is_private",
+      ),
+      1,
+    );
+    await edit(false, false, true);
+    await asUser(bob);
+    assert.equal(
+      await count(
+        "shop_comments where id=$1 and comment='メモ' and not is_visited",
+      ),
+      1,
+    );
+    assert.equal(
+      await count("latest_shop_comments(array[$1::uuid])", store),
+      1,
+    );
+    await asUser(alice);
+    await edit(true, true, false);
+    await db.exec("savepoint stale_edit");
+    await assert.rejects(edit(false, false, false), /公開設定/);
+    await db.exec("rollback to stale_edit");
+    assert.equal(
+      await count("my_footprint_shop_ids() where shop_id=$1", store),
+      1,
+    );
+    assert.equal(
+      await count("latest_shop_comments(array[$1::uuid])", store),
+      0,
+    );
+    await db.exec("reset role");
+    assert.equal(
+      await count("sightings where shop_brand_id=$1 and is_deleted", listing),
+      1,
+    );
+    assert.equal(
+      await count("shop_brands where id=$1 and status='available'", listing),
+      1,
+    );
+    await asUser(alice);
+    await scalar("select public.edit_shop_comment($1,'メモ',true)", [post]);
+    assert.equal(
+      await count("my_ledger_posts(false,false,false) where id=$1"),
+      0,
+    );
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
+
+test("guest private notes survive account transfer and keep existing listings unchanged", async () => {
+  await db.exec("reset role; begin");
+  try {
+    await db.exec("select set_config('request.jwt.claim.sub','',true)");
+    const user = await scalar(
+      "insert into auth.users(id,email,is_anonymous) values(gen_random_uuid(),'private-guest@example.invalid',true) returning id",
+    );
+    const store = await scalar(
+      "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude) values('内緒の店','ないしょのみせ','東京都','港区',35.5,139.5) returning id",
+    );
+    const listing = await scalar(
+      "insert into public.shop_brands(shop_id,brand_id,status,is_active,last_seen_at) values($1,$2,'unavailable',false,'2001-01-01') returning id",
+      [store, brand],
+    );
+    const post = "10000000-0000-4000-8000-000000008086";
+    await asUser(user);
+    await scalar(
+      "select public.record_shop_post_with_progress($1,$2,false,array[$3::uuid],'内緒',true)",
+      [post, store, brand],
+    );
+    const token = await scalar(
+      "select public.begin_anonymous_account_transfer()",
+    );
+    await asUser(bob);
+    await scalar("select public.claim_anonymous_account_transfer($1)", [token]);
+    assert.equal(
+      await scalar(
+        "select is_private from public.my_ledger_posts(false,false,false) where id=$1",
+        [post],
+      ),
+      true,
+    );
+    assert.equal(
+      await scalar(
+        "select count(*)::int from public.shop_comments where id=$1",
+        [post],
+      ),
+      0,
+    );
+    await db.exec("reset role");
+    assert.equal(
+      await scalar(
+        "select status='unavailable' and last_seen_at='2001-01-01' from public.shop_brands where id=$1",
+        [listing],
+      ),
+      true,
+    );
+    assert.equal(
+      await scalar(
+        "select count(*)::int from public.change_histories where entity_id=$1",
+        [listing],
+      ),
+      0,
+    );
+    await db.query("select set_config('saketan.keep_comments_for',$1,true)", [
+      bob,
+    ]);
+    await db.query("delete from auth.users where id=$1", [bob]);
+    assert.equal(
+      await scalar(
+        "select count(*)::int from public.shop_comments where id=$1",
+        [post],
+      ),
+      0,
+    );
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
+
 test("ledger stamps count distinct discoveries and deleting an entry retracts only its sightings", async () => {
   await db.exec("reset role; begin");
   try {

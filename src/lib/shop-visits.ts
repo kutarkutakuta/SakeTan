@@ -21,20 +21,42 @@ type LedgerFilters = {
 
 type LedgerClient = NonNullable<Awaited<ReturnType<typeof supabase>>>;
 
-function searchLedgerPosts(db: LedgerClient, filters: LedgerFilters) {
+async function searchLedgerPosts<
+  T extends PromiseLike<{ error: { code: string } | null }>,
+>(
+  db: LedgerClient,
+  filters: LedgerFilters,
+  query: (request: ReturnType<LedgerClient["rpc"]>, personal: boolean) => T,
+): Promise<Awaited<T>> {
+  const flags = {
+    p_has_footprint: filters.hasFootprint ?? false,
+    p_has_brands: filters.hasBrands ?? false,
+    p_exclude_admin_messages: filters.excludeAdmin ?? false,
+  };
+  if (filters.userId) {
+    const result = await query(
+      db
+        .rpc("my_ledger_posts", flags, { count: "exact" })
+        .eq("user_id", filters.userId),
+      true,
+    );
+    // Only older databases lack the personal ledger function.
+    if (result.error?.code !== "PGRST202") return result;
+  }
   const request = db.rpc(
     "search_public_shop_posts",
     {
+      ...flags,
       p_query: filters.query ?? "",
       p_prefecture: filters.prefecture ?? null,
       p_city: filters.city ?? null,
-      p_has_footprint: filters.hasFootprint ?? false,
-      p_has_brands: filters.hasBrands ?? false,
-      p_exclude_admin_messages: filters.excludeAdmin ?? false,
     },
     { count: "exact" },
   );
-  return filters.userId ? request.eq("user_id", filters.userId) : request;
+  return await query(
+    filters.userId ? request.eq("user_id", filters.userId) : request,
+    false,
+  );
 }
 
 export async function loadLedgerPage(
@@ -54,13 +76,17 @@ export async function loadLedgerPage(
 ) {
   const ascending = sort === "oldest";
   const { data, error, count } = await withBreweryProfile((fields) =>
-    searchLedgerPosts(db, filters)
-      .select(`${shopPostFields(fields)},shops!inner(name,prefecture,city,is_active)`)
-      .order("commented_on", { ascending })
-      .order("created_at", { ascending })
-      .order("id", { ascending })
-      .range(offset, offset + pageSize - 1)
-      .abortSignal(signal),
+    searchLedgerPosts(db, filters, (request, personal) =>
+      request
+        .select(
+          `${personal ? "is_private," : ""}${shopPostFields(fields)},shops!inner(name,prefecture,city,is_active)`,
+        )
+        .order("commented_on", { ascending })
+        .order("created_at", { ascending })
+        .order("id", { ascending })
+        .range(offset, offset + pageSize - 1)
+        .abortSignal(signal),
+    ),
   );
   if (error) throw error;
   const items = (data ?? []) as unknown as ShopComment[];
@@ -79,10 +105,9 @@ export async function countLedgerPosts(
   filters: LedgerFilters,
   signal: AbortSignal,
 ) {
-  const { count, error } = await searchLedgerPosts(db, filters)
-    .select("id,shops!inner(id)")
-    .limit(1)
-    .abortSignal(signal);
+  const { count, error } = await searchLedgerPosts(db, filters, (request) =>
+    request.select("id,shops!inner(id)").limit(1).abortSignal(signal),
+  );
   if (error) throw error;
   return count;
 }

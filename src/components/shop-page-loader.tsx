@@ -444,6 +444,9 @@ export function ShopPageLoader({
           key={id}
           shopId={id}
           selected={visitSelection}
+          hasNewBrand={[...visitSelection.keys()].some(
+            (brandId) => !listedBrands.some((row) => row.brands.id === brandId),
+          )}
           onRemove={toggleVisitBrand}
           saving={visitSaving}
           onSavingChange={setVisitSaving}

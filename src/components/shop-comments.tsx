@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, Pencil, Trash2 } from "lucide-react";
+import { CalendarDays, LockKeyhole, Pencil, Trash2 } from "lucide-react";
+import { LedgerOptions } from "./ledger-options";
 import dynamic from "next/dynamic";
 import { FootprintIcon } from "@/components/footprint-icon";
 import { errorMessage, mutate } from "@/lib/client";
@@ -47,19 +48,30 @@ export function ShopComments({
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
+  const [options, setOptions] = useState({
+    visited: false,
+    privatePost: false,
+  });
   const [editingDate, setEditingDate] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
 
   async function updateComment(item: ShopComment, remove = false) {
+    const own = userId !== null && userId === item.user_id;
+    const changeOptions =
+      own &&
+      !remove &&
+      (options.visited !== Boolean(item.is_visited) ||
+        options.privatePost ||
+        Boolean(item.is_private));
     if (
       !onChanged ||
       busy ||
       (!remove &&
         (editText.trim().length > SHOP_COMMENT_MAX_LENGTH ||
           !hasShopPostContent(
-            item.is_visited === true,
+            options.visited,
             item.shop_post_brands?.length ?? 0,
             editText,
           )))
@@ -69,15 +81,30 @@ export function ShopComments({
     setFeedback("");
     setError("");
     try {
-      await mutate({
-        kind: "shop_comment_edit",
-        id: item.id,
-        comment: remove ? item.comment : editText.trim(),
-        is_deleted: remove,
-      });
+      await mutate(
+        changeOptions
+          ? {
+              kind: "shop_post_edit",
+              id: item.id,
+              comment: editText.trim(),
+              is_visited: options.visited,
+              is_private: options.privatePost,
+              was_private: Boolean(item.is_private),
+            }
+          : {
+              kind: "shop_comment_edit",
+              id: item.id,
+              comment: remove ? item.comment : editText.trim(),
+              is_deleted: remove,
+            },
+      );
       setEditing(null);
       setFeedback(remove ? "投稿を削除しました" : "投稿を変更しました");
-      onChanged(remove ? -1 : 0);
+      onChanged(
+        remove || (!personalLedger && changeOptions && options.privatePost)
+          ? -1
+          : 0,
+      );
     } catch (reason) {
       setError(
         errorMessage(
@@ -145,8 +172,9 @@ export function ShopComments({
           .filter(Boolean)
           .join(" ");
         const authorInTopRow = authorInHeader && Boolean(item.comment.trim());
-        const canEdit =
-          onChanged && (admin || (userId !== null && item.user_id === userId));
+        const own = userId !== null && item.user_id === userId;
+        const canEdit = onChanged && (admin || own);
+        const publishing = own && item.is_private && !options.privatePost;
         const dateLabel = (
           <time dateTime={item.commented_on}>
             {item.commented_on.replaceAll("-", ".")}
@@ -244,8 +272,25 @@ export function ShopComments({
                 value={editText}
                 onChange={(event) => setEditText(event.target.value)}
                 maxLength={SHOP_COMMENT_MAX_LENGTH}
-                required={!isVisited && brandCount === 0}
+                required={!options.visited && brandCount === 0}
+                disabled={busy}
               />
+              {own && (
+                <>
+                  <LedgerOptions
+                    value={options}
+                    onChange={setOptions}
+                    disabled={busy}
+                  />
+                  {!item.is_private &&
+                    options.privatePost &&
+                    brandCount > 0 && (
+                      <small className="muted">
+                        過去の取扱履歴は残ります。
+                      </small>
+                    )}
+                </>
+              )}
               {editText.trim().length > SHOP_COMMENT_MAX_LENGTH && (
                 <small className="muted">
                   {SHOP_COMMENT_MAX_LENGTH}文字以内にしてください。
@@ -258,10 +303,10 @@ export function ShopComments({
                   disabled={
                     busy ||
                     editText.trim().length > SHOP_COMMENT_MAX_LENGTH ||
-                    !hasShopPostContent(isVisited, brandCount, editText)
+                    !hasShopPostContent(options.visited, brandCount, editText)
                   }
                 >
-                  保存
+                  {publishing ? "公開する" : "保存"}
                 </button>
                 <button type="button" onClick={() => setEditing(null)}>
                   キャンセル
@@ -283,6 +328,10 @@ export function ShopComments({
                 setEditing(item.id);
                 setEditingDate(null);
                 setEditText(item.comment);
+                setOptions({
+                  visited: isVisited,
+                  privatePost: Boolean(item.is_private),
+                });
               }}
             >
               <Pencil size={16} aria-hidden="true" />
@@ -295,7 +344,7 @@ export function ShopComments({
               onClick={() => {
                 if (
                   window.confirm(
-                    brandCount
+                    brandCount && !item.is_private
                       ? "この記帳を削除しますか？\n記帳に紐づく銘柄の確認記録も取り消します。過去の紐づきのない確認記録は残ります。\n取扱自体の誤りは「取扱銘柄の編集」で修正してください。"
                       : "この投稿を削除しますか？",
                   )
@@ -337,9 +386,15 @@ export function ShopComments({
                             )}
                             {visitIcon}
                           </div>
-                          {shopLocation && (
+                          {(shopLocation || item.is_private) && (
                             <div className="footprint-card-location">
                               {shopLocation}
+                              {item.is_private && editing !== item.id && (
+                                <span className="ledger-private-mark">
+                                  <LockKeyhole size={14} aria-hidden="true" />
+                                  内緒
+                                </span>
+                              )}
                             </div>
                           )}
                         </>

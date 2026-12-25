@@ -43,10 +43,10 @@ function ToastItem({
   dismiss: (id: number) => void;
 }) {
   useEffect(() => {
-    if (toast.tone === "error") return;
+    if (toast.tone === "error" || toast.ledger) return;
     const timer = window.setTimeout(
       () => dismiss(toast.id),
-      toast.ledger ? 8000 : 5000,
+      5000,
     );
     return () => window.clearTimeout(timer);
   }, [dismiss, toast.id, toast.tone, toast.ledger]);

@@ -370,7 +370,11 @@ export function Home({
         const requested = new URLSearchParams(window.location.search).get(
           "visit_filter",
         );
-        if (ids && (requested === "visited" || requested === "unvisited")) {
+        if (
+          ids &&
+          visitFilterRef.current !== requested &&
+          (requested === "visited" || requested === "unvisited")
+        ) {
           visitFilterRef.current = requested;
           setVisitFilter(requested);
           manualMapFocus.current = true;
@@ -390,7 +394,7 @@ export function Home({
           showToast("訪問済みの酒屋を取得できませんでした", "error");
       });
     return () => controller.abort();
-  }, [ready, initialBrand, initialShop, loadShops, showToast]);
+  }, [ready, initialBrand, initialShop, loadShops, showToast, mutationRevision]);
 
   function changeVisitFilter(value: VisitFilter) {
     if (visitFilterRef.current === value) return;

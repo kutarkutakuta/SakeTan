@@ -644,7 +644,7 @@
   min-width: 84px;
   white-space: nowrap;
 }
-.shop-detail-comment-compose
+:is(.shop-detail-comment-compose, .shop-visit-editor)
   button[type="submit"]:disabled:not([aria-busy="true"]) {
   cursor: default;
 }
@@ -907,15 +907,19 @@
 .shop-detail-page:has(.shop-visit-editor) {
   padding-bottom: calc(var(--visit-bar-height, 120px) + 16px);
 }
-.shop-visit-editor .shop-visit-controls label {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
+@media (max-width: 370px) {
+  .shop-visit-editor .shop-visit-controls .button {
+    padding-inline: 6px;
+    gap: 3px;
+  }
+  .shop-visit-editor .shop-visit-controls .button > :is(img, svg) {
+    display: none;
+  }
 }
-.shop-visit-editor .shop-visit-controls input {
-  width: auto;
-  min-height: 0;
+@media (max-width: 340px) {
+  .shop-visit-editor .ledger-options {
+    gap: 7px;
+  }
 }
 @media (max-width: 800px) {
   .shop-visit-editor {

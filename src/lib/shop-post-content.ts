@@ -9,7 +9,7 @@ export function hasShopPostContent(
 }
 
 export function shopPostActionText(isVisited: boolean, brandCount: number) {
-  if (brandCount > 0) return isVisited ? "購入しました" : "記録しました";
+  if (brandCount > 0) return "購入しました";
   return isVisited ? "立ち寄りました" : null;
 }
 

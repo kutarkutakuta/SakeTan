@@ -14,6 +14,12 @@ type HistoryRow = Omit<History, "users"> & {
   user_name: string;
 };
 
+function historyAuthor(name: string, reason: string | null) {
+  return name === "削除済みユーザー" && reason === "匿名での銘柄追加"
+    ? "匿名"
+    : name;
+}
+
 type HistoryPageRow = HistoryRow &
   Omit<HistoryGroup, keyof History> & {
     total_count: number | string;
@@ -94,7 +100,7 @@ export async function GET(request: Request) {
     const histories: History[] = ((result.data ?? []) as HistoryRow[]).map(
       ({ user_name, ...history }) => ({
         ...history,
-        users: { name: user_name },
+        users: { name: historyAuthor(user_name, history.reason) },
       }),
     );
     return Response.json({
@@ -239,7 +245,7 @@ export async function GET(request: Request) {
       ...history,
       group_count: Number(history.group_count),
       day_count: Number(history.day_count),
-      users: { name: user_name },
+      users: { name: historyAuthor(user_name, history.reason) },
     }),
   );
   const actorIds = [

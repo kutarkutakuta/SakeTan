@@ -121,6 +121,7 @@ export type ShopComment = {
   is_deleted: boolean;
   posted_anonymously: boolean;
   is_visited?: boolean;
+  is_private?: boolean;
   created_at?: string;
   users: {
     name: string;

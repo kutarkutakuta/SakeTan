@@ -127,8 +127,14 @@ test("the shared visit composer initially shows one comment line and the visit b
   assert.equal($("dialog").length, 0);
   assert.equal($("input[type=date]").length, 0);
   assert.equal($("input[type=checkbox]:checked").length, 1);
-  assert.equal($(".shop-visit-controls label svg").length, 1);
-  assert.equal($(".shop-visit-controls label").text().trim(), "足跡を残す");
+  const options = $(".shop-visit-controls label");
+  assert.equal(options.length, 2);
+  assert.equal(options.eq(0).text().trim(), "行った");
+  assert.equal(options.eq(0).find("input:checked").length, 1);
+  assert.equal(options.eq(0).find("svg g").length, 2);
+  assert.equal(options.eq(1).text().trim(), "内緒");
+  assert.equal(options.eq(1).find("input:checked").length, 0);
+  assert.equal(options.eq(1).find("svg").length, 1);
   assert.equal($("textarea").attr("maxlength"), String(SHOP_COMMENT_MAX_LENGTH));
   assert.equal($("textarea").attr("rows"), "1");
   assert.equal($("button[type=submit]").text().trim(), "記帳（1銘柄）");
@@ -137,7 +143,7 @@ test("the shared visit composer initially shows one comment line and the visit b
     $("button[type=button]").attr("aria-label"),
     "試験の酒の選択を解除",
   );
-  assert.match($("#shop-visit-disclosure").text(), /公開.*取扱情報/);
+  assert.equal($("#shop-visit-disclosure").hasClass("sr-only"), true);
 });
 
 test("a stop without a purchase has a simple ledger action and a public disclosure", () => {
@@ -356,7 +362,7 @@ test("the ledger body follows the seven valid visit, brand and comment combinati
     [true, false, "入力されたコメント", "入力されたコメント"],
     [true, false, "", "投稿者 さんが立ち寄りました"],
     [false, true, "入力されたコメント", "入力されたコメント"],
-    [false, true, "", "投稿者 さんが記録しました"],
+    [false, true, "", "投稿者 さんが購入しました"],
     [false, false, "入力されたコメント", "入力されたコメント"],
   ] as const;
   for (const [visited, selected, comment, expected] of cases) {
