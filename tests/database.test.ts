@@ -4147,6 +4147,111 @@ test("footprints saved from the shared composer use the submission day in Japan"
     await db.exec("rollback; reset role");
   }
 });
+test("ledger visibility reuses history and confirmations across repeated switches", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const displayName = await scalar(
+      "select name from public.users where id=$1",
+      [alice],
+    );
+    for (const initialPrivate of [false, true]) {
+      await db.exec("reset role");
+      const store = await scalar(
+        "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude) values('公開切替酒店','こうかい','東京都','港区',35.5,139.5) returning id",
+      );
+      const post = await scalar("select gen_random_uuid()");
+      await asUser(alice);
+      await scalar(
+        "select public.record_shop_post_with_progress($1,$2,true,array[$3::uuid,$4::uuid],'記帳',$5)",
+        [post, store, brand, otherBrand, initialPrivate],
+      );
+      const audit = async () =>
+        (
+          await db.query<{
+            id: string;
+            created_at: Date;
+            entity_id: string;
+            action: string;
+          }>(
+            `select id,created_at,entity_id,action from public.change_histories
+             where entity_type='shop_brand' and after_data->>'shop_id'=$1 order by id`,
+            [store],
+          )
+        ).rows;
+      const original = await audit();
+      assert.equal(original.length, 2);
+      let firstSightingIds: string[] | undefined;
+      let secret = initialPrivate;
+      for (let i = 0; i < 5; i++) {
+        if (i) {
+          await asUser(alice);
+          await scalar(
+            "select public.edit_my_shop_post($1,'記帳',true,$2,$3)",
+            [post, !secret, secret],
+          );
+          secret = !secret;
+        }
+        await asUser(null);
+        assert.deepEqual(await audit(), original);
+        const expectedName = secret ? "匿名" : displayName;
+        for (const feed of [
+          "history_feed_scoped_operation_page('shop_brand',null,$1)",
+          "history_feed_operation_page((now() at time zone 'Asia/Tokyo')::date,'shop_brand',null,$1)",
+        ]) {
+          const { rows } = await db.query<{
+            id: string;
+            last_id: string;
+            group_count: number;
+            user_name: string;
+            changed_by: string | null;
+            reason: string | null;
+          }>(
+            "select id,last_id,group_count::int,user_name,changed_by,reason from public." +
+              feed,
+            [store],
+          );
+          assert.equal(rows.length, 1);
+          const group = rows[0];
+          assert.equal(group.group_count, 2);
+          assert.equal(group.changed_by, secret ? null : alice);
+          assert.equal(group.user_name, expectedName);
+          assert.equal(group.reason, null);
+          const details = await db.query(
+            "select id,user_name,reason from public.history_operation_group_details($1,$2) order by id",
+            [group.id, group.last_id],
+          );
+          assert.deepEqual(
+            details.rows,
+            original.map((row) => ({
+              id: row.id,
+              user_name: expectedName,
+              reason: null,
+            })),
+          );
+        }
+        await db.exec("reset role");
+        const { rows: sightings } = await db.query<{
+          id: string;
+          is_deleted: boolean;
+        }>(
+          "select s.id,s.is_deleted from public.sightings s join public.shop_brands r on r.id=s.shop_brand_id where r.shop_id=$1 order by s.id",
+          [store],
+        );
+        if (!secret && !firstSightingIds)
+          firstSightingIds = sightings.map((s) => s.id);
+        assert.equal(sightings.length, firstSightingIds ? 2 : 0);
+        assert.deepEqual(
+          sightings.map((s) => s.id),
+          firstSightingIds ?? [],
+        );
+        assert.ok(sightings.every((s) => s.is_deleted === secret));
+      }
+    }
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
+
 test("making a post private anonymizes just its history, including date edits and creator snapshots", async () => {
   await db.exec("reset role; begin");
   try {
@@ -4215,6 +4320,14 @@ test("making a post private anonymizes just its history, including date edits an
     }
     await asUser(alice);
     await change(false);
+    assert.ok((await feed(alice)) > 0);
+    assert.equal(
+      await scalar(
+        "select status from public.shop_brands where shop_id=$1 and brand_id=$2",
+        [store, brand],
+      ),
+      "unavailable",
+    );
     await change(true);
     assert.equal(await feed(alice), 0);
     await db.exec("reset role");
