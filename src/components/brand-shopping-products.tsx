@@ -6,6 +6,7 @@ import type { Brand } from "@/lib/types";
 import {
   normalizeShoppingText,
   shoppingProductDetails,
+  shoppingProductPageSize,
   type ShoppingProduct,
   type ShoppingProductsResult,
   type ShoppingStore,
@@ -31,7 +32,6 @@ const yen = new Intl.NumberFormat("ja-JP", {
 });
 
 const storeNames = { yahoo: "Yahoo!ショッピング", rakuten: "楽天市場" };
-const breweryProductLimit = 3;
 
 export function BrandShoppingProducts({
   brand,
@@ -156,6 +156,9 @@ function ShoppingProducts({
   const [selectedStore, setSelectedStore] = useState<ShoppingStore>();
   const [searchedBrand, setSearchedBrand] = useState<ShoppingBrand>();
   const [searchFailed, setSearchFailed] = useState(false);
+  const [detailProductLimit, setDetailProductLimit] = useState(
+    shoppingProductPageSize,
+  );
   const [result, setResult] = useState<ProductResult>();
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [more, setMore] = useState<{
@@ -170,6 +173,7 @@ function ShoppingProducts({
   useEffect(() => {
     const controller = new AbortController();
     setSearchFailed(false);
+    setDetailProductLimit(shoppingProductPageSize);
     setLoadingProducts(true);
     setLoadingMore(false);
     setMore(undefined);
@@ -197,6 +201,7 @@ function ShoppingProducts({
         if (!brand) params.set("scope", "availability");
         else if (grouped || (searchedBrand && brandBrewery))
           params.set("scope", "brewery");
+        if (!ranking) params.set("view", "detail");
         if (selectedStore) params.set("store", selectedStore);
         const response = await fetch("/api/shopping/products?" + params, {
           signal: controller.signal,
@@ -248,14 +253,20 @@ function ShoppingProducts({
     : (selectedStore ?? result.store);
   const storeName = storeNames[store];
   const currentGroups = showingCurrentSearch ? result.groups : [];
-  const groups = grouped
-    ? currentGroups
-        .filter(({ products }) => products.length > 0)
-        .map(({ brand, products }) => ({
-          brand,
-          products: products.slice(0, breweryProductLimit),
-        }))
+  const availableGroups = grouped
+    ? currentGroups.filter(({ products }) => products.length > 0)
     : currentGroups;
+  const groups = ranking
+    ? availableGroups
+    : availableGroups.map(({ brand, products }) => ({
+        brand,
+        products: products.slice(0, detailProductLimit),
+      }));
+  const canExpandDetails =
+    !ranking &&
+    availableGroups.some(
+      ({ products }) => products.length > detailProductLimit,
+    );
   const rankingCards =
     ranking &&
     !searchedBrand &&
@@ -409,13 +420,19 @@ function ShoppingProducts({
           ))}
         </div>
       )}
-      {canLoadMore && (
-        <div className="shun-shopping-more">
+      {(canLoadMore || canExpandDetails) && (
+        <div className="shopping-products-more">
           <button
             type="button"
             className="button small ghost"
             disabled={loadingMore}
-            onClick={() => void loadMore()}
+            onClick={() => {
+              if (ranking) void loadMore();
+              else
+                setDetailProductLimit(
+                  (limit) => limit + shoppingProductPageSize,
+                );
+            }}
           >
             {loadingMore ? "読み込んでいます…" : "もっと見る"}
           </button>

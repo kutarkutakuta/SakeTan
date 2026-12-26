@@ -205,6 +205,28 @@ test("brewery shopping includes the brewery name even for a longer brand name", 
   assert.equal(fetchMock.mock.callCount(), 1);
 });
 
+test("detail shopping can expand beyond six cards using the same provider lookup", async (t) => {
+  const env = { ...yahooEnabled, YAHOO_SHOPPING_CLIENT_ID: "detail-page-app" };
+  const req = request("試験銘柄");
+  const detail = new URL(req.url);
+  detail.searchParams.set("view", "detail");
+  const fetchMock = mockShoppingFetch(t, async (url) => {
+    assert.equal(url.searchParams.get("results"), "12");
+    return Response.json({
+      hits: Array.from({ length: 12 }, (_, index) => ({
+        code: `item-${index}`,
+        name: `試験銘柄 ${index}`,
+        url: direct,
+      })),
+    });
+  });
+  const standard = await router.fetch(req, env, undefined);
+  const expanded = await router.fetch(new Request(detail), env, undefined);
+  assert.equal((await standard.json()).products.length, 6);
+  assert.equal((await expanded.json()).products.length, 12);
+  assert.equal(fetchMock.mock.callCount(), 1);
+});
+
 test("Yahoo! shopping returns tracked, matching products and coalesces identical lookups", async (t) => {
   const env = {
     ...yahooEnabled,

@@ -4,6 +4,7 @@ import {
   searchRakutenProducts,
 } from "./rakuten-products";
 import {
+  shoppingProductPageSize,
   shoppingSearchTerms,
   type ShoppingProductsResult,
   type ShoppingStore,
@@ -41,11 +42,16 @@ export async function shoppingProducts(
   const search = shoppingSearchTerms(params);
   if (!search) return reply(400);
   if (!search.keyword) return reply();
+  const limit =
+    params.get("view") === "detail"
+      ? shoppingProductPageSize * 2
+      : shoppingProductPageSize;
   try {
     if (store === "yahoo" && yahoo)
       result.products = await searchYahooProducts(search, yahoo);
     if (store === "rakuten" && rakuten)
       result.products = await searchRakutenProducts(search, rakuten);
+    result.products = result.products.slice(0, limit);
     return reply();
   } catch {
     return reply(502);

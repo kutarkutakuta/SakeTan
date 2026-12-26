@@ -40,10 +40,6 @@
 .shun-shopping-products:not(:empty) {
   margin-top: clamp(28px, 4vw, 40px);
 }
-.shun-shopping-more {
-  margin-top: 14px;
-  text-align: center;
-}
 .shun-product-search {
   display: flex;
   flex-wrap: wrap;

@@ -73,15 +73,15 @@ export function ShopVisitEditor({
 
   useEffect(() => {
     const form = formRef.current;
-    const page = form?.closest<HTMLElement>(".shop-detail-page");
-    if (!form || !page) return;
+    if (!form) return;
+    const body = form.ownerDocument.body;
     const observer = new ResizeObserver(() =>
-      page.style.setProperty("--visit-bar-height", form.offsetHeight + "px"),
+      body.style.setProperty("--visit-bar-height", form.offsetHeight + "px"),
     );
     observer.observe(form);
     return () => {
       observer.disconnect();
-      page.style.removeProperty("--visit-bar-height");
+      body.style.removeProperty("--visit-bar-height");
     };
   }, []);
 

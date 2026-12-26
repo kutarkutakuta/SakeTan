@@ -905,7 +905,10 @@
   }
 }
 .shop-detail-page:has(.shop-visit-editor) {
-  padding-bottom: calc(var(--visit-bar-height, 120px) + 16px);
+  padding-bottom: 16px;
+}
+body:has(.shop-detail-page .shop-visit-editor) {
+  padding-bottom: var(--visit-bar-height, 120px);
 }
 @media (max-width: 370px) {
   .shop-visit-editor .shop-visit-controls .button {

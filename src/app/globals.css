@@ -5094,6 +5094,10 @@ body:has(.history-page) {
   color: var(--muted);
   font-size: 14px;
 }
+.shopping-products-more {
+  margin-top: 14px;
+  text-align: center;
+}
 .shopping-product-credit {
   margin-top: 10px;
 }

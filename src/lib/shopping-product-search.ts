@@ -1,4 +1,5 @@
 export type ShoppingStore = "yahoo" | "rakuten";
+export const shoppingProductPageSize = 6;
 
 export type ShoppingProduct = {
   id: string;
@@ -81,7 +82,7 @@ export function cheapestShoppingProducts(products: Iterable<ShoppingProduct>) {
     if (!previous || (product.price ?? Infinity) < (previous.price ?? Infinity))
       groups.set(key, product);
   }
-  return [...groups.values()].slice(0, 6);
+  return [...groups.values()];
 }
 
 export function shoppingSearchTerms(params: URLSearchParams) {
