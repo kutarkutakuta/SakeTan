@@ -406,8 +406,8 @@ export function PostForm({
     const brandKana = requestBrandKana.trim();
     const requestedBreweryName = requestBreweryName.trim();
     if (requestBusy) return;
-    if (!brandName || !requestedBreweryName) {
-      showToast("銘柄名と酒蔵名を入力してください。", "error");
+    if (!brandName || !brandKana || !requestedBreweryName) {
+      showToast("銘柄名・銘柄かな・酒蔵名を入力してください。", "error");
       return;
     }
     setRequestBusy(true);
@@ -416,7 +416,7 @@ export function PostForm({
         {
           kind: "brand_application",
           name: brandName,
-          name_kana: brandKana || null,
+          name_kana: brandKana,
           brewery_id: requestBreweryId,
           brewery_name: requestedBreweryName,
           reason: requestNote.trim() || null,
@@ -427,7 +427,7 @@ export function PostForm({
       const pendingBrand: Brand = {
         id: result.id,
         name: brandName,
-        name_kana: brandKana || null,
+        name_kana: brandKana,
         brewery_id: requestBreweryId,
         brewery_name: requestedBreweryName,
         requested_brewery_name: requestBreweryId ? null : requestedBreweryName,
@@ -796,7 +796,7 @@ export function PostForm({
                   />
                 </label>
                 <label>
-                  銘柄かな <span className="muted">任意</span>
+                  銘柄かな <span className="required">必須</span>
                   <input
                     value={requestBrandKana}
                     onChange={(event) =>
@@ -804,6 +804,7 @@ export function PostForm({
                     }
                     maxLength={150}
                     readOnly={requestBusy}
+                    required
                     placeholder="銘柄かな"
                   />
                 </label>

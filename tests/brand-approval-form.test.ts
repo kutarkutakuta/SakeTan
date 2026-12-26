@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { load } from "cheerio";
 import { MasterForm } from "../src/components/master-form";
+import { BreweryCreateFields } from "../src/components/brewery-create-fields";
 import { BrandReviewActions } from "../src/components/brand-review-actions";
 import { ToastProvider } from "../src/components/toast-provider";
 import type { Brewery } from "../src/lib/types";
@@ -78,6 +79,52 @@ function markup(
     ),
   );
 }
+
+test("brand and brewery forms require kana only on creation", () => {
+  for (const type of ["brand", "brewery"] as const) {
+    for (const entityId of [null, id]) {
+      const $ = load(
+        renderInApp(
+          createElement(ToastProvider, {
+            children: createElement(MasterForm, {
+              type,
+              id: entityId,
+              admin: true,
+              initialBrewery: null,
+              initial: {},
+            }),
+          }),
+        ),
+      );
+      const kana = $("input[name=name_kana]");
+      assert.equal(kana.length, 1);
+      assert.equal(kana.is("[required]"), !entityId);
+      assert.equal(
+        kana.closest("label").find("span").text(),
+        entityId ? "任意" : "必須",
+      );
+    }
+  }
+});
+
+test("inline brewery registration waits for kana even when the name is filled", () => {
+  const $ = load(
+    renderInApp(
+      createElement(ToastProvider, {
+        children: createElement(BreweryCreateFields, {
+          initialName: "試験酒造",
+          onCreated: () => undefined,
+          onCancel: () => undefined,
+        }),
+      }),
+    ),
+  );
+  assert.equal($("label:contains('かな') input[required]").length, 1);
+  assert.equal(
+    $("button:contains('酒蔵を登録して選択')").is(":disabled"),
+    true,
+  );
+});
 
 test("existing shop editing defers the map and preserves submitted coordinates", () => {
   const $ = load(

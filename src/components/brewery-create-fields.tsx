@@ -25,9 +25,10 @@ export function BreweryCreateFields({
   const [busy, setBusy] = useState(false);
   const { showToast } = useToast();
   const fieldsRef = useRef<HTMLFieldSetElement>(null);
+  const canSave = !busy && !!name.trim() && !!nameKana.trim();
 
   async function save() {
-    if (busy) return;
+    if (!canSave) return;
     setBusy(true);
     try {
       const brewery = await registerBrewery({
@@ -60,6 +61,7 @@ export function BreweryCreateFields({
       onKeyDown={(event) => {
         if (
           event.key === "Enter" &&
+          !event.nativeEvent.isComposing &&
           event.target instanceof HTMLInputElement &&
           event.target.type !== "radio"
         ) {
@@ -80,10 +82,11 @@ export function BreweryCreateFields({
         />
       </label>
       <label>
-        かな <span className="muted">任意</span>
+        かな <span className="required">必須</span>
         <input
           value={nameKana}
           onChange={(event) => setNameKana(event.target.value)}
+          required
           maxLength={150}
         />
       </label>
@@ -107,7 +110,7 @@ export function BreweryCreateFields({
         <button
           type="button"
           className="button small"
-          disabled={busy || !name.trim()}
+          disabled={!canSave}
           onClick={() => void save()}
         >
           {busy ? "登録しています…" : "酒蔵を登録して選択"}

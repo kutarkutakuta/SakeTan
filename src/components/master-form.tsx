@@ -60,6 +60,7 @@ export function MasterForm({
     initial.registration_status === "pending" &&
     initial.is_active !== false;
   const canChangeActive = !pendingBrand && (type !== "shop" || canDeactivate);
+  const kanaRequired = type === "shop" || !id;
   const submitLabel = id
     ? "変更を保存"
     : type === "shop"
@@ -192,6 +193,9 @@ export function MasterForm({
     try {
       if (creatingBrewery)
         throw new Error("酒蔵の登録を完了するか、キャンセルしてください");
+      const nameKana = nullable("name_kana");
+      if (kanaRequired && !nameKana)
+        throw new Error(`${entityLabels[type]}のかなを入力してください`);
       if (type === "shop" && !id && duplicateState.pending)
         throw new Error("登録済み店舗の確認が終わるまでお待ちください");
       if (type === "shop" && !id && duplicateState.blocking)
@@ -204,7 +208,7 @@ export function MasterForm({
       if (reasonError) throw new Error(reasonError);
       const data: Record<string, unknown> = {
         name: text("name"),
-        name_kana: type === "shop" ? text("name_kana") : nullable("name_kana"),
+        name_kana: nameKana,
       };
       if (id && canChangeActive) data.is_active = f.get("is_active") === "on";
       if (type === "brand") data.brewery_id = brewery?.id ?? null;
@@ -394,7 +398,7 @@ export function MasterForm({
       </label>
       <label className={type === "shop" ? undefined : "master-kana-field"}>
         かな{" "}
-        {type === "shop" ? (
+        {kanaRequired ? (
           <span className="required">必須</span>
         ) : (
           <span className="muted">任意</span>
@@ -402,10 +406,10 @@ export function MasterForm({
         <input
           name="name_kana"
           defaultValue={value("name_kana")}
-          required={type === "shop"}
+          required={kanaRequired}
           maxLength={150}
         />
-        {type !== "shop" && !compact && (
+        {!kanaRequired && !compact && (
           <small>現在の読みを確認し、必要な場合だけ修正してください。</small>
         )}
       </label>
