@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Brand } from "@/lib/types";
 import {
   normalizeShoppingText,
@@ -111,6 +111,33 @@ type ProductGroup = {
   products: ShoppingProduct[];
 };
 
+type ProductResult = {
+  stores: ShoppingStore[];
+  store: ShoppingStore | null;
+  groups: ProductGroup[];
+  brands: readonly string[];
+  brewery?: string;
+  requestedStore?: ShoppingStore;
+  searchedBrand?: ShoppingBrand;
+};
+
+type RankingCard = ReturnType<typeof rankingShoppingCards>[number];
+
+function rankingCardKey({ brand, product }: RankingCard) {
+  return JSON.stringify([brand, product.id]);
+}
+
+function unshownRankingCards(
+  groups: ProductGroup[],
+  lowerPriority: ReadonlySet<string>,
+  visible: RankingCard[],
+) {
+  const shown = new Set(visible.map(rankingCardKey));
+  return rankingShoppingCards(groups, lowerPriority, Infinity).filter(
+    (card) => !shown.has(rankingCardKey(card)),
+  );
+}
+
 function ShoppingProducts({
   brands,
   brewery,
@@ -129,19 +156,23 @@ function ShoppingProducts({
   const [selectedStore, setSelectedStore] = useState<ShoppingStore>();
   const [searchedBrand, setSearchedBrand] = useState<ShoppingBrand>();
   const [searchFailed, setSearchFailed] = useState(false);
-  const [result, setResult] = useState<{
-    stores: ShoppingStore[];
-    store: ShoppingStore | null;
+  const [result, setResult] = useState<ProductResult>();
+  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [more, setMore] = useState<{
+    source: ProductResult;
     groups: ProductGroup[];
-    brands: readonly string[];
-    brewery?: string;
-    requestedStore?: ShoppingStore;
-    searchedBrand?: ShoppingBrand;
+    cards: RankingCard[];
+    failed: boolean;
   }>();
+  const [loadingMore, setLoadingMore] = useState(false);
+  const moreRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     setSearchFailed(false);
+    setLoadingProducts(true);
+    setLoadingMore(false);
+    setMore(undefined);
     void (async () => {
       let groups: ProductGroup[] = [];
       const names = searchedBrand ? [searchedBrand.name] : brands;
@@ -192,10 +223,18 @@ function ShoppingProducts({
         )
           break;
       }
-    })().catch(() => {
-      if (searchedBrand && !controller.signal.aborted) setSearchFailed(true);
-    });
-    return () => controller.abort();
+    })()
+      .catch(() => {
+        if (searchedBrand && !controller.signal.aborted) setSearchFailed(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingProducts(false);
+      });
+    return () => {
+      controller.abort();
+      moreRequest.current?.abort();
+      moreRequest.current = null;
+    };
   }, [brands, brewery, grouped, ranking, selectedStore, searchedBrand]);
 
   if (!result?.store || !result.stores.length) return null;
@@ -221,11 +260,82 @@ function ShoppingProducts({
     ranking &&
     !searchedBrand &&
     rankingShoppingCards(groups, ranking.lowerPriority);
-  const hasProducts = rankingCards
-    ? rankingCards.length > 0
+  const currentMore =
+    showingCurrentSearch && more?.source === result ? more : undefined;
+  const visibleCards = currentMore?.cards ?? rankingCards;
+  const loadedGroups = currentMore?.groups ?? groups;
+  const loadedBrands = new Set(loadedGroups.map(({ brand }) => brand));
+  const pendingBrands = brands.filter((brand) => !loadedBrands.has(brand));
+  const canLoadMore =
+    ranking &&
+    showingCurrentSearch &&
+    visibleCards &&
+    visibleCards.length > 0 &&
+    !loadingProducts &&
+    (pendingBrands.length > 0 ||
+      unshownRankingCards(loadedGroups, ranking.lowerPriority, visibleCards)
+        .length > 0);
+
+  async function loadMore() {
+    if (
+      !canLoadMore ||
+      !ranking ||
+      !result ||
+      !visibleCards ||
+      moreRequest.current
+    )
+      return;
+    const controller = new AbortController();
+    moreRequest.current = controller;
+    setLoadingMore(true);
+    const nextGroups = [...loadedGroups];
+    const lowerPriority = ranking.lowerPriority;
+    let nextCards = unshownRankingCards(
+      nextGroups,
+      lowerPriority,
+      visibleCards,
+    );
+    let failed = false;
+    try {
+      for (const brand of pendingBrands) {
+        if (nextCards.length >= rankingProductLimit) break;
+        const params = new URLSearchParams({ brand, store });
+        const brandBrewery = ranking.breweries.get(brand);
+        if (brandBrewery) params.set("brewery", brandBrewery);
+        const response = await fetch("/api/shopping/products?" + params, {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("商品を取得できませんでした");
+        const data: ShoppingProductsResult = await response.json();
+        if (data.store !== store) throw new Error("通販サイトが利用できません");
+        nextGroups.push({ brand, products: data.products });
+        nextCards = unshownRankingCards(
+          nextGroups,
+          lowerPriority,
+          visibleCards,
+        );
+      }
+    } catch {
+      failed = true;
+    } finally {
+      if (!controller.signal.aborted) {
+        setMore({
+          source: result,
+          groups: nextGroups,
+          cards: [...visibleCards, ...nextCards.slice(0, rankingProductLimit)],
+          failed,
+        });
+        moreRequest.current = null;
+        setLoadingMore(false);
+      }
+    }
+  }
+
+  const hasProducts = visibleCards
+    ? visibleCards.length > 0
     : groups.some(({ products }) => products.length > 0);
-  const isAffiliate = rankingCards
-    ? rankingCards.some(({ product }) => product.affiliate)
+  const isAffiliate = visibleCards
+    ? visibleCards.some(({ product }) => product.affiliate)
     : groups.some(({ products }) =>
         products.some(({ affiliate }) => affiliate),
       );
@@ -275,11 +385,11 @@ function ShoppingProducts({
               ? `${searchedBrand.name}の商品を検索しています…`
               : `${searchedBrand.name}の商品が見つかりませんでした。`}
         </p>
-      ) : rankingCards ? (
+      ) : visibleCards ? (
         <ul className="master-related-cards shopping-product-cards">
-          {rankingCards.map(({ brand, product }) => (
+          {visibleCards.map(({ brand, product }) => (
             <ProductCard
-              key={JSON.stringify([brand, product.id])}
+              key={rankingCardKey({ brand, product })}
               brand={brand}
               product={product}
             />
@@ -297,6 +407,23 @@ function ShoppingProducts({
               />
             </div>
           ))}
+        </div>
+      )}
+      {canLoadMore && (
+        <div className="shun-shopping-more">
+          <button
+            type="button"
+            className="button small ghost"
+            disabled={loadingMore}
+            onClick={() => void loadMore()}
+          >
+            {loadingMore ? "読み込んでいます…" : "もっと見る"}
+          </button>
+          {currentMore?.failed && (
+            <p role="status">
+              商品を追加できませんでした。もう一度お試しください。
+            </p>
+          )}
         </div>
       )}
       {hasProducts && (

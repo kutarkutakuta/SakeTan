@@ -44,7 +44,7 @@ test("footprint categories and identifiers are validated and known crawlers are 
   );
 });
 
-test("footprint lists hide single-digit view counts while retaining navigation and sequential positions", () => {
+test("footprint lists omit view counts and retain navigation and sequential positions", () => {
   const rank: FootprintRank = {
     ranking: "total",
     rank_number: 1,
@@ -86,8 +86,7 @@ test("footprint lists hide single-digit view counts while retaining navigation a
       .get(),
     Array.from({ length: 10 }, (_, index) => String(index + 1)),
   );
-  assert.equal($(".footprint-views").length, 1);
-  assert.equal($(".footprint-views strong").text(), "10");
+  assert.equal($(".footprint-views").length, 0);
   assert.equal($(".directory-related-count").length, 10);
   assert.equal($("a.footprint-shop-action").length, 20);
 
@@ -108,7 +107,7 @@ test("footprint lists hide single-digit view counts while retaining navigation a
         type: "shop",
         rows: [
           {
-            rank: { ...rank, ranking: "trend", id: shop.id },
+            rank: { ...rank, ranking: "trend", id: shop.id, recent_views: 12 },
             item: shop,
             relatedCount: 5,
           },

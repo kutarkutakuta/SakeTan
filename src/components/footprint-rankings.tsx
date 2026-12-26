@@ -21,10 +21,8 @@ import { supabase } from "@/lib/supabase/browser";
 
 const rankingLabels = { trend: "最近の急上昇", total: "累計閲覧数" } as const;
 type RankingKind = keyof typeof rankingLabels;
-const numberFormat = new Intl.NumberFormat("ja-JP");
 const pageSize = 10;
 const shoppingTrendRankLimit = 10;
-const minimumVisibleViews = 10;
 type RankingRow = {
   rank: FootprintRank;
   item: DirectoryItem;
@@ -236,8 +234,6 @@ export function FootprintRankingList({
         <ol className="footprint-ranking-list">
           {visibleRows.map(({ rank, item, relatedCount }, index) => {
             const rankNumber = (page - 1) * pageSize + index + 1;
-            const viewCount = trend ? rank.recent_views : rank.views;
-            const showViews = viewCount >= minimumVisibleViews;
             const mapLink = (
               <a
                 href={mapReturnPath(
@@ -265,27 +261,17 @@ export function FootprintRankingList({
                   error={false}
                   titleAction={type === "shop" ? mapLink : undefined}
                   footer={
-                    (type === "brand" || showViews) && (
+                    type === "brand" && (
                       <div className="footprint-record-meta">
-                        {type === "brand" && (
-                          <>
-                            <Link
-                              href={`/shops?${new URLSearchParams({ brand_id: rank.id })}`}
-                              className="footprint-shop-action"
-                              prefetch={false}
-                            >
-                              <NavigationIcon name="shop" size={20} />
-                              取扱店舗
-                            </Link>
-                            {mapLink}
-                          </>
-                        )}
-                        {showViews && (
-                          <span className="footprint-views">
-                            <strong>{numberFormat.format(viewCount)}</strong>
-                            <span>閲覧</span>
-                          </span>
-                        )}
+                        <Link
+                          href={`/shops?${new URLSearchParams({ brand_id: rank.id })}`}
+                          className="footprint-shop-action"
+                          prefetch={false}
+                        >
+                          <NavigationIcon name="shop" size={20} />
+                          取扱店舗
+                        </Link>
+                        {mapLink}
                       </div>
                     )
                   }

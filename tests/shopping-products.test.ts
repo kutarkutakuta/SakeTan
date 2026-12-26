@@ -63,6 +63,12 @@ test("ranking cards prefer regular brands, use distinct brands first, and fill a
     ["赤武-0", "赤武-1", "新政-0", "新政-1", "赤武-2", "新政-2"],
   );
   assert.equal(rankingShoppingCards([group("赤武", 7)], lower).length, 6);
+  assert.deepEqual(
+    rankingShoppingCards([premium, regular, other], lower, 12).map(
+      ({ product }) => product.id,
+    ),
+    ["赤武-0", "鍋島-0", "赤武-1", "新政-0", "新政-1", "赤武-2", "新政-2"],
+  );
 });
 
 test("sake cards extract the grade and bottle size without interpreting other numbers as a volume", () => {

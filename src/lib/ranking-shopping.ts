@@ -11,6 +11,7 @@ export const rankingPreferredProductsPerBrand = 2;
 export function rankingShoppingCards(
   groups: readonly { brand: string; products: ShoppingProduct[] }[],
   lowerPriority: ReadonlySet<string>,
+  limit = rankingProductLimit,
 ) {
   const cards: { brand: string; product: ShoppingProduct }[] = [];
   const preferred = groups.filter(
@@ -20,16 +21,20 @@ export function rankingShoppingCards(
     lowerPriority.has(normalizeShoppingText(brand)),
   );
   const orderedGroups = [preferred, deferred];
+  const maxProductsPerBrand = Math.max(
+    0,
+    ...groups.map(({ products }) => products.length),
+  );
   for (const [start, end] of [
     [0, rankingPreferredProductsPerBrand],
-    [rankingPreferredProductsPerBrand, rankingProductLimit],
+    [rankingPreferredProductsPerBrand, maxProductsPerBrand],
   ]) {
     for (const matching of orderedGroups) {
       for (let position = start; position < end; position++) {
         for (const { brand, products } of matching) {
           const product = products[position];
           if (product) cards.push({ brand, product });
-          if (cards.length === rankingProductLimit) return cards;
+          if (cards.length === limit) return cards;
         }
       }
     }
