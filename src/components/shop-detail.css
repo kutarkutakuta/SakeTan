@@ -1,9 +1,11 @@
+:root {
+  --shop-comment-width: min(390px, 42vw);
+}
 .shop-detail-page,
 .shop-detail-comment-panel {
   --shop-paper: var(--bg);
   --shop-rule: var(--line);
   --shop-comment-surface: #fcf8ef;
-  --shop-comment-width: min(390px, 42vw);
   color: var(--ink);
   background: var(--shop-paper);
 }
@@ -736,6 +738,12 @@
 @media (min-width: 801px) {
   .shop-detail-page[data-comments-open="true"] {
     padding-right: var(--shop-comment-width);
+  }
+  body:has(.shop-detail-page[data-comments-open="true"]) > footer {
+    position: relative;
+    right: calc(var(--shop-comment-width) / 2);
+    width: calc(100% - var(--shop-comment-width));
+    padding-inline: clamp(16px, 2.5vw, 36px);
   }
   .shop-visit-editor {
     inset-inline: 16px;
