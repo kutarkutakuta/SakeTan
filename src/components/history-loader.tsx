@@ -817,12 +817,11 @@ export function HistoryContent({
   }, [load]);
 
   const params = new URLSearchParams(query);
+  const requestedActor = params.get("actor");
   const actor: HistoryActor =
-    params.get("actor") === "non_admin"
-      ? "non_admin"
-      : params.get("actor") === "self"
-        ? "self"
-        : "all";
+    requestedActor === "all" || requestedActor === "self"
+      ? requestedActor
+      : "non_admin";
   const target = params.get("type") ?? "";
   const from = params.get("from");
   const to = params.get("to");
@@ -835,7 +834,7 @@ export function HistoryContent({
     : !params.has("id");
   const changeFilter = (key: "actor" | "type", value: string) => {
     const next = new URLSearchParams(query);
-    if (value && value !== "all") next.set(key, value);
+    if (value) next.set(key, value);
     else next.delete(key);
     next.delete("page");
     setDayOpen({});

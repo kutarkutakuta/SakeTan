@@ -112,7 +112,7 @@ export async function GET(request: Request) {
   const shopId = requestedShopId ? z.uuid().safeParse(requestedShopId) : null;
   if (shopId && !shopId.success)
     return Response.json({ error: "酒屋IDが不正です" }, { status: 400 });
-  const requestedActor = searchParams.get("actor") ?? "all";
+  const requestedActor = searchParams.get("actor") ?? "non_admin";
   if (!actorFilters.has(requestedActor))
     return Response.json({ error: "ユーザー条件が不正です" }, { status: 400 });
   const requestedDay = searchParams.get("day");
