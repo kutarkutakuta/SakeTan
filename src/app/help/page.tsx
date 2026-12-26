@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { BrandIllustration } from "@/components/brand-illustration";
 import { HelpAccountLink } from "@/components/help-account-link";
+import { FootprintIcon } from "@/components/footprint-icon";
+import { LedgerPrivateIcon } from "@/components/ledger-options";
 import {
   ArrowDown,
   ArrowRight,
@@ -20,9 +22,15 @@ const sectionLinks = [
   ["marker-colors-title", "地図のマーカー"],
   ["brand-ranking-title", "銘柄の色と並び順"],
   ["usage-title", "ログインと使い方"],
+  ["ledger-guide-title", "酒帳の使い方"],
   ["contribute", "酒屋・酒蔵の皆さまへ"],
   ["contact", "お問い合わせ"],
 ] as const;
+
+function numberedSectionLabel(id: (typeof sectionLinks)[number][0]) {
+  const index = sectionLinks.findIndex(([sectionId]) => sectionId === id);
+  return `${index + 1}. ${sectionLinks[index][1]}`;
+}
 
 export const metadata: Metadata = {
   alternates: { canonical: "/help" },
@@ -43,24 +51,25 @@ export default function HelpPage() {
               さけのありか
             </span>
             」
-            は、飲みたい日本酒から取扱店舗を探したり、近くの酒屋から取扱銘柄を探したりできる、
-            みんなで育てる酒屋マップです。
+            は、みんなで作る酒屋マップです。飲みたい日本酒の取扱店舗や近くの酒屋を探せます。訪れた酒屋や購入した日本酒は「酒帳」に記録できます。
           </p>
         </div>
         <BrandIllustration />
       </section>
 
       <nav className="help-section-links" aria-label="ページ内メニュー">
-        {sectionLinks.map(([id, label]) => (
+        {sectionLinks.map(([id]) => (
           <a key={id} href={`#${id}`}>
-            {label}
+            {numberedSectionLabel(id)}
             <ArrowDown size={16} aria-hidden="true" />
           </a>
         ))}
       </nav>
 
       <section className="info-section" aria-labelledby="important-title">
-        <h2 id="important-title">はじめに知ってほしいこと</h2>
+        <h2 id="important-title">
+          {numberedSectionLabel("important-title")}
+        </h2>
         <div className="help-callout-grid">
           <article className="help-callout help-callout-community">
             <div className="help-callout-heading">
@@ -115,7 +124,9 @@ export default function HelpPage() {
       </section>
 
       <section className="info-section" aria-labelledby="marker-colors-title">
-        <h2 id="marker-colors-title">地図に表示される銘柄数の色</h2>
+        <h2 id="marker-colors-title">
+          {numberedSectionLabel("marker-colors-title")}
+        </h2>
         <p className="info-section-intro">
           地図上の店マークと店名の右上にある銘柄数バッジは、登録済みの取扱銘柄数に応じて以下の色で表示します。0件は取扱情報が未登録のためグレーで表示します。
         </p>
@@ -184,7 +195,9 @@ export default function HelpPage() {
       </section>
 
       <section className="info-section" aria-labelledby="brand-ranking-title">
-        <h2 id="brand-ranking-title">銘柄の色と並び順について</h2>
+        <h2 id="brand-ranking-title">
+          {numberedSectionLabel("brand-ranking-title")}
+        </h2>
         <p className="info-section-intro">
           マップの酒屋一覧では、さけのわのランキングに応じて銘柄タグの色が変わります。
         </p>
@@ -223,7 +236,9 @@ export default function HelpPage() {
       </section>
 
       <section className="info-section" aria-labelledby="usage-title">
-        <h2 id="usage-title">ログインは必要なときだけ</h2>
+        <h2 id="usage-title">
+          {numberedSectionLabel("usage-title")}
+        </h2>
         <p className="info-section-intro">
           探す・見る・取扱情報の更新や酒帳への記帳は、ログインせず利用できます。ログインすると酒帳を別の端末でも利用できます。
         </p>
@@ -244,9 +259,9 @@ export default function HelpPage() {
                 <span>酒屋の取扱銘柄を確認し、取扱状況を更新できます。</span>
               </li>
               <li>
-                <strong>匿名でコメントする</strong>
+                <strong>酒帳に記帳する</strong>
                 <span>
-                  お店を訪ねたときの様子や、見かけた銘柄を共有できます。
+                  訪れた酒屋や購入した日本酒を記録し、コメントを添えられます。
                 </span>
               </li>
               <li>
@@ -267,13 +282,14 @@ export default function HelpPage() {
                 <span>新しい酒屋の追加や、掲載情報の修正ができます。</span>
               </li>
               <li>
-                <strong>表示名でコメントする</strong>
+                <strong>表示名で記帳する</strong>
                 <span>自分の表示名とプロフィール画像で記帳できます。</span>
               </li>
               <li>
-                <strong>酒帳を引き継ぐ</strong>
+                <strong>別の端末でも酒帳を使う</strong>
                 <span>
-                  ログイン前の酒帳と操作履歴を引き継ぎ、別の端末でも確認できます。
+                  同じアカウントでログインすれば、別の端末でも同じ酒帳を使えます。
+                  ログイン前の記帳も引き継げます。
                 </span>
               </li>
             </ul>
@@ -284,12 +300,42 @@ export default function HelpPage() {
         </div>
       </section>
 
+      <section className="info-section" aria-labelledby="ledger-guide-title">
+        <h2 id="ledger-guide-title">
+          {numberedSectionLabel("ledger-guide-title")}
+        </h2>
+        <div className="policy-section help-ledger-guide">
+          <p>
+            酒屋のページで、購入した日本酒を選んで記帳でき、記録は
+            <Link href="/my-ledger">「わたしの酒帳」</Link>で振り返れます。
+          </p>
+          <ul>
+            <li>
+              <FootprintIcon size={18} aria-hidden="true" />
+              <span>
+                「<strong>行った</strong>
+                」にチェックすると、地図に足跡を残せます。
+                足跡だけ残すこともできます。
+              </span>
+            </li>
+            <li>
+              <LedgerPrivateIcon />
+              <span>
+                公開したくないときは「<strong>内緒</strong>」にチェックします。
+              </span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <section
         id="contribute"
         className="info-section"
         aria-labelledby="contribute-title"
       >
-        <h2 id="contribute-title">酒屋・酒蔵の皆さまへ</h2>
+        <h2 id="contribute-title">
+          {numberedSectionLabel("contribute")}
+        </h2>
         <p className="info-section-intro">
           さけのありかでは、情報提供を歓迎しております。お寄せいただいた情報は、内容を確認のうえ掲載に反映します。
         </p>
@@ -336,7 +382,9 @@ export default function HelpPage() {
         className="info-section"
         aria-labelledby="contact-title"
       >
-        <h2 id="contact-title">お問い合わせ</h2>
+        <h2 id="contact-title">
+          {numberedSectionLabel("contact")}
+        </h2>
         <p className="info-section-intro">
           InstagramのDMでご連絡ください。情報提供や掲載に関するご依頼は、店舗名または酒蔵名、所在地、ご用件を添えてお送りください。
         </p>

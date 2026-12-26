@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Instagram } from "lucide-react";
 // Use the original font weights without synthetic bold.
 import "@fontsource/zen-old-mincho/500.css";
 import "@fontsource/zen-old-mincho/700.css";
@@ -18,7 +20,7 @@ const socialImage = {
 };
 const title = "みんなで作る酒屋マップ - さけのありか";
 const description =
-  "飲みたい酒から酒屋を探せる。近くの酒屋から酒を探せる。みんなで作る日本酒銘柄と酒販店の取扱情報。";
+  "さけのありかは、みんなで作る酒屋マップです。飲みたい日本酒の取扱店舗や近くの酒屋を探せます。訪れた酒屋や購入した日本酒は「酒帳」に記録できます。";
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
@@ -59,6 +61,19 @@ export default function Layout({
           <MapPageNavigation ready={configured()}>{children}</MapPageNavigation>
           <footer>
             <p className="footer-tagline">酒が見つかる。店が見つかる。</p>
+            <nav className="footer-links" aria-label="サイトのご案内">
+              <Link href="/help">このサイトについて</Link>
+              <Link href="/privacy">プライバシーポリシー</Link>
+            </nav>
+            <a
+              className="footer-instagram"
+              href="https://www.instagram.com/sakenoarika/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="公式Instagram（新しいタブで開く）"
+            >
+              <Instagram size={18} aria-hidden="true" />
+            </a>
           </footer>
         </ToastProvider>
       </body>

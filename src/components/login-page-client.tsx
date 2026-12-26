@@ -72,11 +72,11 @@ export function LoginPageClient() {
             </li>
             <li>
               <Check size={18} aria-hidden="true" />
-              表示名・プロフィール画像で記帳やコメント
+              表示名で記帳
             </li>
             <li>
               <Check size={18} aria-hidden="true" />
-              酒帳や操作履歴を引き継ぎ、別の端末でも利用
+              別の端末でも酒帳を利用
             </li>
           </ul>
           <p className="login-benefits-link">

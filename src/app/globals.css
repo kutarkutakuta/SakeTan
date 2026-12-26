@@ -234,9 +234,10 @@ footer {
   max-width: 1440px;
   margin: auto;
   padding: 12px 24px;
-  display: flex;
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
   color: var(--muted);
   font-size: 14px;
@@ -244,6 +245,24 @@ footer {
 .footer-tagline {
   color: var(--text);
   font-weight: 500;
+}
+.footer-links {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.footer-links a {
+  color: inherit;
+}
+.footer-instagram {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: inherit;
+}
+.footer-links a:is(:hover, :focus-visible),
+.footer-instagram:is(:hover, :focus-visible) {
+  color: var(--link-color);
 }
 .header {
   position: sticky;
@@ -2304,6 +2323,21 @@ nav {
 }
 .policy-section li + li {
   margin-top: 6px;
+}
+.help-ledger-guide ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.help-ledger-guide li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+.help-ledger-guide li > :is(img, svg) {
+  justify-self: center;
+  margin-top: 4px;
 }
 .policy-section a {
   color: var(--link-color);
@@ -6427,11 +6461,13 @@ button.instagram-profile-thumbnail:hover {
     pointer-events: none;
   }
   footer {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 2px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
     padding: 10px 14px;
-    font-size: 14px;
+  }
+  .footer-links {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-content: flex-end;
   }
   .explore + footer {
     display: none;
