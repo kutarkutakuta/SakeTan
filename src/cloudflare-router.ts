@@ -19,6 +19,8 @@ export default {
   },
   async fetch(request: Request, env: Env, ctx: unknown) {
     const url = new URL(request.url);
+    if (url.pathname === "/auth/login" && request.method !== "POST")
+      return new Response(null, { status: 405, headers: { Allow: "POST" } });
     if (
       url.pathname.startsWith("/auth/") ||
       url.pathname === "/api/instagram/recent-posts" ||

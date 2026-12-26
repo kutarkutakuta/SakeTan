@@ -52,7 +52,7 @@ import {
   type MapView,
 } from "@/lib/map-view";
 import { mapBoundsCenter, visibleShopList } from "@/lib/shop-order";
-import { mapShopCountLabel, mapShopLimit } from "@/lib/shop-api";
+import { mapShopCountLabel, mapShopLimit, type MapBrand } from "@/lib/shop-api";
 import type { Brand, Bounds, Shop } from "@/lib/types";
 import { loadVisitedShopIds, type VisitFilter } from "@/lib/shop-visits";
 
@@ -152,7 +152,7 @@ export function Home({
   );
   const [results, setResults] =
     useState<ExploreSearchResult>(emptySearchResults);
-  const [brand, setBrand] = useState<Brand | null>(initialBrand);
+  const [brand, setBrand] = useState<MapBrand | null>(initialBrand);
   const [region, setRegion] = useState(initialRegion);
   const regionRef = useRef(initialRegion);
   const [picker, setPicker] = useState<ExplorePickerMode | null>(null);
@@ -235,6 +235,7 @@ export function Home({
   }, [results.shops, visibleShops]);
   const {
     allBrands: allListBrands,
+    cardDetails,
     brandTotals: shopBrandTotals,
     brandPreviews: listBrands,
     collapseBrands,
@@ -282,7 +283,7 @@ export function Home({
   useEffect(() => cancelAreaSearch, [cancelAreaSearch]);
   const loadShops = useCallback(
     async (
-      filter: Brand | null,
+      filter: MapBrand | null,
       area?: Bounds,
       keepSelection = false,
       listCenter?: [number, number],
@@ -575,7 +576,7 @@ export function Home({
       if (seq === searchSequence.current) setLoadingMoreSearchShops(false);
     }
   }
-  function chooseBrand(value: Brand | null) {
+  function chooseBrand(value: MapBrand | null) {
     if (value) setMobileSearchOpen(true);
     setBrand(value);
     setSelected(null);
@@ -626,7 +627,7 @@ export function Home({
     );
   }
 
-  function chooseBrandFromShop(value: Brand) {
+  function chooseBrandFromShop(value: MapBrand) {
     chooseBrand(value);
     setQuery(value.name);
     setHideSearchResults(true);
@@ -916,7 +917,7 @@ export function Home({
                     onToggleBrands={() => void toggleShopBrands(s.id)}
                     preview={preview}
                     selected={selected === s.id}
-                    shop={s}
+                    shop={{ ...s, ...cardDetails[s.id] }}
                     shopHref={shopPagePath(s.id)}
                     visited={visitedIds?.has(s.id)}
                   />

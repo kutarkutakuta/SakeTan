@@ -37,6 +37,8 @@ export async function browserApi(
     return (await import("./routes/search/route")).GET(request);
   if (path === "/api/shops")
     return (await import("./routes/shops/route")).GET(request);
+  if (path === "/api/shops/cards")
+    return (await import("./routes/shops/cards/route")).GET(request);
   if (path === "/api/shops/brand-totals")
     return (await import("./routes/shops/brand-totals/route")).GET(request);
   if (path === "/api/shops/brands")

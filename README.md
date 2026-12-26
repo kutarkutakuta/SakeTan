@@ -35,7 +35,9 @@ Cloudflare用のビルドは `npm run build:cloudflare` です。静的ページ
 
 ビルド前のサイトマップ生成は `NEXT_PUBLIC_SUPABASE_URL` と `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` で公開情報を取得します。`SUPABASE_SECRET_KEY` は不要です。Supabaseが `JWT issued at future` を返した場合は、同じ取得ページを1秒・2秒・4秒後に再試行します。解消しなければビルドを停止し、不完全なサイトマップで上書きしません。取込・更新用の管理スクリプトには引き続き `SUPABASE_SECRET_KEY` が必要です。
 
-同じ取得処理で `.generated/public-details.json` に公開用のスナップショットを作り、`generateStaticParams` と `generateMetadata` が参照します。詳細ページは `dynamicParams = false`、`dynamic = "error"` とし、リクエスト時SSR・ISRを行いません。表示後は既存のブラウザー処理で最新データに更新します。新規登録や変更を検索エンジン向けHTMLにも反映するには再ビルド・デプロイが必要です。`npm run dev` では公開詳細URLを `/detail-shell` へ内部転送し、申請中・新規登録の情報も再ビルドなしでブラウザーから取得します。公開詳細の静的HTMLを確認する場合は `npm run build` と `npm start` を使ってください。Cloudflareビルド後は `npm run verify:static-seo` で全詳細HTMLを検証できます。アセット合計がWorkers Free上限の20,000ファイルを超える場合はビルドを停止し、有料化を自動的に要求しません。
+取扱銘柄の差分取得には `202612260001_shop_brand_build_manifest.sql` を適用し、[Cloudflare Workers の Build cache](https://developers.cloudflare.com/workers/ci-cd/builds/build-caching/) を有効にします。初回とキャッシュ消失時は全件取得します。次回からは店舗ごとの照合値を `.next/cache/saketan/shop-brands-v1.json` の内容と比較し、取扱情報が変わった店舗だけを再取得します。全銘柄が消えた店舗はキャッシュから除外します。照合値が一致しない場合は一度再試行し、再び不一致ならビルドを停止します。RPC未適用時は従来の全件取得で動作します。
+
+店舗・銘柄・酒蔵・公開記帳の件数は毎回取得し、取扱情報と合わせて全ページを生成します。`.generated/public-details.json` に公開用のスナップショットを作り、`generateStaticParams` と `generateMetadata` が参照します。詳細ページは `dynamicParams = false`、`dynamic = "error"` とし、リクエスト時SSR・ISRを行いません。表示後は既存のブラウザー処理で最新データに更新します。新規登録や変更を検索エンジン向けHTMLにも反映するには再ビルド・デプロイが必要です。`npm run dev` では公開詳細URLを `/detail-shell` へ内部転送し、申請中・新規登録の情報も再ビルドなしでブラウザーから取得します。公開詳細の静的HTMLを確認する場合は `npm run build` と `npm start` を使ってください。Cloudflareビルド後は `npm run verify:static-seo` で全詳細HTMLを検証できます。アセット合計がWorkers Free上限の20,000ファイルを超える場合はビルドを停止し、有料化を自動的に要求しません。
 
 ## セットアップ
 

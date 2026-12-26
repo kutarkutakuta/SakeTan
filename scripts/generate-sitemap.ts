@@ -1,12 +1,9 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { publicClient, paged } from "./supabase-admin";
+import { loadBuildRelations } from "./build-relations";
 import type { Brand, Brewery } from "../src/lib/types";
-import {
-  buildPublicDetails,
-  type PublicShop,
-  type PublicRelation,
-} from "./public-details";
+import { buildPublicDetails, type PublicShop } from "./public-details";
 
 const siteUrl = (process.env.SITE_URL ?? "https://xn--l8jsqp0k5g.jp").replace(
   /\/$/u,
@@ -58,6 +55,7 @@ ${urls}
 export function toRobotsTxt() {
   return `User-agent: *
 Allow: /
+Disallow: /auth/
 Disallow: /account
 Disallow: /my-ledger
 Disallow: /admin
@@ -111,17 +109,7 @@ async function generateSitemap() {
         .order("id")
         .range(from, to),
     ),
-    paged<PublicRelation>((from, to) =>
-      db
-        .from("shop_brands")
-        .select(
-          "id,shop_id,brand_id,is_active,status,first_seen_at,last_seen_at,updated_at",
-        )
-        .eq("is_active", true)
-        .in("status", ["available", "unavailable"])
-        .order("id")
-        .range(from, to),
-    ),
+    loadBuildRelations(db),
     paged<{ shop_id: string }>((from, to) =>
       db
         .from("shop_comments")

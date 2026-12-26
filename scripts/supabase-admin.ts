@@ -22,6 +22,22 @@ export function publicClient() {
   return scriptClient("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
 }
 
+export async function readWithRetry<
+  T extends { error: { message: string } | null },
+>(
+  read: () => PromiseLike<T>,
+  wait: (milliseconds: number) => Promise<unknown> = sleep,
+) {
+  let result = await read();
+  // API keys can be translated into short-lived JWTs by Supabase.
+  for (const delay of [1000, 2000, 4000]) {
+    if (!result.error?.message.includes("JWT issued at future")) break;
+    await wait(delay);
+    result = await read();
+  }
+  return result;
+}
+
 export async function paged<T>(
   read: (
     from: number,
@@ -31,15 +47,10 @@ export async function paged<T>(
 ) {
   const rows: T[] = [];
   for (let from = 0; ; from += 1000) {
-    let result = await read(from, from + 999);
-    // API keys can be translated into short-lived JWTs by Supabase. Retry
-    // clock skew on the same read without skipping or duplicating a page.
-    for (const delay of [1000, 2000, 4000]) {
-      if (!result.error?.message.includes("JWT issued at future")) break;
-      await wait(delay);
-      result = await read(from, from + 999);
-    }
-    const { data, error } = result;
+    const { data, error } = await readWithRetry(
+      () => read(from, from + 999),
+      wait,
+    );
     if (error) throw new Error(error.message);
     rows.push(...(data ?? []));
     if (!data || data.length < 1000) break;

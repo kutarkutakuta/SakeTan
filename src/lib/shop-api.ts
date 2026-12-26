@@ -1,4 +1,27 @@
 import { z } from "zod";
+import type { Brand, Shop } from "./types";
+
+export type ShopCardDetails = Pick<
+  Shop,
+  | "id"
+  | "google_place_id"
+  | "official_website_url"
+  | "online_shop_url"
+  | "social_urls"
+  | "instagram_profile"
+  | "icon"
+>;
+
+export type MapBrand = Pick<
+  Brand,
+  | "id"
+  | "name"
+  | "registration_status"
+  | "sakenowa_rank"
+  | "sakenowa_area_rank"
+  | "sakenowa_area_name"
+>;
+export type ShopBrandPreview = { brands: MapBrand[]; total: number };
 
 export const mapShopLimit = 200;
 

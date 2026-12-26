@@ -8,7 +8,8 @@ import {
   sortShopBrands,
   type BrandCatalogSort,
 } from "@/lib/brand-index";
-import type { Brand, ShopBrand } from "@/lib/types";
+import type { Brand } from "@/lib/types";
+import type { PublicShopBrand } from "@/lib/public-detail";
 import { errorMessage, fetchJson } from "@/lib/client";
 import { masterDetailHref } from "@/lib/master-navigation";
 import {
@@ -38,7 +39,7 @@ export function ShopBrandList({
   visitSelection,
 }: {
   description?: string;
-  items: ShopBrand[];
+  items: PublicShopBrand[];
   shopId: string;
   visitSelection?: {
     selected: ReadonlyMap<string, Brand>;
@@ -124,7 +125,7 @@ export function ShopBrandList({
     );
   }, [matchingSearch, items, selectedPrefectures, sort, query]);
 
-  function renderBrand(brand: Brand, relation?: ShopBrand) {
+  function renderBrand(brand: Brand, relation?: PublicShopBrand) {
     const brewery = brand.breweries;
     const prefecture = brewery?.prefecture;
     const unavailable = relation?.status === "unavailable";
@@ -133,7 +134,7 @@ export function ShopBrandList({
     return (
       <div
         className={`brand-item shop-brand-item has-brand-art${unavailable ? " is-unavailable" : ""}${selecting ? " visit-selectable" : ""}`}
-        key={relation?.id ?? brand.id}
+        key={brand.id}
         data-visit-selected={visitSelection?.selected.has(brand.id)}
       >
         {visitSelection && (

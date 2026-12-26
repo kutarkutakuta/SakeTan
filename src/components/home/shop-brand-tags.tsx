@@ -1,6 +1,5 @@
-import type { Brand } from "@/lib/types";
+import type { MapBrand, ShopBrandPreview } from "@/lib/shop-api";
 import { BrandTag } from "@/components/brand-tag";
-import type { ShopBrandPreview } from "./use-shop-metadata";
 
 export function ShopBrandTags({
   brands,
@@ -11,10 +10,10 @@ export function ShopBrandTags({
   preview,
   shopId,
 }: {
-  brands?: Brand[];
+  brands?: MapBrand[];
   expanded: boolean;
   loading: boolean;
-  onBrandSelect: (brand: Brand) => void;
+  onBrandSelect: (brand: MapBrand) => void;
   onToggle: () => void;
   preview?: ShopBrandPreview;
   shopId: string;

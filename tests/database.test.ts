@@ -2,6 +2,8 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
+import { relationFingerprint } from "../scripts/build-relations";
+import type { PublicRelation } from "../scripts/public-details";
 import { compareShopBrands } from "../src/lib/shop-brand-order";
 import { directoryFilters, directoryPage } from "../src/lib/directory-index";
 import type { Brand } from "../src/lib/types";
@@ -649,6 +651,49 @@ before(async () => {
   ]);
 });
 after(() => db.close());
+test("anonymous build manifest matches the ordered public rows and drops empty shops", async () => {
+  await db.exec("reset role; begin; set local timezone = 'UTC'");
+  try {
+    const id = await scalar(
+      "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude) values('差分検証店','さぶん','東京都','千代田区',35.6,139.7) returning id",
+    );
+    await db.query(
+      `insert into public.shop_brands(shop_id,brand_id,status,last_seen_at,is_active)
+       values ($1,$2,'available',null,true),($1,$3,'unavailable','2026-12-01',true),
+              ($1,$4,'incorrect',null,true),($1,$5,'available',null,false)`,
+      [id, brand, otherBrand, thirdBrand, invalidBrand],
+    );
+    const verify = async (count: number) => {
+      await asUser(null);
+      const manifest = await scalar<Record<string, string>>(
+        "select public.shop_brand_build_manifest()",
+      );
+      const rows = await scalar<PublicRelation[]>(
+        `select coalesce(json_agg(r),'[]') from (
+          select shop_id,brand_id,status,last_seen_at,updated_at
+          from public.shop_brands where shop_id=$1 and is_active
+          and status in ('available','unavailable') order by id
+        ) r`,
+        [id],
+      );
+      assert.equal(rows.length, count);
+      assert.equal(manifest[id], count ? relationFingerprint(rows) : undefined);
+      await db.exec("reset role");
+      return manifest[id];
+    };
+    const before = await verify(2);
+    await db.query(
+      "update public.shop_brands set last_seen_at='2026-12-02' where shop_id=$1 and brand_id=$2",
+      [id, brand],
+    );
+    assert.notEqual(await verify(2), before);
+    await db.query("delete from public.shop_brands where shop_id=$1", [id]);
+    await verify(0);
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
+
 test("stored brand shop counts track batch, shop visibility, relinking and deletion without brand history", async () => {
   await asUser(admin);
   await db.exec("reset role; begin");

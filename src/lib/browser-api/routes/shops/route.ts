@@ -1,11 +1,6 @@
 import { supabase } from "@/lib/supabase/browser";
 import { z } from "zod";
 import { mapShopLimit } from "@/lib/shop-api";
-import {
-  shopInstagramProfileFields,
-  withShopIcon,
-} from "@/lib/shop-instagram-profile";
-import type { Shop } from "@/lib/types";
 const schema = z.object({
   visit_filter: z.enum(["visited", "unvisited"]).optional(),
   brand_id: z.uuid().optional(),
@@ -35,28 +30,26 @@ export async function GET(request: Request) {
     Object.entries(filters).map(([k, v]) => ["p_" + k, v]),
   );
   try {
-    const { data, error, count } = await withShopIcon(
-      `id,name,name_kana,prefecture,city,latitude,longitude,google_place_id,geocode_source,geocoded_at,is_active,seeking_brand_info,official_website_url,online_shop_url,social_urls,${shopInstagramProfileFields}`,
-      (fields) => {
-        const query = db
-          .rpc(
-            visit_filter ? "search_shops_by_footprint" : "search_shops",
-            visit_filter ? { ...params, p_visit_filter: visit_filter } : params,
-            { count: "exact" },
-          )
-          .select(fields);
-        if (prefecture) query.eq("prefecture", prefecture);
-        if (city?.endsWith("市")) query.like("city", `${city}%`);
-        else if (city) query.eq("city", city);
-        return query
-          .order("name")
-          .order("id")
-          .limit(mapShopLimit)
-          .abortSignal(request.signal);
-      },
-    );
+    // Load links and icons separately for the cards actually shown in the list.
+    const query = db
+      .rpc(
+        visit_filter ? "search_shops_by_footprint" : "search_shops",
+        visit_filter ? { ...params, p_visit_filter: visit_filter } : params,
+        { count: "exact" },
+      )
+      .select(
+        "id,name,name_kana,prefecture,city,latitude,longitude,is_active,seeking_brand_info",
+      );
+    if (prefecture) query.eq("prefecture", prefecture);
+    if (city?.endsWith("市")) query.like("city", `${city}%`);
+    else if (city) query.eq("city", city);
+    const { data, error, count } = await query
+      .order("name")
+      .order("id")
+      .limit(mapShopLimit)
+      .abortSignal(request.signal);
     if (error) throw error;
-    const shops = (data ?? []) as unknown as Shop[];
+    const shops = data ?? [];
     return Response.json({ shops, total: count ?? shops.length });
   } catch {
     return Response.json(

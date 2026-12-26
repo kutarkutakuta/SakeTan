@@ -28,13 +28,10 @@ test("public snapshot links only listed records and distinguishes available rela
     is_active: true,
   };
   const relation: PublicRelation = {
-    id: "relation",
     shop_id: "shop",
     brand_id: "brand",
-    is_active: true,
     status: "available",
-    first_seen_at: null,
-    last_seen_at: null,
+    last_seen_at: "2026-10-30",
     updated_at: "2026-11-01T00:00:00Z",
   };
   for (const status of ["available", "unavailable"] as const) {
@@ -44,15 +41,20 @@ test("public snapshot links only listed records and distinguishes available rela
       [brewery],
       [
         { ...relation, status },
-        { ...relation, id: "disabled", is_active: false },
-        { ...relation, id: "incorrect", status: "incorrect" },
-        { ...relation, id: "missing-brand", brand_id: "not-public" },
-        { ...relation, id: "missing-shop", shop_id: "not-public" },
+        { ...relation, is_active: false },
+        { ...relation, status: "incorrect" },
+        { ...relation, brand_id: "not-public" },
+        { ...relation, shop_id: "not-public" },
       ],
       [{ shop_id: "shop" }, { shop_id: "not-public" }],
     );
     assert.equal(snapshot.publicPostCount, 2);
     assert.equal(snapshot.shops.shop.relations.length, 1);
+    assert.equal(snapshot.shops.shop.relations[0].status, status);
+    assert.equal(
+      snapshot.shops.shop.relations[0].last_seen_at,
+      relation.last_seen_at,
+    );
     assert.equal(
       snapshot.shops.shop.relations[0].updated_at,
       relation.updated_at,

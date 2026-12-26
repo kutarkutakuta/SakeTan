@@ -1,14 +1,14 @@
 import { ChevronRight } from "lucide-react";
 import { FootprintIcon } from "@/components/footprint-icon";
 import { shopMarkerLevel } from "@/lib/shop-marker";
-import type { Brand, Shop } from "@/lib/types";
+import type { Shop } from "@/lib/types";
 import { googleMapsShopUrl } from "@/lib/utils";
 import { ShopBrandInfoNotice } from "@/components/shop-brand-info-notice";
 import { ShopCardArt } from "@/components/shop-card-art";
 import { MasterExternalLinks } from "@/components/master-external-links";
 import { ShopBrandTags } from "./shop-brand-tags";
 import { ShopCommentTrigger } from "./shop-comment-trigger";
-import type { ShopBrandPreview } from "./use-shop-metadata";
+import type { MapBrand, ShopBrandPreview } from "@/lib/shop-api";
 import { followMapShopLink } from "@/lib/map-view";
 
 export function ShopListCard({
@@ -31,12 +31,12 @@ export function ShopListCard({
   visited,
 }: {
   brandCount?: number;
-  brands?: Brand[];
+  brands?: MapBrand[];
   commentOpen: boolean;
   expanded: boolean;
   commentCount: number;
   loading: boolean;
-  onBrandSelect: (brand: Brand) => void;
+  onBrandSelect: (brand: MapBrand) => void;
   onCommentToggle: (anchor: HTMLElement) => void;
   onHighlight: (shopId: string | null) => void;
   onSelect: () => void;

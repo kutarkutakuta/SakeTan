@@ -6,7 +6,10 @@ import type {
 } from "../src/lib/public-detail";
 
 export type PublicShop = PublicShopData["shop"];
-export type PublicRelation = Omit<ShopBrand, "brands">;
+export type PublicRelation = Pick<
+  ShopBrand,
+  "shop_id" | "brand_id" | "status" | "last_seen_at" | "updated_at"
+> & { is_active?: boolean };
 
 export function buildPublicDetails(
   shops: PublicShop[],
@@ -47,13 +50,15 @@ export function buildPublicDetails(
   for (const relation of relations) {
     const shopData = snapshot.shops[relation.shop_id];
     const brandData = snapshot.brands[relation.brand_id];
-    if (!shopData || !brandData || !relation.is_active) continue;
+    if (!shopData || !brandData || relation.is_active === false) continue;
     if (relation.status !== "available" && relation.status !== "unavailable")
       continue;
     const brand = brandData.initial as Brand;
     if (brandData.brewery)
       shopData.relations.push({
-        ...relation,
+        status: relation.status,
+        last_seen_at: relation.last_seen_at,
+        updated_at: relation.updated_at,
         brands: { ...brand, breweries: brandData.brewery },
       });
     if (relation.status === "available") {

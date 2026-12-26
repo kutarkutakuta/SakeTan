@@ -22,13 +22,14 @@ export function LoginOptions({
   if (availableOptions.length === 0) return null;
 
   return (
-    <div className="login-options">
+    <form className="login-options" method="post" action="/auth/login">
+      <input type="hidden" name="next" value={next} />
       {availableOptions.map(([provider, name]) => (
-        <a
+        <button
           className="button ghost social-login"
-          href={
-            "/auth/login?" + new URLSearchParams({ provider, next }).toString()
-          }
+          type="submit"
+          name="provider"
+          value={provider}
           key={provider}
         >
           <ProviderIcon provider={provider} />
@@ -36,8 +37,8 @@ export function LoginOptions({
             {linking ? `${name}をログイン方法に追加` : `${name}でログイン`}
           </span>
           {!linking && <ChevronRight size={17} aria-hidden="true" />}
-        </a>
+        </button>
       ))}
-    </div>
+    </form>
   );
 }

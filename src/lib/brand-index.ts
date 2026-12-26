@@ -175,8 +175,8 @@ export function sortBrands(
   });
 }
 
-export function sortShopBrands(
-  items: ShopBrand[],
+export function sortShopBrands<T extends Pick<ShopBrand, "brands" | "updated_at">>(
+  items: T[],
   by: BrandCatalogSort,
   query = "",
 ) {

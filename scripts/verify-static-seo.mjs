@@ -101,7 +101,7 @@ for (const type of ["shops", "brands", "breweries"]) {
       }
       for (const relation of data.relations) {
         assert.ok(
-          $(`main a[href^='/brands/${relation.brand_id}']`).length,
+          $(`main a[href^='/brands/${relation.brands.id}']`).length,
           `brand link: ${path}`,
         );
       }

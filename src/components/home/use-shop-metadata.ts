@@ -5,14 +5,16 @@ import { errorMessage, fetchJson } from "@/lib/client";
 import { getMutationRevision, ReadCache } from "@/lib/read-cache";
 import { useDataRevision } from "@/components/use-data-revision";
 import type { Brand, Shop } from "@/lib/types";
+import type { ShopBrandPreview, ShopCardDetails } from "@/lib/shop-api";
 
-export type ShopBrandPreview = { brands: Brand[]; total: number };
-
+const cardCache = new ReadCache<ShopCardDetails>(60_000, 500);
 const previewCache = new ReadCache<ShopBrandPreview>(5 * 60_000, 500);
 const commentCache = new ReadCache<number>(60_000, 1000);
 const totalCache = new ReadCache<number>(60_000, 1000);
 const allBrandsCache = new ReadCache<Brand[]>(60_000, 30);
 
+const cardEndpoint = (ids: string[]) =>
+  `/api/shops/cards?ids=${encodeURIComponent(ids.join(","))}`;
 const previewEndpoint = (ids: string[]) =>
   `/api/shops/brands?ids=${encodeURIComponent(ids.join(","))}`;
 const commentEndpoint = (ids: string[]) =>
@@ -71,7 +73,7 @@ export function useShopMetadata(
   )
     .sort()
     .join(",");
-  const previewShopIds = visibleShops
+  const visibleShopIds = visibleShops
     .map((shop) => shop.id)
     .sort()
     .join(",");
@@ -81,8 +83,16 @@ export function useShopMetadata(
     .sort()
     .join(",");
 
+  const cardDetails = useCachedShopMetadata(
+    visibleShopIds,
+    cardCache,
+    cardEndpoint,
+    mutationRevision,
+    reportError,
+    "酒屋のリンクと画像を取得できませんでした",
+  );
   const brandPreviews = useCachedShopMetadata(
-    previewShopIds,
+    visibleShopIds,
     previewCache,
     previewEndpoint,
     mutationRevision,
@@ -149,6 +159,7 @@ export function useShopMetadata(
 
   return {
     allBrands,
+    cardDetails,
     brandTotals,
     brandPreviews,
     collapseBrands,

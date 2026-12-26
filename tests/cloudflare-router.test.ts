@@ -2,6 +2,18 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import router from "../src/cloudflare-router";
 
+test("old login links cannot start OAuth on GET or HEAD", async () => {
+  for (const method of ["GET", "HEAD"]) {
+    const response = await router.fetch(
+      new Request("https://example.com/auth/login?provider=google", { method }),
+      { ASSETS: { fetch: async () => new Response() } },
+      undefined,
+    );
+    assert.equal(response.status, 405);
+    assert.equal(response.headers.get("Allow"), "POST");
+  }
+});
+
 test("the former public footprint ranking URL redirects to shun", async () => {
   const response = await router.fetch(
     new Request("https://example.com/footprints?test=1"),

@@ -2,7 +2,7 @@ import {
   shopBrandRankingBand,
   shopBrandRankingLabel,
 } from "@/lib/shop-brand-order";
-import type { Brand } from "@/lib/types";
+import type { MapBrand } from "@/lib/shop-api";
 import type { ReactNode } from "react";
 
 export function BrandTag({
@@ -11,7 +11,7 @@ export function BrandTag({
   onClick,
   art,
 }: {
-  brand: Brand;
+  brand: MapBrand;
   art?: ReactNode;
 } & (
   { href?: string; onClick?: never } | { href?: never; onClick: () => void }
