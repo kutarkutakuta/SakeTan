@@ -14,7 +14,11 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { instagramUsername } from "@/lib/instagram-brand-review";
+import {
+  instagramUsername,
+  type InstagramPost,
+} from "@/lib/instagram-brand-review";
+import { instagramPermalink } from "@/lib/social-links";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
 import {
   loadBrandCatalog,
@@ -41,7 +45,11 @@ import { BrandCardArt } from "./brand-card-art";
 import { PostPageHeader } from "./post-page-header";
 import { ShopCommentPanel } from "./shop-comment-panel";
 import { useShopCommentThread } from "./shop-comments-loader";
-import { InstagramBrandDialog } from "./instagram-brand-dialog";
+import {
+  InstagramBrandDialog,
+  InstagramPostDetails,
+  type InstagramBrandRequest,
+} from "./instagram-brand-dialog";
 import {
   ShopBrandCopyDialog,
   type ShopBrandCopyDirection,
@@ -106,9 +114,10 @@ export function PostForm({
   const [working, setWorking] = useState<Set<string>>(new Set());
   const pendingAdds = useRef(new Set<string>());
   const [requestSource, setRequestSource] = useState<
-    "manual" | "instagram" | null
+    "manual" | InstagramBrandRequest | null
   >(null);
   const requestOpen = requestSource !== null;
+  const instagramRequest = requestSource === "manual" ? null : requestSource;
   const [commentOpen, setCommentOpen] = useState(false);
   const commentButtonRef = useRef<HTMLButtonElement>(null);
   const commentThread = useShopCommentThread(shop.id, commentOpen);
@@ -303,7 +312,7 @@ export function PostForm({
   async function addBrand(
     brand: Brand,
     onAdded?: () => void,
-    source?: "instagram",
+    source?: InstagramPost,
   ) {
     if (pendingAdds.current.has(brand.id)) return false;
     pendingAdds.current.add(brand.id);
@@ -315,9 +324,9 @@ export function PostForm({
           shop_id: shop.id,
           brand_id: brand.id,
           status: "available",
-          reason: null,
+          reason: instagramPermalink(source?.permalink) ?? null,
         },
-        source,
+        source ? "instagram" : undefined,
       );
       onRelationStatusChange(brand.id, "available");
       if (!source) showToast(`${brand.name}を「取扱あり」にしました`);
@@ -386,13 +395,14 @@ export function PostForm({
     }
   }
 
-  function openBrandRequest(source: "manual" | "instagram") {
-    setRequestBrandName("");
+  function openBrandRequest(source: "manual" | InstagramBrandRequest) {
+    const candidate = source === "manual" ? null : source;
+    setRequestBrandName(candidate?.suggestedBrandName ?? "");
     setRequestBrandKana("");
     setRequestBreweryId(null);
     setRequestBreweryName("");
     setRequestBreweryResults([]);
-    setRequestNote("");
+    setRequestNote(instagramPermalink(candidate?.post.permalink) ?? "");
     setRequestSource(source);
   }
 
@@ -422,7 +432,7 @@ export function PostForm({
           reason: requestNote.trim() || null,
           shop_id: shop.id,
         },
-        requestSource === "instagram" ? requestSource : undefined,
+        instagramRequest ? "instagram" : undefined,
       );
       const pendingBrand: Brand = {
         id: result.id,
@@ -572,13 +582,13 @@ export function PostForm({
           catalog={catalog}
           statuses={relationStatuses}
           open={!requestOpen}
-          onAdd={(brand) =>
+          onAdd={(brand, source) =>
             relationStatuses.get(brand.id) === "available"
               ? Promise.resolve(false)
-              : addBrand(brand, undefined, "instagram")
+              : addBrand(brand, undefined, source)
           }
           onClose={() => setInstagramOpen(false)}
-          onRequestBrand={() => openBrandRequest("instagram")}
+          onRequestBrand={openBrandRequest}
         />
       )}
       <BrandListFilters
@@ -780,6 +790,13 @@ export function PostForm({
                 void submitMissingBrand();
               }}
             >
+              {instagramRequest && (
+                <InstagramPostDetails
+                  summary="元投稿を見る"
+                  posts={[instagramRequest.post]}
+                  marksByPost={instagramRequest.marksByPost}
+                />
+              )}
               <div className="brand-application-fields">
                 <label>
                   銘柄名

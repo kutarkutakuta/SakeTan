@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { HeaderNavigation } from "@/components/header-navigation";
-import { initialPublicPostCount } from "@/lib/static-details";
 
-export function Header() {
+export function Header({ initialPostCount }: { initialPostCount: number }) {
   return (
     // Display extensions can add classes to the header before hydration.
     <header className="header" suppressHydrationWarning>
@@ -10,7 +9,7 @@ export function Header() {
         <img className="logo-icon" src="/brand-icon.png" alt="" width="36" height="36" />
         <span className="logo-title">さけのありか</span>
       </Link>
-      <HeaderNavigation initialPostCount={initialPublicPostCount()} />
+      <HeaderNavigation initialPostCount={initialPostCount} />
     </header>
   );
 }

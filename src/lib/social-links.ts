@@ -7,6 +7,17 @@ const socialDomains = {
 type SocialPlatform = keyof typeof socialDomains;
 export const socialLinkSlots = 3;
 
+export function instagramPermalink(value?: string | null) {
+  if (!value) return undefined;
+  const match =
+    /^https:\/\/(?:www\.)?instagram\.com\/(p|reel|tv)\/([a-z\d_-]{1,128})\/?(?:[?#]\S*)?$/i.exec(
+      value,
+    );
+  return match
+    ? "https://www.instagram.com/" + match[1] + "/" + match[2] + "/"
+    : undefined;
+}
+
 export function socialPlatform(value: string) {
   if (!/^https?:\/\//i.test(value) || /[\s\\]/.test(value)) return null;
   try {

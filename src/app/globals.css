@@ -3160,6 +3160,10 @@ body:has(.shop-brand-filter-dialog[open]) {
   margin-top: 16px;
   gap: 14px;
 }
+.missing-brand-form .instagram-brand-post-list {
+  max-height: min(32dvh, 280px);
+  overflow-y: auto;
+}
 .brand-application-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3472,6 +3476,16 @@ body:has(.shop-brand-filter-dialog[open]) {
 .instagram-brand-dialog {
   overflow-anchor: none;
 }
+.instagram-discovery {
+  margin-bottom: 8px;
+}
+.instagram-discovery > summary {
+  cursor: pointer;
+  color: var(--link-color);
+}
+.instagram-discovery .button {
+  justify-self: start;
+}
 .instagram-brand-batch + .instagram-brand-batch {
   margin-top: 16px;
 }
@@ -3553,11 +3567,7 @@ body:has(.shop-brand-filter-dialog[open]) {
   font-weight: 600;
   border-radius: 2px;
 }
-.instagram-intake-heading {
-  font-size: 0.9rem;
-  margin: 8px 0 0;
-}
-.instagram-intake-label {
+.instagram-related-label {
   display: inline-block;
   padding: 1px 5px;
   border-radius: 4px;

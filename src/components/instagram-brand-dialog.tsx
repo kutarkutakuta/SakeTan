@@ -9,13 +9,14 @@ import { brandPrefecture } from "@/lib/brand-index";
 import { errorMessage, fetchJson } from "@/lib/client";
 import {
   appendInstagramPosts,
+  discoveryMarks,
   highlightInstagramCaption,
   matchInstagramPostBatches,
   type InstagramCaptionMarks,
-  type InstagramIntakeEvidence,
   type InstagramPost,
   type InstagramPostFeed,
 } from "@/lib/instagram-brand-review";
+import type { InstagramDiscovery } from "@/lib/instagram-sake";
 import { loadDirectoryCatalog } from "@/lib/directory-catalog";
 import type { Brand, Brewery, PostShop, ShopBrandStatus } from "@/lib/types";
 
@@ -25,32 +26,24 @@ function PostDate({ post }: { post: InstagramPost }) {
   ) : null;
 }
 
-function IntakeExcerpt({ evidence }: { evidence: InstagramIntakeEvidence }) {
-  return (
-    <>
-      <span className="instagram-intake-label">
-        {evidence.kind === "first" ? "初入荷 · 要確認" : "取扱開始"}
-      </span>
-      <span className="instagram-brand-excerpt muted">
-        <PostDate post={evidence.post} />{" "}
-        {evidence.excerpt.map(({ text, marked }, index) =>
-          marked ? <mark key={index}>{text}</mark> : text,
-        )}
-      </span>
-    </>
-  );
-}
+export type InstagramBrandRequest = {
+  post: InstagramPost;
+  marksByPost: InstagramCaptionMarks;
+  suggestedBrandName?: string;
+};
 
-function PostDetails({
+export function InstagramPostDetails({
   posts,
   marksByPost,
+  summary,
 }: {
   posts: readonly InstagramPost[];
   marksByPost: InstagramCaptionMarks;
+  summary?: string;
 }) {
   return (
     <details className="instagram-brand-posts">
-      <summary>投稿文（{posts.length}件）</summary>
+      <summary>{summary ?? `投稿文（${posts.length}件）`}</summary>
       <ol className="instagram-brand-post-list">
         {posts.map((post) => (
           <li key={post.id}>
@@ -83,6 +76,91 @@ function PostDetails({
   );
 }
 
+function DiscoveryList({
+  title,
+  rows,
+  onRequestBrand,
+  busy,
+}: {
+  title: string;
+  rows: InstagramDiscovery[];
+  onRequestBrand?: (source: InstagramBrandRequest) => void;
+  busy: boolean;
+}) {
+  if (!rows.length) return null;
+  return (
+    <details className="instagram-discovery">
+      <summary className="instagram-brand-batch-heading">
+        {title}（{rows.length}件）
+      </summary>
+      <ul className="instagram-brand-candidates">
+        {rows.map(({ post, posts, names, related, suggestedBrandName }) => {
+          const marks = new Map(
+            posts.map((p) => [p.id, discoveryMarks(p, names)]),
+          );
+          const text = post.caption ?? "";
+          const first = marks.get(post.id)?.[0];
+          const start = Math.max(0, (first?.start ?? 0) - 24);
+          const end = Math.min(text.length, (first?.end ?? 0) + 54);
+          return (
+            <li key={post.id}>
+              <div className="instagram-brand-post-meta">
+                <PostDate post={post} />
+                {related.length > 0 && (
+                  <span className="instagram-related-label">
+                    {[...new Set(related)].join("・")} 関連
+                  </span>
+                )}
+                {post.permalink && (
+                  <a
+                    href={post.permalink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Instagramで投稿を開く"
+                  >
+                    <ExternalLink size={16} aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+              <div className="instagram-brand-excerpt">
+                {start > 0 && "…"}
+                {first ? (
+                  <>
+                    {text.slice(start, first.start)}
+                    <mark>{text.slice(first.start, first.end)}</mark>
+                    {text.slice(first.end, end)}
+                  </>
+                ) : (
+                  text.slice(start, end)
+                )}
+                {end < text.length && "…"}
+              </div>
+              <InstagramPostDetails posts={posts} marksByPost={marks} />
+              {onRequestBrand && (
+                <button
+                  className="button ghost small"
+                  type="button"
+                  aria-haspopup="dialog"
+                  disabled={busy}
+                  onClick={() =>
+                    onRequestBrand({
+                      post,
+                      marksByPost: marks,
+                      suggestedBrandName,
+                    })
+                  }
+                >
+                  新規銘柄の申請
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  );
+}
+
 export function InstagramBrandDialog({
   shop,
   catalog,
@@ -96,9 +174,9 @@ export function InstagramBrandDialog({
   catalog: readonly Brand[];
   statuses: ReadonlyMap<string, ShopBrandStatus>;
   open: boolean;
-  onAdd: (brand: Brand) => Promise<boolean>;
+  onAdd: (brand: Brand, source: InstagramPost) => Promise<boolean>;
   onClose: () => void;
-  onRequestBrand: () => void;
+  onRequestBrand: (source: InstagramBrandRequest) => void;
 }) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -110,7 +188,10 @@ export function InstagramBrandDialog({
   const [loadRequest, setLoadRequest] = useState<{ after?: string }>({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  // The same brand can appear in multiple batches. Keep the post the user checked.
+  const [selected, setSelected] = useState<Map<string, InstagramPost>>(
+    new Map(),
+  );
   const [breweries, setBreweries] = useState<Brewery[]>([]);
   const [breweryError, setBreweryError] = useState(false);
   const { showToast } = useToast();
@@ -171,26 +252,28 @@ export function InstagramBrandDialog({
     setLoadRequest({ after });
   }
 
-  const { batches, brands } = useMemo(
-    () =>
-      matchInstagramPostBatches(
-        feed ?? [],
-        catalog,
-        breweries,
-        (id) => statuses.get(id) === "available",
-      ),
-    [feed, catalog, breweries, statuses],
-  );
+  const { batches, brands, evidence, newCandidates, seriesCandidates } =
+    useMemo(
+      () =>
+        matchInstagramPostBatches(
+          feed ?? [],
+          catalog,
+          breweries,
+          (id) => statuses.get(id) === "available",
+        ),
+      [feed, catalog, breweries, statuses],
+    );
   const chosen = brands.filter((brand) => selected.has(brand.id));
 
   async function addSelected() {
     if (!canManage || saving.current || !chosen.length) return;
     saving.current = true;
     setBusy(true);
-    const failed = new Set<string>();
+    const failed = new Map<string, InstagramPost>();
     try {
       for (const brand of chosen) {
-        if (!(await onAdd(brand))) failed.add(brand.id);
+        const source = selected.get(brand.id)!;
+        if (!(await onAdd(brand, source))) failed.set(brand.id, source);
       }
       const added = chosen.length - failed.size;
       if (added) showToast(added + "銘柄を「取扱あり」にしました");
@@ -256,118 +339,81 @@ export function InstagramBrandDialog({
                 tone="error"
               />
             )}
-            {batches.map(
-              ({ postCount, candidates, breweryCandidates }, index) => (
-                <section className="instagram-brand-batch" key={index}>
-                  <h3 className="instagram-brand-batch-heading">
-                    {index + 1}回目の照合（{postCount}投稿・{candidates.length}
-                    銘柄）
-                  </h3>
-                  {breweryCandidates.length > 0 && (
-                    <section aria-label="酒蔵の取扱開始候補">
-                      <h4 className="instagram-intake-heading">
-                        銘柄名の確認が必要な投稿
-                      </h4>
-                      <ul className="instagram-brand-candidates">
-                        {breweryCandidates.map((evidence) => (
-                          <li key={evidence.brewery.id}>
-                            <div>
-                              <strong>{evidence.brewery.name}</strong>{" "}
+            <DiscoveryList
+              title="新規候補"
+              rows={newCandidates}
+              busy={busy}
+              onRequestBrand={canManage ? onRequestBrand : undefined}
+            />
+            <DiscoveryList
+              title="シリーズの可能性"
+              rows={seriesCandidates}
+              busy={busy}
+              onRequestBrand={canManage ? onRequestBrand : undefined}
+            />
+            {batches.map(({ postCount, candidates }, index) => (
+              <section className="instagram-brand-batch" key={index}>
+                <h3 className="instagram-brand-batch-heading">
+                  {index + 1}回目の照合（{postCount}投稿・{candidates.length}
+                  銘柄）
+                </h3>
+                {candidates.length > 0 && (
+                  <ul className="instagram-brand-candidates">
+                    {candidates.map((candidate) => {
+                      const { brand, post, excerpt } = candidate;
+                      const { posts, marksByPost } =
+                        evidence.get(brand.id) ?? candidate;
+                      const Candidate = canManage ? "label" : "div";
+                      return (
+                        <li key={brand.id}>
+                          <Candidate>
+                            {canManage && (
+                              <input
+                                type="checkbox"
+                                checked={selected.has(brand.id)}
+                                disabled={busy}
+                                onChange={(event) => {
+                                  const checked = event.currentTarget.checked;
+                                  setSelected((current) => {
+                                    const next = new Map(current);
+                                    if (checked) next.set(brand.id, post);
+                                    else next.delete(brand.id);
+                                    return next;
+                                  });
+                                }}
+                              />
+                            )}
+                            <span>
+                              <strong>{brand.name}</strong>{" "}
                               <small className="muted">
-                                {evidence.brewery.prefecture}
-                              </small>{" "}
-                              <IntakeExcerpt evidence={evidence} />
-                              {canManage && (
-                                <button
-                                  type="button"
-                                  className="button ghost small"
-                                  aria-haspopup="dialog"
-                                  disabled={busy}
-                                  onClick={onRequestBrand}
-                                >
-                                  新規銘柄の申請
-                                </button>
-                              )}
-                            </div>
-                            <PostDetails
-                              posts={evidence.posts}
-                              marksByPost={evidence.marksByPost}
-                            />
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )}
-                  {candidates.length > 0 && (
-                    <ul className="instagram-brand-candidates">
-                      {candidates.map((candidate) => {
-                        const {
-                          brand,
-                          source,
-                          excerpt,
-                          posts,
-                          intake,
-                          marksByPost,
-                        } = candidate;
-                        const Candidate = canManage ? "label" : "div";
-                        return (
-                          <li key={brand.id}>
-                            <Candidate>
-                              {canManage && (
-                                <input
-                                  type="checkbox"
-                                  checked={selected.has(brand.id)}
-                                  disabled={busy}
-                                  onChange={(event) => {
-                                    const checked = event.currentTarget.checked;
-                                    setSelected((current) => {
-                                      const next = new Set(current);
-                                      if (checked) next.add(brand.id);
-                                      else next.delete(brand.id);
-                                      return next;
-                                    });
-                                  }}
-                                />
-                              )}
-                              <span>
-                                <strong>{brand.name}</strong>{" "}
-                                <small className="muted">
-                                  {[
-                                    brand.breweries?.name ?? brand.brewery_name,
-                                    brandPrefecture(brand),
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" ")}
-                                </small>
-                                {intake ? (
-                                  <>
-                                    {" "}
-                                    <IntakeExcerpt evidence={intake} />
-                                  </>
-                                ) : (
-                                  <span className="instagram-brand-excerpt muted">
-                                    <PostDate post={source} /> {excerpt.before}
-                                    <mark>{excerpt.match}</mark>
-                                    {excerpt.after}
-                                  </span>
-                                )}
+                                {[
+                                  brand.breweries?.name ?? brand.brewery_name,
+                                  brandPrefecture(brand),
+                                ]
+                                  .filter(Boolean)
+                                  .join(" ")}
+                              </small>
+                              <span className="instagram-brand-excerpt muted">
+                                <PostDate post={post} /> {excerpt.before}
+                                <mark>{excerpt.match}</mark>
+                                {excerpt.after}
                               </span>
-                            </Candidate>
-                            <PostDetails
-                              posts={posts}
-                              marksByPost={marksByPost}
-                            />
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                  {!candidates.length && !breweryCandidates.length && (
-                    <p className="muted">候補は見つかりませんでした。</p>
-                  )}
-                </section>
-              ),
-            )}
+                            </span>
+                          </Candidate>
+                          <InstagramPostDetails
+                            posts={posts}
+                            marksByPost={marksByPost}
+                          />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                {!candidates.length && (
+                  <p className="muted">候補は見つかりませんでした。</p>
+                )}
+              </section>
+            ))}
             {loadError && <ToastOnMount message={loadError} tone="error" />}
             {!nextCursor && !loading && !loadError && (
               <p className="muted" role="status">

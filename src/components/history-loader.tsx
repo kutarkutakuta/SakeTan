@@ -14,6 +14,7 @@ import { ShopEditDialog } from "@/components/shop-edit-dialog";
 import { errorMessage, fetchJson, isAbortError } from "@/lib/client";
 import type { EntityType, History, HistoryGroup } from "@/lib/types";
 import { directoryPaths } from "@/lib/directory-index";
+import { instagramPermalink } from "@/lib/social-links";
 import { changedFields, labels, lastSevenDaysJapan } from "@/lib/utils";
 import { UserAvatar, type AvatarProfile } from "./user-avatar";
 import { NavigationIcon } from "./navigation-icon";
@@ -409,6 +410,8 @@ function HistoryDetailPanel({
               history.after_data,
             );
             const entityType = history.entity_type;
+            const instagramUrl =
+              entityType === "shop_brand" && instagramPermalink(history.reason);
             const canRestoreKana =
               (entityType === "brand" || entityType === "brewery") &&
               fields.includes("name_kana") &&
@@ -474,7 +477,20 @@ function HistoryDetailPanel({
                     </dl>
                   )}
                   {history.reason && (
-                    <p className="history-reason">変更理由：{history.reason}</p>
+                    <p className="history-reason">
+                      変更理由：
+                      {instagramUrl ? (
+                        <a
+                          href={instagramUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Instagramの元投稿
+                        </a>
+                      ) : (
+                        history.reason
+                      )}
+                    </p>
                   )}
                   <div className="history-entry-actions">
                     {entityType !== "shop_brand" && (

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { InstagramPost } from "./instagram-brand-review";
+import { instagramPermalink } from "./social-links";
 
 export const instagramCursor = z
   .string()
@@ -26,17 +27,6 @@ const feed = z.object({
     }),
   }),
 });
-
-function instagramPermalink(value?: string) {
-  if (!value) return undefined;
-  const match =
-    /^https:\/\/(?:www\.)?instagram\.com\/(p|reel|tv)\/([a-z\d_-]+)\/?(?:[?#].*)?$/i.exec(
-      value,
-    );
-  return match
-    ? "https://www.instagram.com/" + match[1] + "/" + match[2] + "/"
-    : undefined;
-}
 
 export class InstagramFeedError extends Error {
   constructor(

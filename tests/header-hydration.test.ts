@@ -4,7 +4,7 @@ import { Children, isValidElement } from "react";
 import { Header } from "../src/components/header";
 
 test("extension attribute tolerance is limited to the header itself", () => {
-  const header = Header();
+  const header = Header({ initialPostCount: 0 });
   assert.equal(header.props.suppressHydrationWarning, true);
 
   const children = Children.toArray(header.props.children).filter(
