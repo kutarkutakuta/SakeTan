@@ -1,4 +1,3 @@
-import { prefectures } from "./brand-index";
 import type { Brand, Brewery } from "./types";
 import type { InstagramPost } from "./instagram-brand-review";
 
@@ -61,8 +60,15 @@ const descriptors = [
 ];
 const descriptorKeys = new Set(descriptors.map(key));
 const descriptor = new RegExp(alternatives(descriptors));
-const prefecture = new RegExp(alternatives(prefectures), "g");
-const brewerySuffix = /(?:酒造場?|醸造場?|酒蔵|銘醸|蔵元|酒造店)/;
+const japaneseKana = /^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u;
+
+function delimited(text: string, start: number, end: number) {
+  return (
+    !/[\p{L}\p{N}_]/u.test(text[start - 1] ?? "") &&
+    !/[\p{L}\p{N}_]/u.test(text[end] ?? "")
+  );
+}
+
 const water =
   /(?:系の?(?:伏流水|湧水|地下水|天然水|仕込(?:み)?水)|の(?:伏流水|湧水|地下水|天然水))/;
 
@@ -74,6 +80,7 @@ export function sakeDictionary(
 ) {
   const names = new Map<string, string>();
   const breweryKeys = new Set<string>();
+  const approvedByAlias = new Map<string, Brand[]>();
   for (const b of brands) {
     if (
       b.is_active === false ||
@@ -81,7 +88,14 @@ export function sakeDictionary(
       b.registration_status === "rejected"
     )
       continue;
-    for (const alias of aliases(b)) names.set(key(alias), b.name);
+    for (const alias of aliases(b)) {
+      names.set(key(alias), b.name);
+      // Pending aliases also veto discovery, but cannot be added as approved brands.
+      const approved = approvedByAlias.get(alias) ?? [];
+      if (!b.registration_status || b.registration_status === "approved")
+        approved.push(b);
+      approvedByAlias.set(alias, approved);
+    }
     const brewery =
       b.breweries?.name ?? b.brewery_name ?? b.requested_brewery_name;
     if (brewery) breweryKeys.add(normalize(brewery).trim());
@@ -109,15 +123,45 @@ export function sakeDictionary(
     [...new Set(names.values())].map(normalize).filter((n) => n.length >= 2),
   );
   const embeddedBrand = brandPattern ? new RegExp(brandPattern, "gu") : null;
+  const rules = [...approvedByAlias].map(([name, value]) => ({
+    name,
+    value,
+    exactWord:
+      name.length === 1 || japaneseKana.test(name) || /^[a-z\d]+$/i.test(name),
+  }));
+
+  function* mentions(caption: string, includePending = false) {
+    const text = caption.replace(exclusions, (m) => " ".repeat(m.length));
+    for (const { name, value, exactWord } of rules) {
+      if (!includePending && !value.length) continue;
+      for (
+        let start = text.indexOf(name);
+        start >= 0;
+        start = text.indexOf(name, start + name.length)
+      ) {
+        const end = start + name.length;
+        if (exactWord && !delimited(text, start, end)) continue;
+        if (!waterContext(caption, end)) yield { start, end, value };
+      }
+    }
+  }
+
+  function hasKnownBrand(intro: string) {
+    const text = normalize(intro);
+    if (!mentions(text, true).next().done) return true;
+    // Retry "悦 凱陣" as "悦凱陣" without joining separate lines.
+    const compact = text.replace(/[^\S\n]+/g, "");
+    return compact !== text && !mentions(compact, true).next().done;
+  }
+
   return {
     names,
     breweryKeys,
     breweryPrefix,
     prefix,
     embeddedBrand,
-    mask(text: string) {
-      return text.replace(exclusions, (m) => " ".repeat(m.length));
-    },
+    mentions,
+    hasKnownBrand,
   };
 }
 
@@ -127,57 +171,27 @@ export function waterContext(text: string, end: number) {
 
 type Dictionary = ReturnType<typeof sakeDictionary>;
 
-// A category contributes at most once, regardless of repeated hashtags.
-const signals: [number, RegExp][] = [
-  [3, new RegExp(alternatives([...grades, "本釀造", "貴醸酒"]))],
-  [3, /精米歩合|日本酒度|酸度/],
-  [2, /生酒|原酒|無[濾ろ]過|生詰|生貯蔵/],
-  [
-    1,
-    /アルコール(?:度数|分|度)|(?:alc|アルコール)[^\n]{0,4}\d{1,2}|(?:1\d|2\d)(?:\.\d+)?\s*度/i,
-  ],
-  [
-    1,
-    /(?:720|1,?800|300|500)\s*(?:ml|ミリリットル)|1\.8\s*l|四合瓶|一升瓶|4合瓶/i,
-  ],
-  [1, /価格|税込|[\d,]+\s*円|[¥￥]\s*[\d,]+/],
-  [1, /酒造|酒蔵|醸造/],
-  [
-    2,
-    /新規(?:で|の)?\s*お?取り?扱い?|初入荷|お?取り?扱い?\s*(?:を|が|も)?\s*(?:開始|スタート|始めました|はじめました|始めます|はじめます)/,
-  ],
-  [1, /甘口|辛口|旨口|(?<!越)淡麗|芳醇/],
-  [2, /にごり|濁り|おりがらみ|おり絡み|霞酒/],
-  [2, /生酛|きもと|生もと|山廃|水酛|袋吊り|直汲み|中取り/],
-  [2, /新酒|ひやおろし|冷やおろし|秋上がり|夏酒|しぼりたて|搾りたて/],
-  [2, new RegExp(alternatives(rice.filter((w) => w.length > 1)))],
-  [1, /発泡|スパークリング|活性/],
-];
-function score(text: string) {
-  let area = 0;
-  for (const line of text.replace(/#[^\s#]+/g, "").split("\n")) {
-    if (/住所|〒|所在地|TEL[: ]|電話番号|営業時間/i.test(line)) continue;
-    for (const p of line.matchAll(prefecture)) {
-      const after = line
-        .slice(p.index + p[0].length)
-        .replace(/^[\s/・:「【(]+/, "");
-      const nearby = after.match(brewerySuffix);
-      area = Math.max(
-        area,
-        nearby &&
-          nearby.index !== undefined &&
-          nearby.index >= 2 &&
-          nearby.index <= 12 &&
-          !/[\s、。#]/.test(after.slice(0, nearby.index))
-          ? 2
-          : 1,
-      );
-    }
-  }
-  return signals.reduce(
-    (sum, [points, re]) => sum + (re.test(text) ? points : 0),
-    area,
-  );
+const sakeTerms =
+  /純米|吟醸|本醸造|清酒|生酛|山廃|生原酒|酒米|精米歩合|日本酒度|無濾過|山田錦|雄町|ひやおろし/;
+const volume = /[\d,]+\s*(?:ml|ミリリットル)|1\.8\s*l/i;
+const price = /[\d,]+\s*円|¥\s*\d/;
+const productLink = /https?:\/\/\S*?(?:[?&]pid=|\/(?:items?|products?)\/)/i;
+
+function productIntro(caption: string) {
+  const body = caption.normalize("NFKC").split("#", 1)[0];
+  const hasBottleOrLink = volume.test(body) || productLink.test(body);
+  if (!hasBottleOrLink && !price.test(body)) return "";
+  const intro = body
+    .replace(/https?:\/\/\S+/gi, " ")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 4)
+    .join("\n");
+  // A price and a casual mention of 日本酒 can also advertise merchandise.
+  return sakeTerms.test(intro) || (hasBottleOrLink && intro.includes("日本酒"))
+    ? intro
+    : "";
 }
 
 function stripTerms(text: string, dict: Dictionary) {
@@ -190,7 +204,7 @@ function stripTerms(text: string, dict: Dictionary) {
   return rest;
 }
 
-type Topic = { name: string; related?: string; breweryOnly?: boolean };
+type Topic = { name: string; related?: string };
 type SeriesEvidence = { brand: string; post: InstagramPost };
 function inspectPost(
   text: string,
@@ -216,11 +230,6 @@ function inspectPost(
       )
     )
       return;
-    if (
-      /(?:市|県|町|郡|村)$/.test(name) &&
-      prefectures.some((x) => name.startsWith(x))
-    )
-      return;
     const embedded =
       dict.embeddedBrand && normalize(name).match(dict.embeddedBrand)?.[0];
     topics.set(id, {
@@ -230,9 +239,8 @@ function inspectPost(
     });
   }
 
-  // Identify products separately so other lines and hashtags cannot veto a name.
-  const body = text.replace(/https?:\/\/\S+|#[^\s#]+/g, " ");
-  for (const raw of body.split(
+  // Hints only annotate a post. They never qualify it for discovery.
+  for (const raw of text.split(
     /[\r\n;/]+|[、,](?=(?:特別)?純米|吟醸|本醸造)/,
   )) {
     const line = raw.replace(/^[^\p{L}\p{N}]+/u, "").trim();
@@ -265,9 +273,8 @@ function inspectPost(
       !words.some((w) => dict.names.has(key(w))) &&
       !(product !== rest && /^[でにがをと]/.test(rest)) &&
       !/^[にでがをと]|^.{1,15}は.{0,12}産地/.test(line) &&
-      (product !== rest ||
-        dict.prefix.test(rest.slice(first.length).trim()) ||
-        /は|のテーマ|「/.test(rest.slice(0, 42)))
+      ((product !== rest && /\s$/.test(product.slice(0, -rest.length))) ||
+        dict.prefix.test(rest.slice(first.length).trim()))
     ) {
       const name = (
         head.match(/^[a-zA-Z]+(?:[ -][a-zA-Z]+)+/)?.[0] ?? first
@@ -298,66 +305,44 @@ export function discoverInstagramPosts(
   dict: Dictionary,
 ) {
   const series = new Map<string, SeriesEvidence>();
-  const groups = new Map<string, { topic: Topic; posts: InstagramPost[] }>();
+  const products = new Map<
+    string,
+    { post: InstagramPost; intro: string; topics: Map<string, Topic> }
+  >();
   for (const post of posts) {
-    if (!post.caption) continue;
-    const text = post.caption.normalize("NFKC");
-    const topics = inspectPost(text, dict, post, series);
-    if (score(text) < 3) continue;
-    if (!topics.size) {
-      // A stock announcement can name an unknown brewery without a product title.
-      const body = text.replace(/#[^\s#]+/g, " ").replace(prefecture, " ");
-      for (const m of body.matchAll(
-        /(?:^|[\s「【・])([\p{Script=Han}ぁ-んァ-ヶー]{2,12}?(?:酒造場|酒造店|酒造|醸造場|醸造|銘醸))(?=[\s」】、。]|さん|の|が|より|から|$)/gu,
-      )) {
-        const name = m[1];
-        if (
-          !descriptorKeys.has(key(name)) &&
-          !dict.breweryKeys.has(normalize(name)) &&
-          !dict.names.has(key(name)) &&
-          !/^(?:株式会社|有限会社|四季醸造)/.test(name)
-        )
-          topics.set(key(name), { name, breweryOnly: true });
-      }
-    }
-    for (const [id, topic] of topics) {
-      const group = groups.get(id) ?? { topic, posts: [] };
-      group.topic.related ??= topic.related;
-      group.posts.push(post);
-      groups.set(id, group);
-    }
-  }
-  // Show one row per representative post, retaining older evidence on expansion.
-  const rows = new Map<string, InstagramDiscovery>();
-  for (const [id, { topic, posts: matches }] of groups) {
-    matches.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
-    const post = matches[0];
-    const row: InstagramDiscovery = rows.get(post.id) ?? {
+    if (!post.caption || products.has(post.id)) continue;
+    const intro = productIntro(post.caption);
+    if (!intro) continue;
+    products.set(post.id, {
       post,
-      posts: [],
-      names: [],
-      related: [],
-    };
-    row.names.push(topic.name);
-    const context = series.get(id);
-    const relation = topic.related ?? context?.brand;
-    if (relation) row.related.push(relation);
-    row.suggestedBrandName =
-      row.names.length === 1 && !topic.breweryOnly && !relation
-        ? topic.name
-        : undefined;
-    const evidence = new Set([...row.posts, ...matches]);
-    if (context && relation === context.brand) evidence.add(context.post);
-    row.posts = [...evidence];
-    rows.set(post.id, row);
+      intro,
+      topics: inspectPost(intro, dict, post, series),
+    });
   }
-  const all = [...rows.values()].sort(
-    (a, b) => Date.parse(b.post.timestamp) - Date.parse(a.post.timestamp),
-  );
-  return {
-    newCandidates: all.filter((row) => row.related.length < row.names.length),
-    seriesCandidates: all.filter(
-      (row) => row.related.length === row.names.length,
-    ),
-  };
+
+  const newCandidates: InstagramDiscovery[] = [];
+  const seriesCandidates: InstagramDiscovery[] = [];
+  for (const { post, intro, topics } of products.values()) {
+    const known = dict.hasKnownBrand(intro);
+    const related = new Set<string>();
+    const evidence = new Set([post]);
+    for (const [id, topic] of topics) {
+      const context = series.get(id);
+      const relation = topic.related ?? context?.brand;
+      if (relation) related.add(relation);
+      if (context && relation === context.brand) evidence.add(context.post);
+    }
+    if (known && !related.size) continue;
+    const names = [...topics.values()].map((topic) => topic.name);
+    const rows = known ? seriesCandidates : newCandidates;
+    rows.push({
+      post,
+      posts: [...evidence],
+      names,
+      related: [...related],
+      suggestedBrandName:
+        names.length === 1 && !related.size ? names[0] : undefined,
+    });
+  }
+  return { newCandidates, seriesCandidates };
 }

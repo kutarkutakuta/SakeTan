@@ -340,7 +340,7 @@ export function InstagramBrandDialog({
               />
             )}
             <DiscoveryList
-              title="新規候補"
+              title="未登録の可能性がある投稿"
               rows={newCandidates}
               busy={busy}
               onRequestBrand={canManage ? onRequestBrand : undefined}

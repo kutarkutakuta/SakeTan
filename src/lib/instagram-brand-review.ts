@@ -1,10 +1,8 @@
 import type { Brand, Brewery } from "./types";
 import {
-  aliases,
   discoverInstagramPosts,
   normalize,
   sakeDictionary,
-  waterContext,
 } from "./instagram-sake";
 
 export type InstagramPost = {
@@ -87,37 +85,11 @@ function captionOffsets(caption: string) {
   return { starts, ends };
 }
 
-function delimited(text: string, start: number, end: number) {
-  return (
-    !/[\p{L}\p{N}_]/u.test(text[start - 1] ?? "") &&
-    !/[\p{L}\p{N}_]/u.test(text[end] ?? "")
-  );
-}
-
 type Span = { start: number; end: number };
 export type InstagramCaptionMarks = ReadonlyMap<string, readonly Span[]>;
 
 function originalSpan(offsets: ReturnType<typeof captionOffsets>, span: Span) {
   return { start: offsets.starts[span.start], end: offsets.ends[span.end - 1] };
-}
-
-function findMentions<T>(
-  text: string,
-  entries: readonly { name: string; exactWord: boolean; value: T }[],
-) {
-  const found: (Span & { value: T })[] = [];
-  for (const { value, name, exactWord } of entries) {
-    for (
-      let start = text.indexOf(name);
-      start >= 0;
-      start = text.indexOf(name, start + name.length)
-    ) {
-      const end = start + name.length;
-      if (!exactWord || delimited(text, start, end))
-        found.push({ start, end, value });
-    }
-  }
-  return found;
 }
 
 export function highlightInstagramCaption(
@@ -159,34 +131,12 @@ export function discoveryMarks(post: InstagramPost, names: readonly string[]) {
     .sort((a, b) => a.start - b.start);
 }
 
-const japaneseKana = /^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u;
-
 export function matchInstagramBrands(
   posts: readonly InstagramPost[],
   brands: readonly Brand[],
   isAvailable: (id: string) => boolean,
   sake = sakeDictionary(brands, []),
 ) {
-  const dictionary = new Map<string, Brand[]>();
-  for (const brand of brands) {
-    if (
-      brand.is_active === false ||
-      (brand.registration_status && brand.registration_status !== "approved")
-    )
-      continue;
-    for (const alias of aliases(brand)) {
-      const group = dictionary.get(alias) ?? [];
-      group.push(brand);
-      dictionary.set(alias, group);
-    }
-  }
-  const rules = [...dictionary].map(([name, value]) => ({
-    name,
-    exactWord:
-      name.length === 1 || japaneseKana.test(name) || /^[a-z\d]+$/i.test(name),
-    value,
-  }));
-
   const candidates = new Map<
     string,
     {
@@ -201,9 +151,7 @@ export function matchInstagramBrands(
     if (!post.caption) continue;
     const caption = normalize(post.caption);
     let offsets: ReturnType<typeof captionOffsets> | undefined;
-    const matches = findMentions(sake.mask(caption), rules).filter(
-      (hit) => !waterContext(caption, hit.end),
-    );
+    const matches = [...sake.mentions(caption)];
 
     // A shorter name inside a longer match is not separate evidence.
     matches.sort(
