@@ -34,7 +34,7 @@ test("public ledger uses directory search, region and visit filter controls with
     $(".public-footprint-filter-options label")
       .map((_, label) => $(label).text())
       .get(),
-    ["足跡あり", "銘柄あり", "管理メッセージは除く"],
+    ["銘柄あり", "管理メッセージは除く"],
   );
   assert.deepEqual(
     $(".public-footprint-filter-options input[type=checkbox]:checked")
@@ -82,6 +82,8 @@ test("the ordinary shop brand list becomes the visit picker without losing its b
       createElement(ShopBrandList, {
         ...props,
         purchases: {
+          past: false,
+          onModeChange: () => undefined,
           selected: new Set([relation.brand_id]),
           pending: new Set<string>(),
           disabled: false,
@@ -91,6 +93,10 @@ test("the ordinary shop brand list becomes the visit picker without losing its b
     ),
   );
   assert.equal(selected(".visit-brand-checkbox:checked").length, 1);
+  assert.equal(
+    selected('.visit-selection-mode button[aria-pressed="true"]').text(),
+    "記帳する",
+  );
   assert.equal(
     selected(".shop-brand-item").attr("data-visit-selected"),
     "true",
@@ -110,17 +116,28 @@ test("the ordinary shop brand list becomes the visit picker without losing its b
   );
 });
 
-test("the comment composer offers only privacy, defaults to public and requires text", () => {
-  const $ = load(
+function renderEditor(withBrand: boolean, hidden = false) {
+  return load(
     renderToStaticMarkup(
       createElement(ToastProvider, {
         children: createElement(ShopVisitEditor, {
           shopId: relation.shop_id,
+          hidden,
+          selected: withBrand
+            ? new Map([[relation.brand_id, relation.brands]])
+            : new Map(),
+          onRemove: () => undefined,
+          saving: false,
+          onSavingChange: () => undefined,
           onSaved: () => undefined,
         }),
       }),
     ),
   );
+}
+
+test("an empty shop post defaults to public and cannot be submitted", () => {
+  const $ = renderEditor(false);
   assert.equal($("input").length, 1);
   assert.equal($('input[type="checkbox"]').closest("label").text(), "内緒");
   assert.equal($('input[type="checkbox"]').is(":checked"), false);
@@ -129,9 +146,45 @@ test("the comment composer offers only privacy, defaults to public and requires 
     String(SHOP_COMMENT_MAX_LENGTH),
   );
   assert.equal($("textarea").attr("rows"), "1");
-  assert.match($("textarea").attr("placeholder") ?? "", /公開/);
+  assert.equal($("textarea").attr("placeholder"), "コメント（任意）");
   assert.equal($("button[type=submit]").text(), "記帳");
   assert.equal($("button[type=submit]").is(":disabled"), true);
+});
+
+test("a selected brand allows posting without a comment", () => {
+  const $ = renderEditor(true);
+  assert.equal($("textarea").attr("placeholder"), "コメント（任意）");
+  assert.equal(
+    $(".shop-visit-summary ul + span").text(),
+    "記帳すると酒帳に公開されます。",
+  );
+  assert.equal($(".shop-visit-summary button").text(), relation.brands.name);
+  assert.equal($("button[type=submit]").is(":disabled"), false);
+});
+
+test("past purchases show saved checks and hide the post draft", () => {
+  const $ = load(
+    renderToStaticMarkup(
+      createElement(ShopBrandList, {
+        items: [relation],
+        shopId: relation.shop_id,
+        purchases: {
+          past: true,
+          onModeChange: () => undefined,
+          selected: new Set([relation.brand_id]),
+          pending: new Set<string>(),
+          disabled: false,
+          toggle: () => undefined,
+        },
+      }),
+    ),
+  );
+  assert.equal($(".visit-brand-checkbox:checked").length, 1);
+  assert.equal(
+    $('.visit-selection-mode button[aria-pressed="true"]').text(),
+    "買ったことがある",
+  );
+  assert.equal(renderEditor(true, true)(".shop-visit-editor").length, 0);
 });
 
 test("ledger progress messages summarize previous records", () => {
@@ -381,7 +434,7 @@ test("the ledger body follows the seven valid visit, brand and comment combinati
         personal && !comment ? "" : expected,
       );
       assert.equal($(".visit-brand-tags .brand-tag").length, selected ? 1 : 0);
-      assert.equal($(".shop-visited-icon").length, visited ? 1 : 0);
+      assert.equal($(".shop-visited-icon").length, visited && personal ? 1 : 0);
       if (publicPost || panel) {
         assert.equal($(".footprint-card").length, 1);
         assert.equal($(".footprint-author").length, personal ? 0 : 1);
@@ -396,13 +449,8 @@ test("the ledger body follows the seven valid visit, brand and comment combinati
         assert.equal($(".footprint-card-shop").length, publicPost ? 1 : 0);
         assert.equal($(".footprint-card-brands").length, selected ? 1 : 0);
       }
-      if (panel) {
-        assert.equal(
-          $(".footprint-card-date .shop-visited-icon").length,
-          visited ? 1 : 0,
-        );
-      }
       if (panel || personal) {
+        assert.equal($(".footprint-card-stamp").text(), "記");
         assert.equal(
           $(".footprint-card-header .comment-actions button").length,
           2,
@@ -529,22 +577,31 @@ test("public footprints use the same shop header and prefer configured artwork t
     ).length,
     1,
   );
-  assert.equal(row.find("a").attr("href"), "/shops/shop-id");
+  assert.equal(
+    row.find(".footprint-card-shop a").attr("href"),
+    "/shops/shop-id",
+  );
   assert.equal(row.find("time").text(), "2026.12.22");
   assert.equal(row.find(".footprint-card-identity time").text(), "2026.12.22");
-  assert.equal(row.find(".footprint-card-stamp").text(), "記");
-  assert.equal(row.find(".footprint-card-place img").length, 0);
+  assert.equal(headers.find(".footprint-card-stamp").length, 0);
+  const shopLink = row.find("a.footprint-card-shop-art");
+  assert.equal(shopLink.attr("href"), "/shops/shop-id");
+  assert.equal(shopLink.find("button").length, 0);
+  assert.equal(
+    shopLink.find(".instagram-profile-thumbnail img").attr("src"),
+    "https://example.com/shop.png",
+  );
+  assert.equal(
+    headers.last().find(".footprint-card-shop-art img").attr("src"),
+    "/header-icons/shop.png",
+  );
   assert.doesNotMatch(
     row.find(".footprint-card-brands").text(),
     /出会ったお酒/,
   );
   assert.equal(headers.last().find(".footprint-card-brands").length, 0);
-  assert.equal(row.find(".shop-visited-icon").length, 1);
+  assert.equal(row.find(".shop-visited-icon").length, 0);
   assert.equal(row.find(".footprint-card-shop a").text(), "試験の酒屋");
-  assert.equal(
-    row.find(".footprint-card-shop a + .shop-visited-icon").length,
-    1,
-  );
   assert.equal(row.find(".footprint-card-location").text(), "東京都 台東区");
   const generated = row
     .next(".footprint-card-footer")
@@ -626,7 +683,10 @@ test("recorded brand cards show newest encounters first, rank, artwork and expan
   };
   const $ = load(
     renderToStaticMarkup(
-      createElement(RecordedBrands, { brands: [older, newer], viewSwitch: null }),
+      createElement(RecordedBrands, {
+        brands: [older, newer],
+        viewSwitch: null,
+      }),
     ),
   );
   const cards = $(".recorded-brand-card");

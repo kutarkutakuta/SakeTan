@@ -16,7 +16,6 @@ import {
   Pencil,
 } from "lucide-react";
 import { ShopBrandList } from "@/components/shop-brand-list";
-import { ShopBrandInfoNotice } from "@/components/shop-brand-info-notice";
 import {
   ShopCommentPanel,
   shopCommentPanelMobileQuery,
@@ -46,6 +45,7 @@ import {
 } from "@/lib/master-navigation";
 import { shopPageTitle } from "@/lib/shop-page-title";
 import type { PublicShopData } from "@/lib/public-detail";
+import type { Brand } from "@/lib/types";
 import { useBrowserQuery } from "./use-browser-query";
 import { useDetailCanonical } from "./use-detail-canonical";
 import { useFootprintView } from "./use-footprint-view";
@@ -196,7 +196,18 @@ export function ShopPageLoader({
   }, [id, requestedEdit]);
 
   const { marks: personal } = usePersonalMarks();
-  const marks = useShopMarks(id, load);
+  const [pastPurchases, setPastPurchases] = useState(false);
+  const [selection, setSelection] = useState(new Map<string, Brand>());
+  const [savingVisit, setSavingVisit] = useState(false);
+  const marks = useShopMarks(pastPurchases ? id : null, load);
+
+  function toggleSelection(brand: Brand) {
+    setSelection((current) => {
+      const next = new Map(current);
+      if (!next.delete(brand.id)) next.set(brand.id, brand);
+      return next;
+    });
+  }
 
   useLayoutEffect(() => {
     if (savedScroll.current === null || loading) return;
@@ -300,9 +311,6 @@ export function ShopPageLoader({
                   Google マップ
                   <ExternalLink size={14} aria-hidden="true" />
                 </a>
-                {data.shop.is_active && data.shop.seeking_brand_info && (
-                  <ShopBrandInfoNotice />
-                )}
               </div>
             </div>
           </div>
@@ -416,7 +424,7 @@ export function ShopPageLoader({
             </button>
           </p>
         )}
-        {marks.error && data.shop.is_active && (
+        {pastPurchases && marks.error && data.shop.is_active && (
           <p role="alert">
             {marks.error}{" "}
             <button type="button" className="inline-link" onClick={marks.retry}>
@@ -428,12 +436,44 @@ export function ShopPageLoader({
           key={id}
           items={listedBrands}
           shopId={id}
+          seekingBrandInfo={data.shop.is_active && data.shop.seeking_brand_info}
           interested={personal.brand}
-          purchases={data.shop.is_active ? marks : undefined}
+          purchases={
+            data.shop.is_active
+              ? {
+                  past: pastPurchases,
+                  onModeChange: setPastPurchases,
+                  selected: pastPurchases ? marks.selected : selection,
+                  pending: marks.pending,
+                  disabled: pastPurchases ? marks.disabled : savingVisit,
+                  toggle: pastPurchases
+                    ? marks.toggle
+                    : (brand, _addListing, applied) => {
+                        toggleSelection(brand);
+                        if (applied) void load();
+                      },
+                }
+              : undefined
+          }
         />
       </div>
       {data.shop.is_active && (
-        <ShopVisitEditor key={id} shopId={id} onSaved={openComments} />
+        <ShopVisitEditor
+          key={id}
+          shopId={id}
+          hidden={pastPurchases}
+          selected={selection}
+          onRemove={toggleSelection}
+          saving={savingVisit}
+          onSavingChange={setSavingVisit}
+          onSaved={(visit) => {
+            if (selection.size) {
+              setSelection(new Map());
+              void load();
+            }
+            if (visit) openComments(visit);
+          }}
+        />
       )}
       {commentsOpen && (
         <ShopCommentPanel

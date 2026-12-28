@@ -1,5 +1,7 @@
 "use client";
-import { Bookmark } from "lucide-react";
+import { PurchaseIcon } from "./purchase-icon";
+import { BookmarkIcon } from "./bookmark-icon";
+import { NavigationIcon } from "./navigation-icon";
 
 import { useEffect, useId, useMemo, useState } from "react";
 import {
@@ -22,6 +24,7 @@ import dynamic from "next/dynamic";
 import { BrandListFilters } from "./brand-list-filters";
 import { BrandInfoLink } from "./brand-info-link";
 import { BrandCardArt } from "./brand-card-art";
+import { ShopBrandInfoNotice } from "./shop-brand-info-notice";
 import { ToastOnMount } from "./toast-provider";
 import { recentlyConfirmed } from "@/lib/shop-visits";
 import { todayJapan } from "@/lib/utils";
@@ -41,6 +44,7 @@ export function ShopBrandList({
   description,
   items,
   shopId,
+  seekingBrandInfo,
   purchases,
   interested,
 }: {
@@ -48,8 +52,11 @@ export function ShopBrandList({
   description?: string;
   items: PublicShopBrand[];
   shopId: string;
+  seekingBrandInfo?: boolean;
   purchases?: {
-    selected: ReadonlySet<string>;
+    past: boolean;
+    onModeChange: (past: boolean) => void;
+    selected: ReadonlySet<string> | ReadonlyMap<string, Brand>;
     toggle: (brand: Brand, addListing?: boolean, applied?: boolean) => void;
     pending: ReadonlySet<string>;
     disabled: boolean;
@@ -152,9 +159,11 @@ export function ShopBrandList({
             type="checkbox"
             className="visit-brand-checkbox"
             aria-label={
-              relation || purchases.selected.has(brand.id)
-                ? `${brand.name}をこの店で買ったことがある`
-                : `${brand.name}を取扱銘柄に追加して購入を記録`
+              !purchases.past
+                ? `${brand.name}を記帳する銘柄に選択`
+                : relation || purchases.selected.has(brand.id)
+                  ? `${brand.name}をこの店で買ったことがある`
+                  : `${brand.name}を取扱銘柄に追加して購入を記録`
             }
             checked={purchases.selected.has(brand.id)}
             disabled={purchases.disabled || purchases.pending.has(brand.id)}
@@ -166,7 +175,7 @@ export function ShopBrandList({
           <span className="brand-item-name">
             {unavailable && <span className="sr-only">現在は取扱なし：</span>}
             {interested?.has(brand.id) && (
-              <Bookmark
+              <BookmarkIcon
                 className="personal-saved"
                 size={16}
                 aria-label="気になる銘柄"
@@ -243,9 +252,12 @@ export function ShopBrandList({
     <>
       {description && <p className="hint availability-note">{description}</p>}
       <div className="shop-detail-brand-toolbar">
-        <h2>
-          取扱銘柄 <span>{items.length}</span>
-        </h2>
+        <div className="shop-detail-brand-heading">
+          <h2>
+            取扱銘柄 <span>{items.length}</span>
+          </h2>
+          {seekingBrandInfo && <ShopBrandInfoNotice />}
+        </div>
         <BrandListFilters
           query={query}
           onQueryChange={setQuery}
@@ -258,21 +270,34 @@ export function ShopBrandList({
           sortOptions={shopSortOptions}
         />
       </div>
-      {selecting && (
-        <p className="visit-selection-hint">
-          この店で買ったことのある銘柄をチェック。
-          <wbr />
-          一覧にない銘柄は
-          <button
-            type="button"
-            className="inline-link"
-            aria-haspopup="dialog"
-            disabled={purchases?.disabled}
-            onClick={() => setApplying(true)}
-          >
-            追加申請
-          </button>
-        </p>
+      {purchases && (
+        <div className="ledger-views visit-selection-mode">
+          <div role="group" aria-label="購入の記録方法">
+            <button
+              type="button"
+              aria-pressed={!purchases.past}
+              disabled={purchases.past && purchases.pending.size > 0}
+              onClick={() => purchases.onModeChange(false)}
+            >
+              <NavigationIcon name="ledger" size={16} />
+              記帳する
+            </button>
+            <button
+              type="button"
+              aria-pressed={purchases.past}
+              disabled={!purchases.past && purchases.disabled}
+              onClick={() => purchases.onModeChange(true)}
+            >
+              <PurchaseIcon />
+              買ったことがある
+            </button>
+          </div>
+          <span className="visit-selection-hint" aria-live="polite">
+            {purchases.past
+              ? "これまでに買った銘柄をまとめてチェック。自分の酒帳にだけ保存されます。"
+              : "購入した銘柄をチェックして記帳できます。"}
+          </span>
+        </div>
       )}
       <span className="sr-only" role="status">
         {visible.length}件表示
@@ -289,11 +314,13 @@ export function ShopBrandList({
           </p>
         )}
       </div>
-      {selecting && query.trim() && (
+      {purchases && query.trim() && (
         <section className="visit-additional-brands">
           <h3>この酒屋に未登録の銘柄</h3>
           <p className="visit-selection-hint">
-            チェックすると取扱銘柄にも匿名で追加されます。
+            {purchases.past
+              ? "チェックすると取扱銘柄にも匿名で追加されます。"
+              : "記帳すると取扱銘柄にも追加されます。"}
           </p>
           <div className="brand-list shop-detail-brand-list">
             {additionalBrands.map((brand) => renderBrand(brand))}
@@ -310,13 +337,22 @@ export function ShopBrandList({
               </p>
             )}
           </div>
+          <button
+            type="button"
+            className="inline-link"
+            aria-haspopup="dialog"
+            disabled={purchases.disabled}
+            onClick={() => setApplying(true)}
+          >
+            新規銘柄を申請
+          </button>
         </section>
       )}
       {purchases && applying && (
         <BrandApplicationDialog
           shopId={shopId}
           initialName={query.trim()}
-          purchase
+          purchase={purchases.past ? "past" : "draft"}
           onClose={() => setApplying(false)}
           onAdded={(brand) => purchases.toggle(brand, false, true)}
         />

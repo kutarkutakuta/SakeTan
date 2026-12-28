@@ -1,5 +1,9 @@
 import type { Brand, Shop, ShopComment } from "@/lib/types";
-import { withBreweryProfile } from "@/lib/shop-instagram-profile";
+import {
+  shopInstagramProfileFields,
+  withBreweryProfile,
+  withShopIcon,
+} from "@/lib/shop-instagram-profile";
 import { supabase } from "@/lib/supabase/browser";
 
 export type VisitFilter = "all" | "unvisited" | "visited";
@@ -75,19 +79,27 @@ export async function loadLedgerPage(
   },
 ) {
   const ascending = sort === "oldest";
-  const { data, error, count } = await withBreweryProfile((fields) =>
-    searchLedgerPosts(db, filters, (request, personal) =>
-      request
-        .select(
-          `${personal ? "is_private," : ""}${shopPostFields(fields)},shops!inner(name,prefecture,city,is_active)`,
-        )
-        .order("commented_on", { ascending })
-        .order("created_at", { ascending })
-        .order("id", { ascending })
-        .range(offset, offset + pageSize - 1)
-        .abortSignal(signal),
-    ),
-  );
+  const shopFields = "name,prefecture,city,is_active";
+  const load = (selection: string) =>
+    withBreweryProfile((fields) =>
+      searchLedgerPosts(db, filters, (request, personal) =>
+        request
+          .select(
+            `${personal ? "is_private," : ""}${shopPostFields(fields)},shops!inner(${selection})`,
+          )
+          .order("commented_on", { ascending })
+          .order("created_at", { ascending })
+          .order("id", { ascending })
+          .range(offset, offset + pageSize - 1)
+          .abortSignal(signal),
+      ),
+    );
+  const { data, error, count } = filters.userId
+    ? await load(shopFields)
+    : await withShopIcon(
+        `${shopFields},social_urls,${shopInstagramProfileFields}`,
+        load,
+      );
   if (error) throw error;
   const items = (data ?? []) as unknown as ShopComment[];
   return {

@@ -12,6 +12,7 @@ import {
 import {
   cheapestShoppingProducts,
   shoppingProductDetails,
+  type ShoppingProductsResult,
 } from "../src/lib/shopping-product-search";
 
 const assets = {
@@ -342,6 +343,125 @@ test("Yahoo! shopping supports ordinary links and an unconfigured fallback", asy
   });
 });
 
+test("public ledger banners are independent of product APIs and follow public visibility", async (t) => {
+  const tag = (pid: number) =>
+    `<a href="//ck.jp.ap.valuecommerce.com/servlet/referral?sid=123&amp;pid=${pid}" rel="nofollow"><img src="//ad.jp.ap.valuecommerce.com/servlet/gifbanner?sid=123&pid=${pid}" border="0"></a>`;
+  const env = {
+    ...yahooEnabled,
+    MINSAKA_BANNER_728X90: tag(456),
+    MINSAKA_BANNER_320X100: tag(789),
+  };
+  const settings = { show_publicly: true, show_locally: true };
+  const mock = mockShoppingFetch(
+    t,
+    async () => new Response(null, { status: 503 }),
+    settings,
+  );
+  const load = async (scope: string, overrides = {}) => {
+    const response = await router.fetch(
+      new Request(
+        "https://example.test/api/shopping/products?store=yahoo&scope=" + scope,
+      ),
+      { ...env, ...overrides },
+      undefined,
+    );
+    assert.equal(response.status, 200);
+    return (await response.json()) as ShoppingProductsResult;
+  };
+  const { banners } = await load("banner");
+  assert.equal(banners?.desktop?.href, referral.slice(6));
+  assert.equal(
+    banners?.mobile?.src,
+    "//ad.jp.ap.valuecommerce.com/servlet/gifbanner?sid=123&pid=789",
+  );
+  assert.equal((await load("sakeware")).banners, undefined);
+  assert.equal(
+    (
+      await load("banner", {
+        MINSAKA_BANNER_728X90: tag(456).replace(
+          "ad.jp.ap.valuecommerce.com",
+          "example.test",
+        ),
+        MINSAKA_BANNER_320X100: tag(789).replace("pid=789", "pid=999"),
+      })
+    ).banners,
+    undefined,
+  );
+  assert.equal(mock.mock.callCount(), 0);
+  const withYahoo = { YAHOO_SHOPPING_CLIENT_ID: "ledger-outage" };
+  assert.deepEqual((await load("ledger", withYahoo)).banners, banners);
+  settings.show_publicly = false;
+  assert.equal((await load("ledger", withYahoo)).banners, undefined);
+  assert.equal(mock.mock.callCount(), 1);
+});
+
+test("sakeware rotates at midnight in Japan using cached Yahoo offers and existing affiliate settings", async (t) => {
+  t.mock.timers.enable({
+    apis: ["Date"],
+    now: Date.parse("2026-12-28T14:59:00Z"),
+  });
+  const env = {
+    ...yahooEnabled,
+    YAHOO_SHOPPING_CLIENT_ID: "daily-ware-test",
+    YAHOO_SHOPPING_AFFILIATE_URL: referral,
+  };
+  const req = new Request(
+    "https://example.test/api/shopping/products?scope=sakeware&store=yahoo",
+  );
+  const names = [
+    "能作 ぐい呑",
+    "ガラスのぐい呑み",
+    "九谷焼 徳利",
+    "津軽びいどろ 盃",
+    "錫 片口",
+    "酒碗 日本酒 熱燗 器 磁器",
+    "電気 酒燗器",
+    "一合枡",
+    "冷酒グラス",
+    "銚子飾り 屠蘇散",
+    "交換用の酒燗器部品",
+  ];
+  const tracked = referral + "&vc_url=" + encodeURIComponent(direct);
+  const mock = mockShoppingFetch(t, async (api) => {
+    assert.equal(api.searchParams.get("genre_category_id"), "67477");
+    assert.equal(api.searchParams.has("query"), false);
+    assert.equal(api.searchParams.get("affiliate_id"), referral + "&vc_url=");
+    return Response.json({
+      hits: [
+        ...names.map((name, i) => ({
+          code: "shop-" + i,
+          name,
+          url: tracked,
+          price: 1800,
+        })),
+        { code: "sold-out", name: "お猪口", inStock: false, url: tracked },
+        { code: "unsafe", name: "酒器セット", url: "https://example.test" },
+      ],
+    });
+  });
+  async function load() {
+    const response = await router.fetch(req, env, undefined);
+    const data: ShoppingProductsResult = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.products.length, 6);
+    assert.equal(new Set(data.products.map((p) => p.sakewareKind)).size, 6);
+    for (const product of data.products) {
+      assert.ok(names.slice(0, 9).includes(product.name));
+      assert.equal(product.affiliate, true);
+      assert.equal(product.url, tracked);
+      if (product.name.startsWith("酒碗"))
+        assert.equal(product.sakewareKind, "酒碗");
+    }
+    return data.products.map((p) => p.id);
+  }
+  const first = await load();
+  t.mock.timers.tick(59000);
+  assert.deepEqual(await load(), first);
+  t.mock.timers.tick(1000);
+  assert.notDeepEqual(await load(), first);
+  assert.equal(mock.mock.callCount(), 1);
+});
+
 test("provider errors leave the search-link fallback available and temporarily suppress retries", async (t) => {
   const env = { ...yahooEnabled, YAHOO_SHOPPING_CLIENT_ID: "rate-limited-app" };
   const req = request("試験銘柄");
@@ -360,6 +480,212 @@ test("provider errors leave the search-link fallback available and temporarily s
     });
   }
   assert.equal(fetchMock.mock.callCount(), 1);
+});
+
+test("Satofull keeps named sake gifts and their NAINS tracking pairs separate from Yahoo", async (t) => {
+  const env = {
+    ...yahooEnabled,
+    YAHOO_SHOPPING_CLIENT_ID: "gift-test",
+    SATOFULL_PRODUCTS_ENABLED: "true",
+    NAINS_PRODUCT_API_TOKEN: "test-web-token",
+  };
+  const url = new URL(request("自然郷", "大木代吉本店").url);
+  url.searchParams.set("include", "satofull");
+  const giftPage = "https://www.satofull.jp/products/detail.php?product_id=123";
+  const link =
+    "https://ck.jp.ap.valuecommerce.com/servlet/referral?vs=123&vp=456&vc_url=" +
+    encodeURIComponent(giftPage);
+  const pixel =
+    "https://ad.jp.ap.valuecommerce.com/servlet/gifbanner?vs=123&vp=456";
+  const gift = {
+    ecCode: "jbfh4",
+    title: "自然郷 SEVEN 純米吟醸・自然郷 BIO 特別純米 飲み比べセット",
+    price: 16000,
+    imageLarge: { url: "https://www.satofull.jp/images/123.jpg" },
+    link,
+    pvImg: `<img src="${pixel.replace("&", "&amp;")}" height="1" width="1" Border="0">`,
+  };
+  const mock = mockShoppingFetch(t, async (api) => {
+    if (api.hostname === "shopping.yahooapis.jp")
+      return Response.json({
+        hits: [
+          {
+            code: "regular",
+            name: "自然郷 純米吟醸 720ml",
+            price: 1800,
+            url: direct,
+          },
+          { code: "set", name: gift.title, price: 3400, url: direct },
+        ],
+      });
+    assert.equal(
+      api.origin + api.pathname,
+      "https://webservice.valuecommerce.ne.jp/productdb/search",
+    );
+    assert.equal(api.searchParams.get("token"), env.NAINS_PRODUCT_API_TOKEN);
+    assert.equal(api.searchParams.get("ec_code"), "jbfh4");
+    assert.equal(api.searchParams.get("keyword"), "自然郷");
+    assert.equal(api.searchParams.get("format"), "json");
+    return Response.json({
+      status: "OK",
+      items: [
+        { ...gift, title: "他銘柄 純米" },
+        { ...gift, title: "自然郷 日本酒おまかせセット" },
+        { ...gift, title: "自然郷 純米酒の酒粕" },
+        { ...gift, ecCode: "other" },
+        { ...gift, stock: "なし" },
+        { ...gift, pvImg: '<img src="https://example.test/tracker">' },
+        { ...gift, link: link.replace("satofull.jp", "example.test") },
+        gift,
+        gift,
+      ],
+    });
+  });
+  const first = await router.fetch(new Request(url), env, undefined);
+  const data = await first.json();
+  assert.deepEqual(data.stores, ["yahoo", "satofull"]);
+  assert.equal(data.store, "yahoo");
+  assert.deepEqual(
+    data.products.map((p: { id: string }) => p.id),
+    ["regular"],
+  );
+  assert.deepEqual(data.satofullProducts, [
+    {
+      id: "123",
+      name: gift.title,
+      affiliate: true,
+      url: link,
+      price: 16000,
+      image: gift.imageLarge.url,
+      impressionUrl: pixel,
+    },
+  ]);
+  assert.ok(!JSON.stringify(data).includes(env.NAINS_PRODUCT_API_TOKEN));
+  url.searchParams.set("store", "satofull");
+  const second = await router.fetch(new Request(url), env, undefined);
+  assert.deepEqual((await second.json()).products, data.satofullProducts);
+  assert.equal(mock.mock.callCount(), 2);
+});
+
+test("missing configuration, no matching gifts and NAINS errors leave Yahoo available", async (t) => {
+  const env = {
+    ...yahooEnabled,
+    YAHOO_SHOPPING_CLIENT_ID: "gift-fallback",
+    SATOFULL_PRODUCTS_ENABLED: "true",
+  };
+  const req = new Request(request("鍋島").url + "&include=satofull");
+  const mock = mockShoppingFetch(t, async (api) => {
+    if (api.hostname === "shopping.yahooapis.jp")
+      return Response.json({
+        hits: [{ code: "1", name: "鍋島", url: direct }],
+      });
+    return Response.json(
+      api.searchParams.get("token") === "empty"
+        ? { status: "OK", items: [] }
+        : { status: "INVALID_TOKEN" },
+    );
+  });
+  for (const token of ["", "empty", "invalid"]) {
+    const response = await router.fetch(
+      req,
+      { ...env, NAINS_PRODUCT_API_TOKEN: token },
+      undefined,
+    );
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.products[0].name, "鍋島");
+    assert.equal(data.satofullProducts, undefined);
+    if (!token) assert.deepEqual(data.stores, ["yahoo"]);
+  }
+  assert.equal(mock.mock.callCount(), 3);
+});
+
+test("Minsaka keeps only matching, in-stock sake sets with valid NAINS links and images", async (t) => {
+  const env = {
+    ...yahooEnabled,
+    YAHOO_SHOPPING_CLIENT_ID: "minsaka-test",
+    MINSAKA_PRODUCTS_ENABLED: "true",
+    SATOFULL_PRODUCTS_ENABLED: "true",
+    NAINS_PRODUCT_API_TOKEN: "shared-web-token",
+  };
+  const url = new URL(request("米鶴", "米鶴酒造").url);
+  url.searchParams.append("include", "satofull");
+  url.searchParams.append("include", "minsaka");
+  const page = "https://www.minsaka.jp/c/nihonshu/n_type/junmai/4002288";
+  const image =
+    "https://minsaka.itembox.cloud/product/000/000000000014/000000000014-01.jpg";
+  const pixel =
+    "https://ad.jp.ap.valuecommerce.com/servlet/gifbanner?vs=123&vp=456";
+  const product = {
+    ecCode: "j66wb",
+    title: "米鶴 飲みくらべ720ml 3本組",
+    price: 6000,
+    link: referral + "&vc_url=" + encodeURIComponent(page),
+    pvImg: `<img src="${pixel}">`,
+    imageLarge: { url: image },
+  };
+  const mock = mockShoppingFetch(t, async (api) => {
+    if (api.hostname === "shopping.yahooapis.jp")
+      return Response.json({
+        hits: [{ code: "regular", name: "米鶴 純米", url: direct }],
+      });
+    assert.equal(api.searchParams.get("token"), env.NAINS_PRODUCT_API_TOKEN);
+    if (api.searchParams.get("ec_code") === "jbfh4")
+      return new Response(null, { status: 503 });
+    assert.equal(api.searchParams.get("ec_code"), "j66wb");
+    assert.equal(api.searchParams.get("keyword"), "米鶴");
+    return Response.json({
+      status: "OK",
+      items: [
+        product,
+        { ...product, link: product.link.replace("junmai", "junmai_daiginjo") },
+        {
+          ...product,
+          link: product.link.replace("minsaka.jp", "example.test"),
+        },
+        ...[
+          { ecCode: "jbfh4" },
+          { stock: 0 },
+          { title: "他銘柄 飲み比べ720ml 2本組" },
+          { title: "米鶴 日本酒くじ" },
+          { title: "米鶴 焼酎 飲みくらべ 3本組" },
+          { pvImg: '<img src="https://example.test/pixel">' },
+        ].map((changes, i) => ({
+          ...product,
+          link: product.link + i,
+          ...changes,
+        })),
+      ],
+    });
+  });
+  const response = await router.fetch(new Request(url), env, undefined);
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.products[0].id, "regular");
+  assert.equal(data.satofullProducts, undefined);
+  assert.deepEqual(data.minsakaProducts, [
+    {
+      id: "4002288",
+      name: product.title,
+      price: product.price,
+      image,
+      url: product.link,
+      affiliate: true,
+      impressionUrl: pixel,
+    },
+  ]);
+  assert.ok(!JSON.stringify(data).includes(env.NAINS_PRODUCT_API_TOKEN));
+  const solo = await router.fetch(
+    new Request(url),
+    {
+      ...env,
+      SATOFULL_PRODUCTS_ENABLED: "false",
+      YAHOO_SHOPPING_PRODUCTS_ENABLED: "false",
+    },
+    undefined,
+  );
+  assert.deepEqual((await solo.json()).products, data.minsakaProducts);
+  assert.equal(mock.mock.callCount(), 3);
 });
 
 test("both stores can be enabled, and Rakuten loads only when selected", async (t) => {

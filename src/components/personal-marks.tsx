@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Bookmark } from "lucide-react";
+import { BookmarkIcon } from "./bookmark-icon";
 import { errorMessage, fetchJson } from "@/lib/client";
 import { supabase } from "@/lib/supabase/browser";
 import { FootprintIcon } from "./footprint-icon";
@@ -215,11 +215,7 @@ export function MarkButtons({
         }
         onClick={() => toggle(kind, id)}
       >
-        {visit ? (
-          <FootprintIcon size={19} />
-        ) : (
-          <Bookmark size={18} aria-hidden="true" />
-        )}
+        {visit ? <FootprintIcon size={19} /> : <BookmarkIcon />}
         {detail && <span>{label}</span>}
       </button>
     );

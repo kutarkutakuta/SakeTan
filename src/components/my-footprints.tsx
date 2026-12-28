@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Bookmark, ShoppingBag } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { PurchaseIcon } from "./purchase-icon";
+import { BookmarkIcon } from "./bookmark-icon";
 import Link from "next/link";
 import { Interests } from "./interests";
 import { useVisitRevision } from "./personal-marks";
@@ -13,6 +15,7 @@ import { BrandBottleArt } from "./brand-card-art";
 import { PlaceCardArt } from "./place-card-art";
 import { RecordedShops } from "./recorded-shops";
 import { RecordedBrands } from "./recorded-brands";
+import { MyLedgerAds } from "./daily-sakeware";
 import { ShopComments } from "./shop-comments";
 import { ToastOnMount } from "./toast-provider";
 import { authorization, supabase } from "@/lib/supabase/browser";
@@ -192,7 +195,7 @@ export function MyFootprints() {
         aria-pressed={!saved}
         onClick={() => selectTab(tab)}
       >
-        {type === "brand" && <ShoppingBag size={16} aria-hidden="true" />}
+        {type === "brand" && <PurchaseIcon />}
         {type === "shop" ? "すべて" : "買った"}
       </button>
       <button
@@ -200,9 +203,8 @@ export function MyFootprints() {
         aria-pressed={saved}
         onClick={() => selectTab(tab, true)}
       >
-        <Bookmark
+        <BookmarkIcon
           size={16}
-          aria-hidden="true"
           className={saved ? "personal-saved" : undefined}
         />
         気になる
@@ -223,6 +225,11 @@ export function MyFootprints() {
             記
           </span>
         </h1>
+        <Link className="button small ghost" href="/visits">
+          <NavigationIcon name="ledger" />
+          みんなの酒帳
+          <ChevronRight size={15} aria-hidden="true" />
+        </Link>
         <p>あなたの酒屋巡りと銘酒の記録</p>
       </div>
       {data && (
@@ -510,6 +517,7 @@ export function MyFootprints() {
           </button>
         </p>
       )}
+      {data && <MyLedgerAds />}
     </section>
   );
 }

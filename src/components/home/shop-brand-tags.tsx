@@ -1,5 +1,5 @@
 import type { MapBrand, ShopBrandPreview } from "@/lib/shop-api";
-import { Bookmark } from "lucide-react";
+import { BookmarkIcon } from "../bookmark-icon";
 import { usePersonalMarks } from "../personal-marks";
 import { BrandTag } from "@/components/brand-tag";
 
@@ -35,7 +35,7 @@ export function ShopBrandTags({
           brand={brand}
           art={
             marks.brand.has(brand.id) ? (
-              <Bookmark
+              <BookmarkIcon
                 className="personal-saved"
                 size={14}
                 aria-label="気になる銘柄"

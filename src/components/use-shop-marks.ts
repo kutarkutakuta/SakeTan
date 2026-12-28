@@ -18,7 +18,7 @@ function changed(marks: Marks, brand: Brand, checked: boolean) {
   return { ...marks, brands };
 }
 
-export function useShopMarks(shopId: string, reload: () => Promise<void>) {
+export function useShopMarks(shopId: string | null, reload: () => Promise<void>) {
   const { showToast } = useToast();
   const [marks, setMarks] = useState<Marks>();
   const [pending, setPending] = useState(new Set<string>());
@@ -27,11 +27,12 @@ export function useShopMarks(shopId: string, reload: () => Promise<void>) {
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
     setMarks(undefined);
     setError("");
     setPending(new Set());
+    if (!shopId) return;
+    const controller = new AbortController();
+    const { signal } = controller;
     void (async () => {
       const db = await supabase();
       const user = await currentUser();
@@ -61,7 +62,7 @@ export function useShopMarks(shopId: string, reload: () => Promise<void>) {
   const disabled = !active || (guest && pending.size > 0);
   async function toggle(brand: Brand, addListing = false, applied = false) {
     const key = brand.id;
-    if (!active || disabled || pending.has(key)) return;
+    if (!shopId || !active || disabled || pending.has(key)) return;
     const checked = !active.brands.has(brand.id);
     const update = (value: boolean) =>
       setMarks((current) =>

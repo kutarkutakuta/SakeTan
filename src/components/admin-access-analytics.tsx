@@ -3,9 +3,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/browser";
+import { pageRoutes } from "@/lib/footprints";
 
 type Period = 7 | 30;
-type DailyViews = { date: string; shop_views: number; brand_views: number };
+type DailyViews = {
+  date: string;
+  shop_views: number;
+  brand_views: number;
+  other_views?: Record<string, number>;
+};
 type RankedEntity = {
   id: string;
   name: string;
@@ -14,6 +20,7 @@ type RankedEntity = {
 };
 type Analytics = {
   daily: DailyViews[];
+  pages_since?: string | null;
   shops: RankedEntity[];
   brands: RankedEntity[];
 };
@@ -81,7 +88,10 @@ export function AdminAccessAnalytics() {
         <p role="status">閲覧数を読み込んでいます…</p>
       ) : report.data ? (
         <>
-          <DailyViewsSection daily={report.data.daily} />
+          <DailyViewsSection
+            daily={report.data.daily}
+            since={report.data.pages_since}
+          />
           <div className="admin-analytics-rankings">
             <PopularEntities
               title="よく見られた酒屋"
@@ -104,104 +114,198 @@ export function AdminAccessAnalytics() {
   );
 }
 
-function DailyViewsSection({ daily }: { daily: DailyViews[] }) {
-  const maxViews = Math.max(
-    ...daily.map((day) => day.shop_views + day.brand_views),
-  );
-  const scale = Math.max(2, Math.ceil(maxViews / 2) * 2);
-  const shopTotal = daily.reduce((total, day) => total + day.shop_views, 0);
-  const brandTotal = daily.reduce((total, day) => total + day.brand_views, 0);
+const pageLabels = [
+  ["shop", "酒屋詳細"],
+  ["brand", "銘柄詳細"],
+  ["brewery", "酒蔵詳細"],
+  ...Object.entries(pageRoutes).map(([key, [, label]]) => [key, label]),
+];
+
+function PageViewBreakdown({
+  daily,
+  total,
+  since,
+}: {
+  daily: DailyViews[];
+  total: number;
+  since?: string | null;
+}) {
+  const pages = pageLabels
+    .map(([key, label]) => {
+      const views = daily.reduce((sum, day) => {
+        if (key === "shop") return sum + day.shop_views;
+        if (key === "brand") return sum + day.brand_views;
+        return sum + (day.other_views?.[key] ?? 0);
+      }, 0);
+      return { key, label, views };
+    })
+    .sort((a, b) => b.views - a.views);
+  const max = Math.max(1, pages[0].views);
   return (
     <section
       className="card admin-analytics-card"
-      aria-labelledby="analytics-daily-title"
+      aria-labelledby="analytics-pages-title"
     >
       <header className="admin-analytics-toolbar">
-        <h2 id="analytics-daily-title">閲覧数の推移</h2>
-        <span>
-          {shortDate(daily[0].date)}〜{shortDate(daily[daily.length - 1].date)}
-          （日本時間）
-        </span>
+        <h2 id="analytics-pages-title">ページ種類別の閲覧数</h2>
+        <span>合計 {formatCount.format(total)}回</span>
       </header>
-      <dl className="admin-analytics-totals">
-        <div>
-          <dt>合計</dt>
-          <dd>{formatCount.format(shopTotal + brandTotal)}</dd>
-        </div>
-        <div>
-          <dt className="analytics-series-shop">酒屋</dt>
-          <dd>{formatCount.format(shopTotal)}</dd>
-        </div>
-        <div>
-          <dt className="analytics-series-brand">銘柄</dt>
-          <dd>{formatCount.format(brandTotal)}</dd>
-        </div>
+      <dl className="admin-analytics-pages">
+        {pages.map(({ key, label, views }) => (
+          <div key={key}>
+            <dt>{label}</dt>
+            <dd>
+              <span className="admin-analytics-track" aria-hidden="true">
+                <span style={{ width: `${(views / max) * 100}%` }} />
+              </span>
+              <strong>{formatCount.format(views)}回</strong>
+              <span className="muted">
+                {total ? ((views / total) * 100).toFixed(1) : "0.0"}%
+              </span>
+            </dd>
+          </div>
+        ))}
       </dl>
-      <div className="admin-analytics-chart" aria-hidden="true">
-        <div className="admin-analytics-axis">
-          <span>{formatCount.format(scale)}</span>
-          <span>{formatCount.format(scale / 2)}</span>
-          <span>0</span>
-        </div>
-        <div
-          className="admin-analytics-bars"
-          style={{
-            gridTemplateColumns: `repeat(${daily.length}, minmax(0, 1fr))`,
-          }}
-        >
-          {daily.map((day) => (
-            <div
-              className="admin-analytics-bar"
-              key={day.date}
-              title={`${shortDate(day.date)} 酒屋 ${formatCount.format(day.shop_views)}・銘柄 ${formatCount.format(day.brand_views)}`}
-            >
-              <span
-                className="analytics-series-brand"
-                style={{ height: `${(day.brand_views / scale) * 100}%` }}
-              />
-              <span
-                className="analytics-series-shop"
-                style={{ height: `${(day.shop_views / scale) * 100}%` }}
-              />
-            </div>
-          ))}
-        </div>
-        <div className="admin-analytics-dates">
-          {[
-            daily[0],
-            daily[Math.floor(daily.length / 2)],
-            daily[daily.length - 1],
-          ].map((day) => (
-            <span key={day.date}>{shortDate(day.date)}</span>
-          ))}
-        </div>
-      </div>
-      <details>
-        <summary>日別の閲覧数</summary>
-        <table className="admin-analytics-daily" aria-label="日別の閲覧数">
-          <thead>
-            <tr>
-              <th scope="col">日付</th>
-              <th scope="col">酒屋</th>
-              <th scope="col">銘柄</th>
-              <th scope="col">合計</th>
-            </tr>
-          </thead>
-          <tbody>
-            {daily.map((day) => (
-              <tr key={day.date}>
-                <th scope="row">
-                  <time dateTime={day.date}>{shortDate(day.date)}</time>
-                </th>
-                <td>{formatCount.format(day.shop_views)}</td>
-                <td>{formatCount.format(day.brand_views)}</td>
-                <td>{formatCount.format(day.shop_views + day.brand_views)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+      <p className="muted admin-analytics-note">
+        同じブラウザーで同じページを1時間以内に再表示した場合は1回と数えます。
+        {since &&
+          since >= daily[0].date &&
+          `酒屋・銘柄詳細以外は${shortDate(since)}からの集計です。`}
+      </p>
     </section>
+  );
+}
+
+function DailyViewsSection({
+  daily,
+  since,
+}: {
+  daily: DailyViews[];
+  since?: string | null;
+}) {
+  const expanded = daily[0].other_views !== undefined;
+  const days = daily.map((day) => {
+    const other = Object.values(day.other_views ?? {}).reduce(
+      (sum, n) => sum + n,
+      0,
+    );
+    return { ...day, other, total: day.shop_views + day.brand_views + other };
+  });
+  const maxViews = Math.max(...days.map((day) => day.total));
+  const scale = Math.max(2, Math.ceil(maxViews / 2) * 2);
+  const shopTotal = daily.reduce((total, day) => total + day.shop_views, 0);
+  const brandTotal = daily.reduce((total, day) => total + day.brand_views, 0);
+  const otherTotal = days.reduce((total, day) => total + day.other, 0);
+  const total = shopTotal + brandTotal + otherTotal;
+  return (
+    <>
+      <section
+        className="card admin-analytics-card"
+        aria-labelledby="analytics-daily-title"
+      >
+        <header className="admin-analytics-toolbar">
+          <h2 id="analytics-daily-title">閲覧数の推移</h2>
+          <span>
+            {shortDate(daily[0].date)}〜
+            {shortDate(daily[daily.length - 1].date)}
+            （日本時間）
+          </span>
+        </header>
+        <dl className="admin-analytics-totals">
+          <div>
+            <dt>合計</dt>
+            <dd>{formatCount.format(total)}</dd>
+          </div>
+          <div>
+            <dt className="analytics-series-shop">酒屋詳細</dt>
+            <dd>{formatCount.format(shopTotal)}</dd>
+          </div>
+          <div>
+            <dt className="analytics-series-brand">銘柄詳細</dt>
+            <dd>{formatCount.format(brandTotal)}</dd>
+          </div>
+          {expanded && (
+            <div>
+              <dt className="analytics-series-other">その他</dt>
+              <dd>{formatCount.format(otherTotal)}</dd>
+            </div>
+          )}
+        </dl>
+        <div className="admin-analytics-chart" aria-hidden="true">
+          <div className="admin-analytics-axis">
+            <span>{formatCount.format(scale)}</span>
+            <span>{formatCount.format(scale / 2)}</span>
+            <span>0</span>
+          </div>
+          <div
+            className="admin-analytics-bars"
+            style={{
+              gridTemplateColumns: `repeat(${daily.length}, minmax(0, 1fr))`,
+            }}
+          >
+            {days.map((day) => (
+              <div
+                className="admin-analytics-bar"
+                key={day.date}
+                title={`${shortDate(day.date)} 合計 ${formatCount.format(day.total)}・酒屋詳細 ${formatCount.format(day.shop_views)}・銘柄詳細 ${formatCount.format(day.brand_views)}・その他 ${formatCount.format(day.other)}`}
+              >
+                <span
+                  className="analytics-series-other"
+                  style={{ height: `${(day.other / scale) * 100}%` }}
+                />
+                <span
+                  className="analytics-series-brand"
+                  style={{ height: `${(day.brand_views / scale) * 100}%` }}
+                />
+                <span
+                  className="analytics-series-shop"
+                  style={{ height: `${(day.shop_views / scale) * 100}%` }}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="admin-analytics-dates">
+            {[
+              daily[0],
+              daily[Math.floor(daily.length / 2)],
+              daily[daily.length - 1],
+            ].map((day) => (
+              <span key={day.date}>{shortDate(day.date)}</span>
+            ))}
+          </div>
+        </div>
+        <details>
+          <summary>日別の閲覧数</summary>
+          <table className="admin-analytics-daily" aria-label="日別の閲覧数">
+            <thead>
+              <tr>
+                <th scope="col">日付</th>
+                <th scope="col">酒屋詳細</th>
+                <th scope="col">銘柄詳細</th>
+                {expanded && <th scope="col">その他</th>}
+                <th scope="col">合計</th>
+              </tr>
+            </thead>
+            <tbody>
+              {days.map((day) => (
+                <tr key={day.date}>
+                  <th scope="row">
+                    <time dateTime={day.date}>{shortDate(day.date)}</time>
+                  </th>
+                  <td>{formatCount.format(day.shop_views)}</td>
+                  <td>{formatCount.format(day.brand_views)}</td>
+                  {expanded && <td>{formatCount.format(day.other)}</td>}
+                  <td>{formatCount.format(day.total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      </section>
+      {expanded && (
+        <PageViewBreakdown daily={daily} total={total} since={since} />
+      )}
+    </>
   );
 }
 

@@ -1,4 +1,8 @@
-export type ShoppingStore = "yahoo" | "rakuten";
+import type { LedgerBanners } from "./ledger-banner";
+
+export const nainsStores = ["satofull", "minsaka"] as const;
+export type NainsStore = (typeof nainsStores)[number];
+export type ShoppingStore = "yahoo" | "rakuten" | NainsStore;
 export const shoppingProductPageSize = 6;
 
 export type ShoppingProduct = {
@@ -8,12 +12,17 @@ export type ShoppingProduct = {
   affiliate: boolean;
   price?: number;
   image?: string;
+  impressionUrl?: string;
+  sakewareKind?: string;
 };
 
 export type ShoppingProductsResult = {
   stores: ShoppingStore[];
   store: ShoppingStore | null;
   products: ShoppingProduct[];
+  satofullProducts?: ShoppingProduct[];
+  minsakaProducts?: ShoppingProduct[];
+  banners?: LedgerBanners;
 };
 
 const cache = new Map<
@@ -26,12 +35,17 @@ export const normalizeShoppingText = (text: string) =>
 
 // The storefront title is the only available evidence that the offer names the sake.
 const uncertainSakeOffer =
-  /(?:日本酒|お酒|清酒|地酒|銘酒|酒)(?:の)?(?:くじ|クジ|ガチャ)|酒[籤鬮]|くじ引き|福袋|ランダム|おまかせ|お任せ|銘柄(?:は)?選べ(?:ない|ません)|飲み比べ|詰め合わせ|詰合せ|アソート|ハズレなし|はずれなし|(?:^|[【[(])(?:くじ|クジ|ガチャ)/u;
+  /(?:日本酒|お酒|清酒|地酒|銘酒|酒)(?:の)?(?:くじ|クジ|ガチャ)|酒[籤鬮]|くじ引き|福袋|ランダム|おまかせ|お任せ|銘柄(?:は)?選べ(?:ない|ません)|詰め合わせ|詰合せ|アソート|ハズレなし|はずれなし|(?:^|[【[(])(?:くじ|クジ|ガチャ)/u;
 
-export function matchesShoppingProduct(name: string, normalizedBrand: string) {
+export function matchesShoppingProduct(
+  name: string,
+  normalizedBrand: string,
+  allowTastingSet = false,
+) {
   const normalizedName = normalizeShoppingText(name);
   return (
     normalizedName.includes(normalizedBrand) &&
+    (allowTastingSet || !normalizedName.includes("飲み比べ")) &&
     !uncertainSakeOffer.test(normalizedName)
   );
 }

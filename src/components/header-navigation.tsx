@@ -11,7 +11,6 @@ import {
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
-  Bookmark,
   ChartNoAxesColumn,
   CircleQuestionMark,
   History,
@@ -22,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { HeaderAuth, type HeaderViewer } from "@/components/header-auth";
+import { BookmarkIcon } from "./bookmark-icon";
 import { NavigationIcon } from "@/components/navigation-icon";
 import { latestAnnouncementTime } from "@/lib/announcements";
 import { supabase } from "@/lib/supabase/browser";
@@ -248,7 +248,7 @@ function InterestLink({ pathname }: { pathname: string }) {
       prefetch={false}
       aria-current={ledger && interest ? "page" : undefined}
     >
-      <Bookmark size={19} aria-hidden="true" />
+      <BookmarkIcon />
       気になる
     </Link>
   );

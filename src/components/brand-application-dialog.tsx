@@ -18,14 +18,14 @@ export function BrandApplicationDialog({
   initialName = instagramRequest?.suggestedBrandName ?? "",
   onClose,
   onAdded,
-  purchase = false,
+  purchase,
 }: {
   shopId: string;
   instagramRequest?: InstagramBrandRequest;
   initialName?: string;
   onClose: () => void;
   onAdded: (brand: Brand) => void;
-  purchase?: boolean;
+  purchase?: "past" | "draft";
 }) {
   const { showToast } = useToast();
   const requestTitleId = useId();
@@ -259,9 +259,11 @@ export function BrandApplicationDialog({
             <button type="submit" className="button" disabled={requestBusy}>
               {requestBusy
                 ? "申請しています…"
-                : purchase
-                  ? "申請して購入銘柄に追加"
-                  : "申請して取扱に追加"}
+                : purchase === "draft"
+                  ? "申請して記帳する銘柄に追加"
+                  : purchase === "past"
+                    ? "申請して購入銘柄に追加"
+                    : "申請して取扱に追加"}
             </button>
             <button
               type="button"

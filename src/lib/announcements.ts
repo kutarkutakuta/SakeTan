@@ -9,6 +9,13 @@ type Announcement = {
 
 export const announcements: readonly Announcement[] = [
   {
+    id: "ledger-interests-and-purchases",
+    publishedAt: "2026-12-28T23:20:05+09:00",
+    title: "「気になる」と「買ったことがある」を追加しました",
+    body: "酒屋や銘柄のしおりを押すと、「わたしの酒帳」の「気になる」に保存できます。酒屋の「行った」を押すと、記帳せずに地図に足跡を残せます。\n以前そのお店で買った銘柄は、酒屋ページの「買ったことがある」でまとめてチェックできます。記録は自分の酒帳にだけ保存されます。\n「記帳する」での記録は、通常は公開されます。「内緒」にすると自分だけに表示されます。どちらで記帳しても、銘柄には「買ったことがある」のチェックが付きます。",
+    link: { href: "/my-ledger", label: "わたしの酒帳を見る" },
+  },
+  {
     id: "private-ledger-posts",
     publishedAt: "2026-12-25T21:49:00+09:00",
     updatedAt: "2026-12-25T22:24:00+09:00",

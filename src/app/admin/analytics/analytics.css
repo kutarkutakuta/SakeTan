@@ -57,6 +57,67 @@
   --series: var(--primary);
 }
 
+.analytics-series-other {
+  --series: #b88b48;
+}
+
+.admin-analytics-pages {
+  margin: 0;
+  columns: 2 370px;
+  column-gap: 36px;
+  font-size: 15px;
+}
+
+.admin-analytics-pages > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+  break-inside: avoid;
+}
+
+.admin-analytics-pages dt {
+  flex: 0 1 9em;
+}
+
+.admin-analytics-pages dd {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.admin-analytics-pages dd strong {
+  min-width: 4em;
+}
+
+.admin-analytics-pages dd .muted {
+  width: 4em;
+  font-size: 13px;
+}
+
+.admin-analytics-track {
+  flex: 1;
+  height: 6px;
+  background: var(--line);
+}
+
+.admin-analytics-track > span {
+  display: block;
+  height: 100%;
+  background: var(--selection-ink);
+}
+
+.admin-analytics-note {
+  margin: 0;
+  font-size: 14px;
+}
+
 .admin-analytics-totals dt[class]::before {
   display: inline-block;
   width: 0.65em;
@@ -170,6 +231,21 @@
 }
 
 @media (max-width: 640px) {
+  .admin-analytics-card,
+  .admin-analytics-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-analytics-card details {
+    overflow-x: auto;
+  }
+  .admin-analytics-daily :is(th, td) {
+    padding-inline: 3px;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .admin-analytics-pages {
+    font-size: 14px;
+  }
   .admin-analytics-rankings {
     grid-template-columns: minmax(0, 1fr);
   }

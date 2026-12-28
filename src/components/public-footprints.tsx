@@ -1,9 +1,12 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { NavigationIcon } from "./navigation-icon";
 import { currentUser, supabase } from "@/lib/supabase/browser";
 import type { ShopComment } from "@/lib/types";
 import { ShopComments } from "@/components/shop-comments";
+import { usePublicLedgerAds } from "./daily-sakeware";
 import { ToastOnMount } from "@/components/toast-provider";
 import { loadLedgerPage } from "@/lib/shop-visits";
 import type { MapRegion } from "@/lib/map-view";
@@ -18,7 +21,6 @@ import {
 const pageSize = 20;
 const emptyPrefectures = new Set<string>();
 const postFilterOptions = [
-  ["visited", "足跡あり"],
   ["brands", "銘柄あり"],
   ["excludeAdmin", "管理メッセージは除く"],
 ] as const;
@@ -41,13 +43,13 @@ export function PublicFootprints() {
   const sentinel = useRef<HTMLDivElement>(null);
   const restoreTop = useRef<number | null>(null);
   const [items, setItems] = useState<ShopComment[]>([]);
+  const ledgerAds = usePublicLedgerAds(items.length);
   const [query, setQuery] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const composing = useRef(false);
   const [region, setRegion] = useState<MapRegion>();
   const [picker, setPicker] = useState<ExplorePickerMode | null>(null);
   const [postFilters, setPostFilters] = useState<PostFilters>({
-    visited: false,
     brands: false,
     excludeAdmin: true,
   });
@@ -59,10 +61,8 @@ export function PublicFootprints() {
   const [retry, setRetry] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
-  const hasPostFilters = Object.values(postFilters).some(Boolean);
-  const filtered = Boolean(
-    searchQuery || region || postFilters.visited || postFilters.brands,
-  );
+  const hasPostFilters = postFilterOptions.some(([key]) => postFilters[key]);
+  const filtered = Boolean(searchQuery || region || postFilters.brands);
   useEffect(() => {
     function updateBackToTop() {
       setShowBackToTop(window.scrollY > window.innerHeight);
@@ -155,7 +155,6 @@ export function PublicFootprints() {
               query: searchQuery,
               prefecture: region?.prefecture,
               city: region?.city,
-              hasFootprint: postFilters.visited,
               hasBrands: postFilters.brands,
               excludeAdmin: postFilters.excludeAdmin,
             },
@@ -231,7 +230,7 @@ export function PublicFootprints() {
           event.ctrlKey ||
           event.shiftKey ||
           !(event.target instanceof Element) ||
-          !event.target.closest(".comments-list a")
+          !event.target.closest(".comments-list .comment-item a")
         )
           return;
         const ledgerPosition: LedgerPosition = {
@@ -254,6 +253,11 @@ export function PublicFootprints() {
             記
           </span>
         </h1>
+        <Link className="button small ghost" href="/my-ledger">
+          <NavigationIcon name="personal-ledger" />
+          わたしの酒帳
+          <ChevronRight size={15} aria-hidden="true" />
+        </Link>
         <p>みんなが訪れた酒屋や出会ったお酒の記録</p>
       </header>
       <BrandListFilters
@@ -286,7 +290,6 @@ export function PublicFootprints() {
           onClear: () => {
             changeRegion();
             setPostFilters({
-              visited: false,
               brands: false,
               excludeAdmin: false,
             });
@@ -339,6 +342,7 @@ export function PublicFootprints() {
         ) : (
           <ShopComments
             comments={items}
+            insertAfter={ledgerAds}
             userId={userId}
             showBrandIcons
             onChanged={resetFeed}

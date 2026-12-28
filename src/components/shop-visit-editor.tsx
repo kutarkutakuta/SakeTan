@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
+import type { Brand } from "@/lib/types";
 import { NavigationIcon } from "@/components/navigation-icon";
 import { LedgerPrivateOption } from "./ledger-options";
 import { useToast } from "./toast-provider";
@@ -15,10 +17,20 @@ export type SavedShopVisit = {
 
 export function ShopVisitEditor({
   shopId,
+  hidden,
+  selected,
+  onRemove,
+  saving,
+  onSavingChange,
   onSaved,
 }: {
   shopId: string;
-  onSaved: (visit: SavedShopVisit) => void;
+  hidden: boolean;
+  selected: ReadonlyMap<string, Brand>;
+  onRemove: (brand: Brand) => void;
+  saving: boolean;
+  onSavingChange: (saving: boolean) => void;
+  onSaved: (visit: SavedShopVisit | null) => void;
 }) {
   const requestId = useRef<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -26,11 +38,10 @@ export function ShopVisitEditor({
   const { showToast } = useToast();
   const [comment, setComment] = useState("");
   const [privatePost, setPrivatePost] = useState(false);
-  const commentLabel = privatePost ? "内緒のコメント" : "公開コメント";
-  const [saving, setSaving] = useState(false);
+  const commentLabel = "コメント（任意）";
   const [focused, setFocused] = useState(false);
   const hasComment = Boolean(comment.trim());
-  const canSave = !saving && hasComment;
+  const canSave = !hidden && !saving && (hasComment || selected.size > 0);
   const expanded = focused || hasComment;
 
   useEffect(() => {
@@ -51,7 +62,7 @@ export function ShopVisitEditor({
       viewport.removeEventListener("scroll", update);
       form.style.removeProperty("--visit-keyboard-offset");
     };
-  }, [focused]);
+  }, [focused, hidden]);
 
   useEffect(() => {
     const form = formRef.current;
@@ -65,12 +76,12 @@ export function ShopVisitEditor({
       observer.disconnect();
       body.style.removeProperty("--visit-bar-height");
     };
-  }, []);
+  }, [hidden]);
 
   async function save() {
     if (submitting.current || !canSave) return;
     submitting.current = true;
-    setSaving(true);
+    onSavingChange(true);
     try {
       requestId.current ??= crypto.randomUUID();
       const { id } = await mutate({
@@ -79,7 +90,7 @@ export function ShopVisitEditor({
         shop_id: shopId,
         is_visited: false,
         is_private: privatePost,
-        brand_ids: [],
+        brand_ids: [...selected.keys()],
         comment,
       });
       requestId.current = null;
@@ -88,20 +99,25 @@ export function ShopVisitEditor({
       setFocused(false);
       if (privatePost) {
         showToast("内緒で記帳しました", "success", "visits");
+        onSaved(null);
       } else {
-        onSaved({ id, message: "コメントを投稿しました", ledger: "visits" });
+        onSaved({
+          id,
+          message: selected.size
+            ? `${selected.size}銘柄を記帳しました`
+            : "コメントを投稿しました",
+          ledger: "visits",
+        });
       }
     } catch (reason) {
-      showToast(
-        errorMessage(reason, "コメントを投稿できませんでした"),
-        "error",
-      );
+      showToast(errorMessage(reason, "記帳できませんでした"), "error");
     } finally {
       submitting.current = false;
-      setSaving(false);
+      onSavingChange(false);
     }
   }
 
+  if (hidden) return null;
   return (
     <form
       ref={formRef}
@@ -116,6 +132,30 @@ export function ShopVisitEditor({
         void save();
       }}
     >
+      {selected.size > 0 && (
+        <div className="shop-visit-summary">
+          <ul aria-label="選択した銘柄">
+            {[...selected.values()].map((brand) => (
+              <li key={brand.id}>
+                <button
+                  type="button"
+                  disabled={saving}
+                  aria-label={`${brand.name}の選択を解除`}
+                  onClick={() => onRemove(brand)}
+                >
+                  {brand.name}
+                  <X size={15} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <span aria-live="polite">
+            {privatePost
+              ? "自分の酒帳だけに表示されます。"
+              : "記帳すると酒帳に公開されます。"}
+          </span>
+        </div>
+      )}
       <textarea
         rows={expanded ? 2 : 1}
         aria-label={commentLabel}
@@ -124,7 +164,7 @@ export function ShopVisitEditor({
         disabled={saving}
         onFocus={() => setFocused(true)}
         onChange={(event) => setComment(event.target.value)}
-        placeholder={commentLabel + "を書く"}
+        placeholder={commentLabel}
       />
       <div className="shop-visit-controls">
         <div className="ledger-options">

@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 const requestTooltip = "銘柄情報を教えてください！";
 
 export function ShopBrandInfoNotice({
@@ -25,15 +23,11 @@ export function ShopBrandInfoNotice({
     );
 
   return (
-    <Link
-      href="/help#contribute"
-      className="shop-brand-info-notice"
-      aria-label="銘柄教えて（情報提供のご案内）"
-    >
+    <span className="shop-brand-info-notice">
       <span className="shop-brand-info-emoji" aria-hidden="true">
         🙏
       </span>
       銘柄教えて
-    </Link>
+    </span>
   );
 }

@@ -8,6 +8,8 @@ import {
   footprintTypes,
   footprintViewSchema,
   isFootprintBot,
+  pageRoutes,
+  pageTypeForPath,
   type FootprintRank,
 } from "../src/lib/footprints";
 import type { Brand, Shop } from "../src/lib/types";
@@ -36,10 +38,35 @@ test("footprint categories and identifiers are validated and known crawlers are 
   );
   assert.equal(
     footprintViewSchema.safeParse({ type: "brewery", id }).success,
-    false,
+    true,
   );
   assert.equal(
     footprintViewSchema.safeParse({ type: "shop", id: "new" }).success,
+    false,
+  );
+});
+
+test("only fixed page paths can be recorded without a detail identifier", () => {
+  for (const [type, [path]] of Object.entries(pageRoutes)) {
+    assert.equal(pageTypeForPath(path), type);
+    assert.equal(
+      footprintViewSchema.safeParse({ type, id: null }).success,
+      true,
+    );
+  }
+  assert.equal(pageTypeForPath("/shops/"), "shops");
+  for (const path of ["/admin/analytics", "/shops/id", "/unknown"]) {
+    assert.equal(pageTypeForPath(path), null);
+  }
+  assert.equal(
+    footprintViewSchema.safeParse({ type: "shop", id: null }).success,
+    false,
+  );
+  assert.equal(
+    footprintViewSchema.safeParse({
+      type: "map",
+      id: "10000000-0000-4000-8000-000000000001",
+    }).success,
     false,
   );
 });

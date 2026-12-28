@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { isFootprintBot, type FootprintType } from "@/lib/footprints";
+import { isFootprintBot, type ViewType } from "@/lib/footprints";
 import { supabase } from "@/lib/supabase/browser";
 import {
   recentlyRecordedView,
@@ -25,12 +25,12 @@ function browserId() {
 }
 
 export function useFootprintView(
-  type: FootprintType | null,
+  type: ViewType | null,
   id: string | null,
   enabled: boolean,
 ) {
   useEffect(() => {
-    if (!type || !id || !enabled || isFootprintBot(navigator.userAgent)) return;
+    if (!type || !enabled || isFootprintBot(navigator.userAgent)) return;
     let sent = false;
     let timer = 0;
 

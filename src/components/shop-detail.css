@@ -272,8 +272,13 @@
   background: linear-gradient(90deg, var(--primary) 72%, #c5a569 72%);
   pointer-events: none;
 }
-.shop-detail-brand-toolbar h2 {
+.shop-detail-brand-heading {
   grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.shop-detail-brand-toolbar h2 {
   line-height: 1.5;
   color: var(--ink);
   font-size: 17px;
@@ -428,6 +433,20 @@
   color: var(--shop-secondary);
   margin-block: 6px;
 }
+.ledger-views.visit-selection-mode {
+  position: sticky;
+  top: var(--visible-header-height);
+  z-index: 2;
+  transition: top 180ms ease;
+  justify-content: flex-start;
+  gap: 4px 12px;
+  margin: 0;
+  padding-block: 6px;
+  background: var(--shop-paper);
+}
+.visit-selection-mode .visit-selection-hint {
+  margin: 0;
+}
 .shop-detail-brand-list .shop-brand-item.visit-selectable {
   grid-template-columns: 24px 48px minmax(0, 1fr) auto;
   column-gap: 5px;
@@ -464,6 +483,57 @@
   background: var(--shop-paper);
   border-top: 1px solid var(--shop-rule);
   font-size: 14px;
+}
+.shop-visit-summary {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--shop-secondary);
+  line-height: 1.5;
+  min-width: 0;
+}
+.shop-visit-summary ul {
+  display: flex;
+  min-width: 0;
+  gap: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shop-visit-summary li {
+  flex: none;
+}
+.shop-visit-summary > span {
+  flex: none;
+  font-size: 13px;
+}
+@media (max-width: 480px) {
+  .shop-visit-summary > span {
+    max-width: 10em;
+    font-size: 12px;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+}
+.shop-visit-summary button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 4px 8px;
+  background: var(--selection-bg);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  color: var(--link, #30576c);
+  white-space: nowrap;
+}
+.shop-visit-summary button svg {
+  flex: none;
 }
 .shop-visit-editor textarea {
   width: 100%;

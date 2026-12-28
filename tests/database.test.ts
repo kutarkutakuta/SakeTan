@@ -6,6 +6,7 @@ import { relationFingerprint } from "../scripts/build-relations";
 import type { PublicRelation } from "../scripts/public-details";
 import { compareShopBrands } from "../src/lib/shop-brand-order";
 import { directoryFilters, directoryPage } from "../src/lib/directory-index";
+import { pageRoutes } from "../src/lib/footprints";
 import type { Brand } from "../src/lib/types";
 const db = new PGlite();
 const alice = "10000000-0000-4000-8000-000000000001",
@@ -44,7 +45,8 @@ test("admin access analytics uses Japanese calendar days and ranks shops and bra
   await assert.rejects(request(8), /period must be 7 or 30 days/u);
 
   type Report = {
-    daily: { date: string; shop_views: number; brand_views: number }[];
+    daily: { date: string; shop_views: number; brand_views: number; other_views: Record<string, number> }[];
+    pages_since: string | null;
     shops: { id: string; views: number }[];
     brands: { id: string; views: number }[];
   };
@@ -63,10 +65,24 @@ test("admin access analytics uses Japanese calendar days and ranks shops and bra
          ('brewery',$4,0,200)) as v(entity_type,id,days_ago,views)`,
       [shop, brand, older, brewery],
     );
+    await db.exec(`insert into saketan_private.page_daily values
+      ((now() at time zone 'Asia/Tokyo')::date-7,'my_ledger',9);
+      set role service_role`);
+    const recordPage = (type: string, id: string | null = null) =>
+      scalar<boolean>("select public.record_footprint($1,$2,$3)", [type, id, "e".repeat(64)]);
+    const types = Object.keys(pageRoutes);
+    for (const type of types) assert.equal(await recordPage(type), true, type);
+    assert.equal(await recordPage("map"), false);
+    assert.equal(await recordPage("admin"), false);
+    assert.equal(await recordPage("map", shop), false);
     await asUser(admin);
     const week = await scalar<Report>("select public.admin_access_analytics(7)");
     assert.equal(week.daily.length, 7);
-    assert.deepEqual(week.daily.at(-1), { date: today, shop_views: 5, brand_views: 4 });
+    assert.deepEqual(week.daily.at(-1), {
+      date: today, shop_views: 5, brand_views: 4,
+      other_views: { brewery: 200, ...Object.fromEntries(types.map((type) => [type, 1])) },
+    });
+    assert.deepEqual(week.daily[0].other_views, {});
     assert.deepEqual(week.daily.map(({ shop_views, brand_views }) => [shop_views, brand_views]), [
       [3, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [5, 4],
     ]);
@@ -74,6 +90,8 @@ test("admin access analytics uses Japanese calendar days and ranks shops and bra
     assert.deepEqual(week.brands.map(({ id, views }) => [id, views]), [[brand, 4]]);
     const month = await scalar<Report>("select public.admin_access_analytics(30)");
     assert.equal(month.daily.length, 30);
+    assert.deepEqual(month.daily.at(-8)?.other_views, { my_ledger: 9 });
+    assert.equal(month.pages_since, month.daily.at(-8)?.date);
     assert.equal(month.daily[0].brand_views, 15);
     assert.deepEqual(month.shops.map(({ id, views }) => [id, views]), [[shop, 17]]);
     assert.deepEqual(month.brands.map(({ id, views }) => [id, views]), [[older, 15], [brand, 4]]);
@@ -3697,6 +3715,7 @@ test("footprints count each visitor once per hour and rank public records by rec
   assert.equal(await record("brand", rising), true);
   assert.equal(await record("brand", rising), false);
   assert.equal(await record("brand", rising, "b".repeat(64)), true);
+  assert.equal(await record("brewery", brewery), true);
   assert.equal(await record("brewery", brewery), false);
   assert.equal(await record("shop", shop), true);
   assert.equal(await record("shop", shop), false);
@@ -4589,6 +4608,18 @@ test("personal purchase checks and footprints are independent and preserve priva
     await mark(brand, false);
     assert.deepEqual(await marks(), { visited: true, brands: [] });
     assert.equal(await scalar("select is_private from public.my_ledger_posts(false,false,false) where id=$1", [post]), true);
+    // Simulate buying the same brand again after removing an older purchase.
+    await db.exec("reset role");
+    await db.query(
+      "update saketan_private.ledger_marks set marked_at=now()-interval '1 day' where user_id=$1 and shop_id=$2 and brand_id=$3",
+      [alice, store, brand],
+    );
+    await asUser(alice);
+    await scalar(
+      "select public.record_shop_post_with_progress(gen_random_uuid(),$1,false,array[$2::uuid],'',false)",
+      [store, brand],
+    );
+    assert.deepEqual(await marks(), { visited: true, brands: [brand] });
     await asUser(bob);
     assert.deepEqual(await marks(), { visited: false, brands: [] });
   } finally {

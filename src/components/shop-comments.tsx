@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { CalendarDays, Pencil, Trash2 } from "lucide-react";
 import { LedgerOptions, LedgerPrivateIcon } from "./ledger-options";
 import dynamic from "next/dynamic";
@@ -11,6 +11,7 @@ import type { ShopComment } from "@/lib/types";
 import { UserAvatar } from "./user-avatar";
 import { BrandTag } from "./brand-tag";
 import { BrandCardArt } from "./brand-card-art";
+import { ShopCardArt } from "./shop-card-art";
 import { compareShopBrands } from "@/lib/shop-brand-order";
 import { CommentText } from "@/components/comment-text";
 import { ToastOnMount } from "./toast-provider";
@@ -33,6 +34,7 @@ export function ShopComments({
   showBrandIcons = false,
   cardLayout = false,
   personalLedger = false,
+  insertAfter,
   highlightedPostId,
   onChanged,
 }: {
@@ -43,6 +45,7 @@ export function ShopComments({
   showBrandIcons?: boolean;
   cardLayout?: boolean;
   personalLedger?: boolean;
+  insertAfter?: Readonly<Partial<Record<number, ReactNode>>>;
   highlightedPostId?: string;
   onChanged?: (countDelta: number) => void;
 }) {
@@ -154,7 +157,7 @@ export function ShopComments({
     <div className="comments-list">
       {feedback && <ToastOnMount message={feedback} />}
       {error && <ToastOnMount message={error} tone="error" />}
-      {orderedComments.map((item) => {
+      {orderedComments.map((item, index) => {
         const brands = (item.shop_post_brands ?? [])
           .flatMap(({ brands }) => (brands ? [brands] : []))
           .sort(compareShopBrands);
@@ -209,13 +212,6 @@ export function ShopComments({
         ) : (
           dateLabel
         );
-        const visitIcon = isVisited ? (
-          <FootprintIcon
-            className="shop-visited-icon"
-            size={19}
-            aria-label="訪問"
-          />
-        ) : null;
         const renderAuthor = (action?: string | null) => (
           <div
             className={`footprint-author${action ? " footprint-author-visit" : ""}`}
@@ -356,7 +352,7 @@ export function ShopComments({
             </button>
           </div>
         );
-        return (
+        const card = (
           <article
             className={`comment-item footprint-ledger${showCard ? " footprint-card" : automaticAction && !brandCount && editing !== item.id ? " footprint-ledger-compact" : ""}`}
             data-highlighted={item.id === highlightedPostId || undefined}
@@ -366,14 +362,22 @@ export function ShopComments({
               <>
                 <div className="footprint-card-header">
                   <div className="footprint-card-place">
-                    <span className="footprint-card-stamp" aria-hidden="true">
-                      記
-                    </span>
+                    {item.shops && !personalLedger ? (
+                      <a
+                        className="footprint-card-shop-art"
+                        href={`/shops/${item.shop_id}`}
+                        aria-label={item.shops.name}
+                        tabIndex={-1}
+                      >
+                        <ShopCardArt shop={item.shops} interactive={false} />
+                      </a>
+                    ) : (
+                      <span className="footprint-card-stamp" aria-hidden="true">
+                        記
+                      </span>
+                    )}
                     <div className="footprint-card-identity">
-                      <div className="footprint-card-date">
-                        {date}
-                        {!item.shops && visitIcon}
-                      </div>
+                      <div className="footprint-card-date">{date}</div>
                       {item.shops && (
                         <>
                           <div className="footprint-card-shop">
@@ -384,7 +388,13 @@ export function ShopComments({
                                 {item.shops.name}
                               </a>
                             )}
-                            {visitIcon}
+                            {personalLedger && isVisited && (
+                              <FootprintIcon
+                                className="shop-visited-icon"
+                                size={19}
+                                aria-label="訪問"
+                              />
+                            )}
                             {item.is_private && editing !== item.id && (
                               <span className="ledger-private-mark">
                                 <LedgerPrivateIcon />
@@ -423,7 +433,6 @@ export function ShopComments({
               <>
                 <div className="footprint-ledger-date">
                   {date}
-                  {visitIcon}
                   {authorInTopRow && author}
                 </div>
                 {automaticAction && !authorInTopRow && author}
@@ -434,6 +443,14 @@ export function ShopComments({
               </>
             )}
           </article>
+        );
+        const content = insertAfter?.[index + 1];
+        if (!content) return card;
+        return (
+          <Fragment key={item.id}>
+            {card}
+            {content}
+          </Fragment>
         );
       })}
       {!comments.length && <p className="muted">まだ記帳がありません。</p>}

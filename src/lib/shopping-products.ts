@@ -1,9 +1,12 @@
 import { shoppingAdsVisible } from "./shopping-ad-settings";
+import { ledgerBanners } from "./ledger-banner";
+import { nainsSettings, searchNainsProducts } from "./nains-products";
 import {
   rakutenShoppingSettings,
   searchRakutenProducts,
 } from "./rakuten-products";
 import {
+  nainsStores,
   shoppingProductPageSize,
   shoppingSearchTerms,
   type ShoppingProductsResult,
@@ -21,23 +24,36 @@ export async function shoppingProducts(
 ) {
   const yahoo = yahooShoppingSettings(env);
   const rakuten = rakutenShoppingSettings(env);
+  const nains = nainsStores.flatMap((name) => nainsSettings(env, name) ?? []);
   let stores: ShoppingStore[] = [];
   if (yahoo) stores.push("yahoo");
   if (rakuten) stores.push("rakuten");
-  if (stores.length && !(await shoppingAdsVisible(env, local))) stores = [];
-
+  for (const settings of nains) stores.push(settings.store);
   const params = new URL(request.url).searchParams;
+  const scope = params.get("scope");
+  let banners =
+    scope === "ledger" || scope === "banner" ? ledgerBanners(env) : undefined;
+  if ((stores.length || banners) && !(await shoppingAdsVisible(env, local))) {
+    stores = [];
+    banners = undefined;
+  }
   const requestedStore = params.get("store");
   const store =
-    (requestedStore === "yahoo" || requestedStore === "rakuten") &&
-    stores.includes(requestedStore)
-      ? requestedStore
-      : (stores[0] ?? null);
+    stores.find((value) => value === requestedStore) ?? stores[0] ?? null;
   const result: ShoppingProductsResult = { stores, store, products: [] };
   const reply = (status = 200) =>
     Response.json(result, { status, headers: { "Cache-Control": "no-store" } });
-  if (!store) return reply();
-  if (params.get("scope") === "availability") return reply();
+  if (banners) result.banners = banners;
+  if (!store || scope === "availability" || scope === "banner") return reply();
+  if (scope === "sakeware" || scope === "ledger") {
+    if (store !== "yahoo" || !yahoo) return reply();
+    try {
+      result.products = await searchYahooProducts("sakeware", yahoo);
+      return reply();
+    } catch {
+      return reply(banners ? 200 : 502);
+    }
+  }
 
   const search = shoppingSearchTerms(params);
   if (!search) return reply(400);
@@ -46,14 +62,27 @@ export async function shoppingProducts(
     params.get("view") === "detail"
       ? shoppingProductPageSize * 2
       : shoppingProductPageSize;
-  try {
-    if (store === "yahoo" && yahoo)
-      result.products = await searchYahooProducts(search, yahoo);
-    if (store === "rakuten" && rakuten)
-      result.products = await searchRakutenProducts(search, rakuten);
-    result.products = result.products.slice(0, limit);
-    return reply();
-  } catch {
-    return reply(502);
-  }
+  // Share the visibility check, but keep each provider's results and failures separate.
+  const include = params.getAll("include");
+  const selected = nains.find((provider) => provider.store === store);
+  const extras = nains.filter(
+    (provider) => provider !== selected && include.includes(provider.store),
+  );
+  const [primary, ...additional] = await Promise.allSettled([
+    store === "yahoo" && yahoo
+      ? searchYahooProducts(search, yahoo)
+      : store === "rakuten" && rakuten
+        ? searchRakutenProducts(search, rakuten)
+        : selected
+          ? searchNainsProducts(search, selected)
+          : [],
+    ...extras.map((provider) => searchNainsProducts(search, provider)),
+  ]);
+  additional.forEach((response, i) => {
+    if (response.status === "fulfilled" && response.value.length)
+      result[`${extras[i].store}Products`] = response.value.slice(0, limit);
+  });
+  if (primary.status === "rejected") return reply(502);
+  result.products = primary.value.slice(0, limit);
+  return reply();
 }

@@ -1,4 +1,4 @@
-import { Bookmark } from "lucide-react";
+import { BookmarkIcon } from "../bookmark-icon";
 import { FootprintIcon } from "../footprint-icon";
 
 export function MapMarkFilter<T extends string>({
@@ -39,7 +39,7 @@ export function MapMarkFilter<T extends string>({
         {isVisit ? (
           <FootprintIcon size={21} aria-hidden="true" />
         ) : (
-          <Bookmark size={21} aria-hidden="true" />
+          <BookmarkIcon size={21} />
         )}
       </summary>
       <div

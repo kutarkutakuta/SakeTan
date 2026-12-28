@@ -6,6 +6,7 @@ import {
 export type ShoppingBrand = { name: string; brewery?: string };
 
 export const rankingProductLimit = 6;
+const dailySakewareLimit = 6;
 export const rankingPreferredProductsPerBrand = 2;
 
 export function rankingShoppingCards(
@@ -48,6 +49,31 @@ function dailyOrder(name: string, day: string) {
     hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
   }
   return hash >>> 0;
+}
+
+// Take one of each kind before filling spare slots. Yahoo's search order can
+// change between requests, so use the product code for the daily order.
+export function dailySakeware(products: ShoppingProduct[], day: string) {
+  const kinds = new Set<string>();
+  const names = new Set<string>();
+  const first: ShoppingProduct[] = [];
+  const rest: ShoppingProduct[] = [];
+  const ordered = [...products].sort(
+    (a, b) =>
+      dailyOrder(a.id, day) - dailyOrder(b.id, day) || a.id.localeCompare(b.id),
+  );
+  for (const product of ordered) {
+    const kind = product.sakewareKind;
+    const name = normalizeShoppingText(product.name);
+    if (!kind || names.has(name)) continue;
+    names.add(name);
+    if (kinds.has(kind)) rest.push(product);
+    else {
+      kinds.add(kind);
+      first.push(product);
+    }
+  }
+  return [...first, ...rest].slice(0, dailySakewareLimit);
 }
 
 export function rankingShoppingCandidates(

@@ -11,6 +11,8 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 import { DetailLoading } from "@/components/detail-loading";
 import { useDetailCanonical } from "@/components/use-detail-canonical";
+import { useFootprintView } from "./use-footprint-view";
+import { pageTypeForPath } from "@/lib/footprints";
 import {
   browserMapLocation,
   mapNavigationEvent,
@@ -54,6 +56,7 @@ function clickedUrl(event: MouseEvent) {
 
 function RouteObserver({ onChange }: { onChange: () => void }) {
   const pathname = usePathname();
+  useFootprintView(pageTypeForPath(pathname), null, true);
   useEffect(onChange, [pathname, onChange]);
   return null;
 }

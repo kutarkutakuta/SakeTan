@@ -23,11 +23,23 @@
 
 Yahoo!ショッピングを商品欄の候補にするには `YAHOO_SHOPPING_PRODUCTS_ENABLED=true` を設定します。広告URLが未設定でも、Client IDがあれば通常の商品リンクを表示できます。
 
+NAINS AFFILIATEで「さけのありか」を選び、**広告 → 対応機能別 → Webサービス** から「みんなの酒屋」「ふるさと納税『さとふる』」のうち利用する広告主とそれぞれ提携します。承認後、広告スペースがなければ作成し、Webサイト用の商品APIトークンを確認します。[商品APIの手順と広告表示ガイドライン](https://pub-docs.valuecommerce.ne.jp/docs/as-63-item-api/)
+
+開発時は `.env.local` に共通の `NAINS_PRODUCT_API_TOKEN` を設定し、みんなの酒屋は `MINSAKA_PRODUCTS_ENABLED=true`、さとふるは `SATOFULL_PRODUCTS_ENABLED=true` で個別に有効にして開発サーバーを再起動します。本番では Cloudflare Worker の Variables and Secrets に同じ名前で設定し、トークンは Secret にします。広告主コードは設定済みです。クリック用リンクと表示計測用画像は商品APIから取得します。
+
+銘柄詳細・酒蔵詳細・「旬」で、みんなの酒屋に該当商品があるときだけ、通常の商品欄の上に表示します。下段の通販サイトを切り替えても、みんなの酒屋の商品は上段に残ります。
+
 楽天市場を使う場合は、`RAKUTEN_PRODUCTS_ENABLED=true`、`RAKUTEN_APPLICATION_ID`、`RAKUTEN_ACCESS_KEY`（本番では Secret）を同じ環境に設定します。成果計測には `RAKUTEN_AFFILIATE_ID` も設定します。[楽天市場商品検索APIの仕様](https://webservice.rakuten.co.jp/documentation/ichiba-item-search)
 
 本番の商品欄は **管理設定 → 広告の表示設定** で切り替えます。初期値は非表示です。開発サーバー（`npm run dev`）では、対象モールの環境変数を設定すると表示します。本番のWorkerには対象モールの環境変数に加え、`NEXT_PUBLIC_SUPABASE_URL` と `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` を設定します。
 
-両方のモールを有効にしたときはYahoo!ショッピングが最初に表示され、利用者が楽天市場を選んだときに楽天の商品を取得します。酒蔵詳細では商品が見つかった所属銘柄ごとに最大3件を表示します。「旬」の商品欄には急上昇の銘柄から最大6件を表示し、銘柄を指定して検索することもできます。
+複数のサービスを有効にしたときはYahoo!ショッピングを優先し、楽天市場は選択時に取得します。さとふるは商品と並行して検索し、返礼品がある場合に「ふるさと納税」へ切り替えられます。酒蔵詳細では商品が見つかった所属銘柄ごとに表示します。「旬」の商品欄には急上昇の銘柄から最初に最大6件を表示し、銘柄を指定して検索することもできます。
+
+「みんなの酒屋」の画像広告は、公開酒帳の10件目の直後と、わたしの酒帳の下部（「今日の酒器」の直前）に1回ずつ表示します。通常の販売プログラムと提携後、NAINSの広告作成画面で728×90と320×100の画像バナーを選び、それぞれの広告タグ全体（`<a ...><img ...></a>`）を `MINSAKA_BANNER_728X90` と `MINSAKA_BANNER_320X100` に設定します。`.env.local` では値全体をシングルクォートで囲みます。スクリプト形式の場合は「JavaScript非対応サイト用広告タグ」を使ってください。商品APIのトークンや `MINSAKA_PRODUCTS_ENABLED` は不要です。未設定の場合と、本番で管理設定の「本番で商品カードを表示する」がオフの場合は非表示です。
+
+開発サーバー（`npm run dev`）では、有効なバナー設定がない場合に限り、リンクや計測のない仮バナーで表示位置とサイズを確認できます。本番では仮バナーは表示しません。
+
+「今日の酒器」は、わたしの酒帳の下部と公開酒帳の20件目の直後に1回ずつ表示します。Yahoo!ショッピングの日本酒用品カテゴリから、種類が偏らないように日替わりで最大6件を選びます。日付は日本時間で切り替わります。Yahoo!ショッピングの商品と同じ表示設定・アフィリエイト設定を使います。
 
 取扱銘柄の編集で「Instagramから銘柄を探す」を使うには、MetaのBusiness Discoveryを利用できるプロアカウントを用意し、そのInstagramユーザーIDを `INSTAGRAM_BUSINESS_ACCOUNT_ID` に、対応するFacebook Loginのユーザーアクセストークンを `INSTAGRAM_BUSINESS_ACCESS_TOKEN` に設定します。開発では `.env.local`、本番ではCloudflare Workerの環境変数を使い、トークンはSecretにします。店舗のSNS欄に公開プロアカウントのプロフィールURLを登録すると、ログインしたユーザーが直近100件までを照合できます。
 

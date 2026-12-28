@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ToastOnMount } from "@/components/toast-provider";
+import { bookmarkPath } from "./bookmark-icon";
 import {
   attachSharedGoogleMap,
   loadSharedMapLibraries,
@@ -132,6 +133,29 @@ function createVisitIcon(className: string, size: number) {
     icon.append(foot);
   }
   return icon;
+}
+
+function updateShopMarkerInterest(
+  content: HTMLDivElement,
+  interested: boolean,
+) {
+  if (content.classList.contains("is-interested") === interested) return;
+  content.classList.toggle("is-interested", interested);
+  if (!interested) {
+    content.querySelector(".shop-map-marker-bookmark")?.remove();
+    return;
+  }
+  const icon = document.createElementNS(svgNamespace, "svg");
+  icon.setAttribute(
+    "class",
+    "bookmark-icon personal-saved shop-map-marker-bookmark",
+  );
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(svgNamespace, "path");
+  path.setAttribute("d", bookmarkPath);
+  icon.append(path);
+  content.append(icon);
 }
 
 function updateShopMarkerVisit(content: HTMLDivElement, visited: boolean) {
@@ -392,7 +416,7 @@ export default function ShopMap({
           brandTotal,
         );
         updateShopMarkerVisit(existing.shopContent, visited);
-        existing.shopContent.classList.toggle("is-interested", interested);
+        updateShopMarkerInterest(existing.shopContent, interested);
         if (existing.marker.title !== title) existing.marker.title = title;
         const label = existing.shopContent.querySelector<HTMLSpanElement>(
           ".shop-map-marker-label",
@@ -423,7 +447,7 @@ export default function ShopMap({
         shop.name,
       );
       updateShopMarkerVisit(shopContent, visited);
-      shopContent.classList.toggle("is-interested", interested);
+      updateShopMarkerInterest(shopContent, interested);
       const selectMarker = () => onSelectRef.current?.(shop.id);
       const bubble = shopContent.querySelector<HTMLButtonElement>(
         ".shop-map-marker-label-wrap",

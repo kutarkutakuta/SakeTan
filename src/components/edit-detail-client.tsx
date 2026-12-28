@@ -201,7 +201,7 @@ export function EditDetailClient({
     typeof publicRecord?.name === "string" ? publicRecord.name.trim() : "";
   const isMasterDetail = Boolean(recordName);
   useFootprintView(
-    type === "brand" ? type : null,
+    type === "brand" || type === "brewery" ? type : null,
     id,
     !inPlace && isMasterDetail && publicRecord?.is_active !== false,
   );

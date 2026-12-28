@@ -5,7 +5,8 @@ import { BrandIllustration } from "@/components/brand-illustration";
 import { HelpAccountLink } from "@/components/help-account-link";
 import { publishedDirectoryStats } from "@/lib/static-details";
 import { FootprintIcon } from "@/components/footprint-icon";
-import { Bookmark, CheckSquare } from "lucide-react";
+import { CheckSquare } from "lucide-react";
+import { BookmarkIcon } from "@/components/bookmark-icon";
 import {
   ArrowDown,
   ArrowRight,
@@ -318,11 +319,11 @@ export default function HelpPage() {
           <p>
             酒屋ページで残した足跡や買った銘柄は
             <Link href="/my-ledger">「わたしの酒帳」</Link>で振り返れます。
-            画面下の記帳欄で「内緒」にチェックすると、コメントは自分だけに表示されます。
+            購入した銘柄を選んで画面下の「記帳」を押すと、コメントなしでも酒帳に公開できます。「内緒」にチェックすると、銘柄とコメントは自分だけに表示されます。
           </p>
           <ul>
             <li>
-              <Bookmark size={18} aria-hidden="true" />
+              <BookmarkIcon size={18} />
               <span>
                 酒屋や銘柄のしおりを押すと、「わたしの酒帳」の
                 <Link href="/my-ledger?interest=shop">「気になる」</Link>
@@ -338,7 +339,7 @@ export default function HelpPage() {
             <li>
               <CheckSquare size={18} aria-hidden="true" />
               <span>
-                買ったことのある銘柄をチェックすると、その場で保存されます。通販で買った銘柄も記録できます。
+                「買ったことがある」では、チェックした銘柄が自分の酒帳にだけ保存されます。通販で買った銘柄も記録できます。
               </span>
             </li>
           </ul>
