@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { MarkButtons } from "./personal-marks";
 import { NavigationIcon } from "./navigation-icon";
 import { getPageNumbers } from "./numbered-pagination";
 import { DirectoryCard } from "./directory-card";
@@ -46,12 +47,21 @@ const registrationOptions = [
   ["pending", "申請中"],
 ] as const;
 
-export function EntityDirectory({ type }: { type: EntityType }) {
+export function EntityDirectory({
+  type,
+  savedOnly = false,
+}: {
+  type: EntityType;
+  savedOnly?: boolean;
+}) {
   const searchParams = useSearchParams();
-  const filters = useMemo(
-    () => directoryFilters(new URLSearchParams(searchParams.toString()), type),
-    [searchParams, type],
-  );
+  const filters = useMemo(() => {
+    return directoryFilters(
+      new URLSearchParams(searchParams.toString()),
+      type,
+      savedOnly,
+    );
+  }, [searchParams, type, savedOnly]);
   const [query, setQuery] = useState(filters.query);
   const [picker, setPicker] = useState<ExplorePickerMode | null>(null);
   const [chosenBrand, setChosenBrand] = useState<Brand>();
@@ -79,7 +89,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
     start: 0,
   };
   const label = directoryLabels[type];
-  const pathname = directoryPaths[type];
+  const pathname = savedOnly ? "/my-ledger" : directoryPaths[type];
   const relatedData = useDirectoryBreweryBrands(
     type === "brewery" && !directoryLoading && !directoryError
       ? result.items.map((item) => item.id)
@@ -88,6 +98,9 @@ export function EntityDirectory({ type }: { type: EntityType }) {
 
   const returnTo = pageHref(result.page);
   const sortOptions: Array<[DirectorySort, string]> = [
+    ...(savedOnly
+      ? [["saved", "しおりの新しい順"] as [DirectorySort, string]]
+      : []),
     type === "shop"
       ? ["brand-count", "取扱銘柄数順"]
       : ["ranking", type === "brand" ? "人気順" : "人気銘柄順"],
@@ -99,21 +112,34 @@ export function EntityDirectory({ type }: { type: EntityType }) {
     ["recent", "登録順"],
   ];
 
+  function listHref(params: URLSearchParams) {
+    if (savedOnly) {
+      params.delete("interested");
+      params.set("interest", type);
+    }
+    return pathname + (params.size ? `?${params}` : "");
+  }
+
   function updateFilters(patch: Partial<DirectoryFilters>) {
     // Merge against the latest URL while Next.js is updating useSearchParams.
     const current = directoryFilters(
       new URLSearchParams(window.location.search),
       type,
+      savedOnly,
     );
-    const next = directorySearchParams({ ...current, page: 1, ...patch }, type);
-    const href = pathname + (next.size ? `?${next}` : "");
+    const next = directorySearchParams(
+      { ...current, page: 1, ...patch },
+      type,
+      savedOnly,
+    );
+    const href = listHref(next);
     if (href === window.location.pathname + window.location.search) return;
     window.history.replaceState(null, "", href);
   }
 
   function pageHref(page: number) {
-    const params = directorySearchParams({ ...filters, page }, type);
-    return pathname + (params.size ? `?${params}` : "");
+    const params = directorySearchParams({ ...filters, page }, type, savedOnly);
+    return listHref(params);
   }
 
   function renderPageNumbers(nearbyCount: number, className: string) {
@@ -169,11 +195,33 @@ export function EntityDirectory({ type }: { type: EntityType }) {
       ? { prefecture: legacyPrefecture }
       : undefined);
   const mapHref =
-    type === "shop" && (mapRegion || filters.brandId)
-      ? mapReturnPath({ region: mapRegion, brandId: filters.brandId })
+    type === "shop" &&
+    (mapRegion || filters.brandId || (filters.interested && !savedOnly))
+      ? mapReturnPath({
+          region: mapRegion,
+          brandId: filters.brandId,
+          interest: filters.interested ? "shop" : undefined,
+        })
       : undefined;
 
   const chips: FilterChipProps[] = [];
+  const interestOption = !savedOnly && (
+    <FilterRadioOptions
+      label="気になる"
+      value={filters.interested ? "saved" : "all"}
+      onChange={(value) => updateFilters({ interested: value === "saved" })}
+      options={[
+        ["all", "すべて"],
+        ["saved", "気になるのみ"],
+      ]}
+    />
+  );
+  if (filters.interested && !savedOnly)
+    chips.push({
+      label: "気になる",
+      removeLabel: "気になるの絞り込みを解除",
+      onRemove: () => updateFilters({ interested: false }),
+    });
   if (type === "brand" && filters.status !== "all") {
     chips.push({
       label: filters.status === "pending" ? "申請中" : "登録済み",
@@ -241,7 +289,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
         selectedPrefectures={filters.prefectures}
         onPrefecturesChange={(prefectures) => updateFilters({ prefectures })}
         sort={filters.sort}
-        defaultSort={directoryDefaultSort[type]}
+        defaultSort={savedOnly ? "saved" : directoryDefaultSort[type]}
         onSortChange={(sort) => updateFilters({ sort })}
         sortOptions={sortOptions}
         additionalFilters={
@@ -249,28 +297,40 @@ export function EntityDirectory({ type }: { type: EntityType }) {
             ? {
                 chips,
                 onClear: () =>
-                  updateFilters({ prefectures: new Set(), status: "all" }),
+                  updateFilters({
+                    prefectures: new Set(),
+                    status: "all",
+                    interested: false,
+                  }),
                 options: (
-                  <FilterRadioOptions
-                    label="登録状態"
-                    value={filters.status}
-                    onChange={(status) => updateFilters({ status })}
-                    options={registrationOptions}
-                  />
+                  <>
+                    {interestOption}
+                    <FilterRadioOptions
+                      label="登録状態"
+                      value={filters.status}
+                      onChange={(status) => updateFilters({ status })}
+                      options={registrationOptions}
+                    />
+                  </>
                 ),
               }
             : type === "shop"
               ? {
                   chips,
                   options: (
-                    <FilterRadioOptions
-                      label="銘柄情報の募集"
-                      value={filters.seekingBrandInfo ? "seeking" : "all"}
-                      onChange={(value) =>
-                        updateFilters({ seekingBrandInfo: value === "seeking" })
-                      }
-                      options={shopBrandInfoOptions}
-                    />
+                    <>
+                      {interestOption}
+                      <FilterRadioOptions
+                        label="銘柄情報の募集"
+                        value={filters.seekingBrandInfo ? "seeking" : "all"}
+                        onChange={(value) =>
+                          updateFilters({
+                            seekingBrandInfo: value === "seeking",
+                          })
+                        }
+                        options={shopBrandInfoOptions}
+                      />
+                    </>
                   ),
                   chipActions: mapHref && (
                     <a
@@ -287,6 +347,7 @@ export function EntityDirectory({ type }: { type: EntityType }) {
                       brandId: undefined,
                       region: undefined,
                       seekingBrandInfo: false,
+                      interested: false,
                       prefectures: new Set(),
                     }),
                 }
@@ -360,14 +421,16 @@ export function EntityDirectory({ type }: { type: EntityType }) {
             {result.count
               ? `${result.count}件中 ${result.start + 1}–${result.start + result.items.length}件`
               : "0件"}
-            {(filters.query ||
-              filters.prefectures.size > 0 ||
-              filters.brandId ||
-              filters.seekingBrandInfo ||
-              filters.region ||
-              (type === "brand" && filters.status !== "all")) && (
-              <span>（全{result.total}件）</span>
-            )}
+            {!savedOnly &&
+              (filters.interested ||
+                filters.query ||
+                filters.prefectures.size > 0 ||
+                filters.brandId ||
+                filters.seekingBrandInfo ||
+                filters.region ||
+                (type === "brand" && filters.status !== "all")) && (
+                <span>（全{result.total}件）</span>
+              )}
           </p>
           <div className="brand-list directory-list">
             {result.items.map((item) => {
@@ -376,6 +439,11 @@ export function EntityDirectory({ type }: { type: EntityType }) {
                   key={item.id}
                   type={type}
                   item={item}
+                  personalActions={
+                    type !== "brewery" && (
+                      <MarkButtons type={type} id={item.id} name={item.name} />
+                    )
+                  }
                   returnTo={returnTo}
                   relatedCount={result.counts[item.id]}
                   breweryBrands={relatedData.brands[item.id]}

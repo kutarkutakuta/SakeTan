@@ -3,8 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { BrandIllustration } from "@/components/brand-illustration";
 import { HelpAccountLink } from "@/components/help-account-link";
+import { publishedDirectoryStats } from "@/lib/static-details";
 import { FootprintIcon } from "@/components/footprint-icon";
-import { LedgerPrivateIcon } from "@/components/ledger-options";
+import { Bookmark, CheckSquare } from "lucide-react";
 import {
   ArrowDown,
   ArrowRight,
@@ -40,6 +41,7 @@ export const metadata: Metadata = {
 };
 
 export default function HelpPage() {
+  const stats = publishedDirectoryStats();
   return (
     <main id="main" className="page info-page">
       <section className="info-hero" aria-labelledby="help-title">
@@ -53,6 +55,14 @@ export default function HelpPage() {
             」
             は、みんなで作る酒屋マップです。飲みたい日本酒の取扱店舗や近くの酒屋を探せます。訪れた酒屋や購入した日本酒は「酒帳」に記録できます。
           </p>
+          {stats && (
+            <p className="help-directory-stats">
+              <span>酒屋 {stats.shops.toLocaleString("ja-JP")}軒</span>
+              <span>銘柄 {stats.brands.toLocaleString("ja-JP")}件</span>
+              <span>酒蔵 {stats.breweries.toLocaleString("ja-JP")}蔵</span>
+              <small>（{stats.month}現在）</small>
+            </p>
+          )}
         </div>
         <BrandIllustration />
       </section>
@@ -261,7 +271,7 @@ export default function HelpPage() {
               <li>
                 <strong>酒帳に記帳する</strong>
                 <span>
-                  訪れた酒屋や購入した日本酒を記録し、コメントを添えられます。
+                  訪れた酒屋や買った銘柄を記録したり、コメントを投稿したりできます。
                 </span>
               </li>
               <li>
@@ -306,22 +316,29 @@ export default function HelpPage() {
         </h2>
         <div className="policy-section help-ledger-guide">
           <p>
-            酒屋のページで、購入した日本酒を選んで記帳でき、記録は
+            酒屋ページで残した足跡や買った銘柄は
             <Link href="/my-ledger">「わたしの酒帳」</Link>で振り返れます。
+            画面下の記帳欄で「内緒」にチェックすると、コメントは自分だけに表示されます。
           </p>
           <ul>
             <li>
-              <FootprintIcon size={18} aria-hidden="true" />
+              <Bookmark size={18} aria-hidden="true" />
               <span>
-                「<strong>行った</strong>
-                」にチェックすると、地図に足跡を残せます。
-                足跡だけ残すこともできます。
+                酒屋や銘柄のしおりを押すと、「わたしの酒帳」の
+                <Link href="/my-ledger?interest=shop">「気になる」</Link>
+                から一覧や地図で見返せます。
               </span>
             </li>
             <li>
-              <LedgerPrivateIcon />
+              <FootprintIcon size={18} aria-hidden="true" />
               <span>
-                公開したくないときは「<strong>内緒</strong>」にチェックします。
+                酒屋の「<strong>行った</strong>」を押すと、記帳せずに自分の地図に足跡を残せます。
+              </span>
+            </li>
+            <li>
+              <CheckSquare size={18} aria-hidden="true" />
+              <span>
+                買ったことのある銘柄をチェックすると、その場で保存されます。通販で買った銘柄も記録できます。
               </span>
             </li>
           </ul>
@@ -386,7 +403,9 @@ export default function HelpPage() {
           {numberedSectionLabel("contact")}
         </h2>
         <p className="info-section-intro">
-          InstagramのDMでご連絡ください。情報提供や掲載に関するご依頼は、店舗名または酒蔵名、所在地、ご用件を添えてお送りください。
+          ご意見・ご要望、不具合のご報告、取材や記事掲載のご相談は、InstagramのDMでお寄せください。
+          <br />
+          酒屋・酒蔵の掲載情報については、該当ページのURLを添えていただけると助かります。
         </p>
         <div className="actions">
           <a

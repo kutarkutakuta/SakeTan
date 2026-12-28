@@ -33,6 +33,8 @@ export async function handleAction(
       { status: 503 },
     );
   const guestAllowed =
+    p.kind === "interest" ||
+    p.kind === "shop_mark" ||
     p.kind === "post" ||
     p.kind === "shop_brand_status" ||
     p.kind === "shop_comment" ||
@@ -58,7 +60,20 @@ export async function handleAction(
       { status: 401 },
     );
   let result;
-  if (p.kind === "shop_post") {
+  if (p.kind === "interest") {
+    result = await db.rpc("set_my_interest", {
+      p_type: p.type,
+      p_id: p.id,
+      p_checked: p.checked,
+    });
+  } else if (p.kind === "shop_mark") {
+    result = await db.rpc("set_my_shop_mark", {
+      p_shop_id: p.shop_id,
+      p_brand_id: p.brand_id,
+      p_checked: p.checked,
+      p_add_listing: p.add_listing,
+    });
+  } else if (p.kind === "shop_post") {
     const args = {
       p_id: p.id,
       p_is_visited: p.is_visited,
@@ -222,9 +237,16 @@ export async function handleAction(
   }
   if (result.error) {
     const code = result.error.code;
+    if (code === "PGRST202" && p.kind === "interest")
+      return Response.json(
+        { error: "「気になる」はまだ利用できません。" },
+        { status: 503 },
+      );
     if (
       code === "PGRST202" &&
-      (p.kind === "shop_post_edit" || (p.kind === "shop_post" && p.is_private))
+      (p.kind === "shop_mark" ||
+        p.kind === "shop_post_edit" ||
+        (p.kind === "shop_post" && p.is_private))
     )
       return Response.json(
         { error: "この設定はまだ利用できません。記帳は保存されていません。" },

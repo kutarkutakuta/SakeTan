@@ -42,6 +42,7 @@ export type BrandReviewItem = Brand & {
   application_reason?: string | null;
 };
 export type Shop = {
+  matched_brands?: import("./shop-api").MapBrand[] | null;
   id: string;
   name: string;
   name_kana: string;

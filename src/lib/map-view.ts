@@ -233,20 +233,24 @@ export function saveSessionMapView(view: MapView) {
   }
 }
 
+export type InterestFilter = "shop" | "brand";
 export function mapReturnPath({
   brandId,
   shopId,
   region,
   visitFilter,
+  interest,
 }: {
   brandId?: string;
   shopId?: string;
   region?: MapRegion;
   visitFilter?: VisitFilter;
+  interest?: InterestFilter;
 }) {
   const params = new URLSearchParams();
   if (shopId) params.set("shop_id", shopId);
   if (brandId) params.set("brand_id", brandId);
+  if (interest) params.set("interest", interest);
   if (visitFilter && visitFilter !== "all")
     params.set("visit_filter", visitFilter);
   setMapRegionParams(params, region);

@@ -1,30 +1,24 @@
 "use client";
 
-import {
-  useBackdropDismiss,
-  useModalDialog,
-} from "@/components/use-modal-dialog";
-
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { BrandApplicationDialog } from "./brand-application-dialog";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Ellipsis,
   FilePenLine,
   FileSearch,
   MessageSquareText,
   Plus,
-  X,
 } from "lucide-react";
 import {
   instagramUsername,
   type InstagramPost,
 } from "@/lib/instagram-brand-review";
 import { instagramPermalink } from "@/lib/social-links";
-import { errorMessage, fetchJson, mutate } from "@/lib/client";
+import { errorMessage, mutate } from "@/lib/client";
 import {
   loadBrandCatalog,
   prioritizeDuplicateBrands,
 } from "@/lib/brand-catalog";
-import { prioritizeBrewerySearchResults } from "@/lib/brewery-search";
 import {
   brandPrefecture,
   matchesBrandQuery,
@@ -33,7 +27,6 @@ import {
 } from "@/lib/brand-index";
 import type {
   Brand,
-  Brewery,
   PostShop,
   PostShopRelation,
   ShopBrandStatus,
@@ -47,7 +40,6 @@ import { ShopCommentPanel } from "./shop-comment-panel";
 import { useShopCommentThread } from "./shop-comments-loader";
 import {
   InstagramBrandDialog,
-  InstagramPostDetails,
   type InstagramBrandRequest,
 } from "./instagram-brand-dialog";
 import {
@@ -117,7 +109,6 @@ export function PostForm({
     "manual" | InstagramBrandRequest | null
   >(null);
   const requestOpen = requestSource !== null;
-  const instagramRequest = requestSource === "manual" ? null : requestSource;
   const [commentOpen, setCommentOpen] = useState(false);
   const commentButtonRef = useRef<HTMLButtonElement>(null);
   const commentThread = useShopCommentThread(shop.id, commentOpen);
@@ -125,19 +116,6 @@ export function PostForm({
     commentThread.thread?.comments.length ?? initialCommentCount;
   const commentLabel = commentCount == null ? "酒帳" : `酒帳 ${commentCount}件`;
   const [instagramOpen, setInstagramOpen] = useState(false);
-  const requestTitleId = useId();
-  const requestDialogRef = useRef<HTMLDialogElement>(null);
-  const requestNameRef = useRef<HTMLInputElement>(null);
-  const [requestBrandName, setRequestBrandName] = useState("");
-  const [requestBrandKana, setRequestBrandKana] = useState("");
-  const [requestBreweryId, setRequestBreweryId] = useState<string | null>(null);
-  const [requestBreweryName, setRequestBreweryName] = useState("");
-  const [requestBreweryResults, setRequestBreweryResults] = useState<Brewery[]>(
-    [],
-  );
-  const [requestBreweryBusy, setRequestBreweryBusy] = useState(false);
-  const [requestNote, setRequestNote] = useState("");
-  const [requestBusy, setRequestBusy] = useState(false);
   const [copyDirection, setCopyDirection] =
     useState<ShopBrandCopyDirection | null>(null);
   const [brandInfoSaving, setBrandInfoSaving] = useState(false);
@@ -161,46 +139,6 @@ export function PostForm({
     })();
     return () => abort.abort();
   }, [showToast]);
-
-  useModalDialog(requestDialogRef, {
-    open: requestOpen,
-    initialFocus: requestNameRef,
-  });
-  const backdrop = useBackdropDismiss(closeBrandRequest, requestBusy);
-
-  useEffect(() => {
-    if (requestBreweryId || !requestOpen || !requestBreweryName.trim()) {
-      setRequestBreweryResults([]);
-      setRequestBreweryBusy(false);
-      return;
-    }
-    const abort = new AbortController();
-    setRequestBreweryBusy(true);
-    const timer = setTimeout(async () => {
-      try {
-        const data = await fetchJson<Brewery[]>(
-          "/api/breweries?q=" + encodeURIComponent(requestBreweryName),
-          { signal: abort.signal },
-          "酒蔵候補を取得できませんでした",
-        );
-        setRequestBreweryResults(
-          prioritizeBrewerySearchResults(data, requestBreweryName),
-        );
-      } catch (reason) {
-        if (!abort.signal.aborted)
-          showToast(
-            errorMessage(reason, "酒蔵候補を取得できませんでした"),
-            "error",
-          );
-      } finally {
-        if (!abort.signal.aborted) setRequestBreweryBusy(false);
-      }
-    }, 250);
-    return () => {
-      clearTimeout(timer);
-      abort.abort();
-    };
-  }, [requestBreweryId, requestBreweryName, requestOpen, showToast]);
 
   const isBrowsingCatalog =
     query.trim().length > 0 || selectedPrefectures.size > 0;
@@ -395,71 +333,6 @@ export function PostForm({
     }
   }
 
-  function openBrandRequest(source: "manual" | InstagramBrandRequest) {
-    const candidate = source === "manual" ? null : source;
-    setRequestBrandName(candidate?.suggestedBrandName ?? "");
-    setRequestBrandKana("");
-    setRequestBreweryId(null);
-    setRequestBreweryName("");
-    setRequestBreweryResults([]);
-    setRequestNote(instagramPermalink(candidate?.post.permalink) ?? "");
-    setRequestSource(source);
-  }
-
-  function closeBrandRequest() {
-    requestDialogRef.current?.close();
-    setRequestSource(null);
-  }
-
-  async function submitMissingBrand() {
-    const brandName = requestBrandName.trim();
-    const brandKana = requestBrandKana.trim();
-    const requestedBreweryName = requestBreweryName.trim();
-    if (requestBusy) return;
-    if (!brandName || !brandKana || !requestedBreweryName) {
-      showToast("銘柄名・銘柄かな・酒蔵名を入力してください。", "error");
-      return;
-    }
-    setRequestBusy(true);
-    try {
-      const result = await mutate<string>(
-        {
-          kind: "brand_application",
-          name: brandName,
-          name_kana: brandKana,
-          brewery_id: requestBreweryId,
-          brewery_name: requestedBreweryName,
-          reason: requestNote.trim() || null,
-          shop_id: shop.id,
-        },
-        instagramRequest ? "instagram" : undefined,
-      );
-      const pendingBrand: Brand = {
-        id: result.id,
-        name: brandName,
-        name_kana: brandKana,
-        brewery_id: requestBreweryId,
-        brewery_name: requestedBreweryName,
-        requested_brewery_name: requestBreweryId ? null : requestedBreweryName,
-        registration_status: "pending",
-        registered_at: null,
-        is_active: true,
-      };
-      setCatalog((current) =>
-        current.some((brand) => brand.id === result.id)
-          ? current
-          : [pendingBrand, ...current],
-      );
-      onRelationStatusChange(result.id, "available");
-      closeBrandRequest();
-      showToast(`「${brandName}」を申請中の銘柄として追加しました`);
-    } catch (reason) {
-      showToast(errorMessage(reason, "登録を申請できませんでした"), "error");
-    } finally {
-      setRequestBusy(false);
-    }
-  }
-
   return (
     <div className="quick-post">
       <PostPageHeader shopId={shop.id} shop={shop}>
@@ -469,7 +342,7 @@ export function PostForm({
               type="button"
               className="button"
               aria-haspopup="dialog"
-              onClick={() => openBrandRequest("manual")}
+              onClick={() => setRequestSource("manual")}
             >
               <FilePenLine size={17} aria-hidden="true" />
               新規銘柄の申請
@@ -553,7 +426,7 @@ export function PostForm({
                 <>
                   <button
                     type="button"
-                    disabled={working.size > 0 || requestBusy}
+                    disabled={working.size > 0 || requestOpen}
                     aria-haspopup="dialog"
                     onClick={() => chooseCopyDirection("from")}
                   >
@@ -562,7 +435,7 @@ export function PostForm({
                   <button
                     type="button"
                     disabled={
-                      !availableCount || working.size > 0 || requestBusy
+                      !availableCount || working.size > 0 || requestOpen
                     }
                     aria-haspopup="dialog"
                     onClick={() => chooseCopyDirection("to")}
@@ -588,7 +461,7 @@ export function PostForm({
               : addBrand(brand, undefined, source)
           }
           onClose={() => setInstagramOpen(false)}
-          onRequestBrand={openBrandRequest}
+          onRequestBrand={setRequestSource}
         />
       )}
       <BrandListFilters
@@ -758,152 +631,26 @@ export function PostForm({
         )}
       </div>
 
-      {requestOpen && (
-        <dialog
-          ref={requestDialogRef}
-          className="shop-copy-overlay"
-          aria-labelledby={requestTitleId}
-          onCancel={(event) => {
-            event.preventDefault();
-            if (!requestBusy) closeBrandRequest();
+      {requestSource && (
+        <BrandApplicationDialog
+          shopId={shop.id}
+          instagramRequest={
+            requestSource === "manual" ? undefined : requestSource
+          }
+          onClose={() => setRequestSource(null)}
+          onAdded={(pendingBrand) => {
+            setCatalog((current) =>
+              current.some((brand) => brand.id === pendingBrand.id)
+                ? current
+                : [pendingBrand, ...current],
+            );
+            onRelationStatusChange(pendingBrand.id, "available");
+            showToast(
+              `「${pendingBrand.name}」を申請中の銘柄として追加しました`,
+            );
           }}
-          {...backdrop}
-        >
-          <section className="shop-copy-dialog">
-            <div className="shop-copy-handle" aria-hidden="true" />
-            <header className="shop-copy-head">
-              <h2 id={requestTitleId}>新規銘柄の申請</h2>
-              <button
-                type="button"
-                className="shop-copy-close"
-                aria-label="閉じる"
-                disabled={requestBusy}
-                onClick={closeBrandRequest}
-              >
-                <X size={20} aria-hidden="true" />
-              </button>
-            </header>
-            <form
-              className="form-stack missing-brand-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void submitMissingBrand();
-              }}
-            >
-              {instagramRequest && (
-                <InstagramPostDetails
-                  summary="元投稿を見る"
-                  posts={[instagramRequest.post]}
-                  marksByPost={instagramRequest.marksByPost}
-                />
-              )}
-              <div className="brand-application-fields">
-                <label>
-                  銘柄名
-                  <input
-                    ref={requestNameRef}
-                    value={requestBrandName}
-                    onChange={(event) =>
-                      setRequestBrandName(event.target.value)
-                    }
-                    maxLength={150}
-                    readOnly={requestBusy}
-                    required
-                    placeholder="見つからない銘柄名"
-                  />
-                </label>
-                <label>
-                  銘柄かな <span className="required">必須</span>
-                  <input
-                    value={requestBrandKana}
-                    onChange={(event) =>
-                      setRequestBrandKana(event.target.value)
-                    }
-                    maxLength={150}
-                    readOnly={requestBusy}
-                    required
-                    placeholder="銘柄かな"
-                  />
-                </label>
-                <label className="brand-application-brewery">
-                  酒蔵名
-                  <input
-                    value={requestBreweryName}
-                    onChange={(event) => {
-                      setRequestBreweryId(null);
-                      setRequestBreweryName(event.target.value);
-                    }}
-                    maxLength={150}
-                    readOnly={requestBusy}
-                    required
-                    placeholder="酒蔵名"
-                    aria-describedby="brand-application-brewery-hint"
-                  />
-                  {requestBreweryBusy && (
-                    <span className="brand-application-brewery-hint">
-                      候補を検索中…
-                    </span>
-                  )}
-                  {requestBreweryResults.length > 0 && (
-                    <div className="brand-application-brewery-results">
-                      {requestBreweryResults.map((brewery) => (
-                        <button
-                          type="button"
-                          className="brand-application-brewery-option"
-                          key={brewery.id}
-                          disabled={requestBusy}
-                          onClick={() => {
-                            setRequestBreweryId(brewery.id);
-                            setRequestBreweryName(brewery.name);
-                            setRequestBreweryResults([]);
-                          }}
-                        >
-                          <strong>{brewery.name}</strong>
-                          {brewery.prefecture && (
-                            <span>{brewery.prefecture}</span>
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <span
-                    id="brand-application-brewery-hint"
-                    className="brand-application-brewery-hint"
-                  >
-                    {requestBreweryId
-                      ? "既存の酒蔵を選択中"
-                      : "候補を選ぶか、名前をそのまま入力できます"}
-                  </span>
-                </label>
-              </div>
-              <label>
-                申請理由 <span className="muted">任意</span>
-                <textarea
-                  value={requestNote}
-                  onChange={(event) => setRequestNote(event.target.value)}
-                  maxLength={500}
-                  readOnly={requestBusy}
-                  placeholder="例：店頭で商品を確認"
-                />
-              </label>
-              <div className="shop-copy-actions">
-                <button type="submit" className="button" disabled={requestBusy}>
-                  {requestBusy ? "申請しています…" : "申請して取扱に追加"}
-                </button>
-                <button
-                  type="button"
-                  className="button ghost"
-                  disabled={requestBusy}
-                  onClick={closeBrandRequest}
-                >
-                  キャンセル
-                </button>
-              </div>
-            </form>
-          </section>
-        </dialog>
+        />
       )}
-
       {commentOpen && (
         <ShopCommentPanel
           shop={shop}

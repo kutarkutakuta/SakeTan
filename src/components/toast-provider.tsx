@@ -44,10 +44,7 @@ function ToastItem({
 }) {
   useEffect(() => {
     if (toast.tone === "error" || toast.ledger) return;
-    const timer = window.setTimeout(
-      () => dismiss(toast.id),
-      5000,
-    );
+    const timer = window.setTimeout(() => dismiss(toast.id), 5000);
     return () => window.clearTimeout(timer);
   }, [dismiss, toast.id, toast.tone, toast.ledger]);
 
@@ -91,7 +88,13 @@ export function ToastNotification({
       <p>
         {message}
         {ledger && (
-          <a href={ledger === "brands" ? "/my-ledger#brands" : "/my-ledger"}>
+          <a
+            href={
+              ledger === "brands"
+                ? "/my-ledger?tab=brands"
+                : "/my-ledger?tab=visits"
+            }
+          >
             わたしの酒帳を見る
           </a>
         )}

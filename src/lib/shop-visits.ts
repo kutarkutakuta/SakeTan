@@ -1,4 +1,4 @@
-import type { Brand, ShopComment } from "@/lib/types";
+import type { Brand, Shop, ShopComment } from "@/lib/types";
 import { withBreweryProfile } from "@/lib/shop-instagram-profile";
 import { supabase } from "@/lib/supabase/browser";
 
@@ -100,56 +100,55 @@ export async function loadLedgerPage(
   };
 }
 
-export async function countLedgerPosts(
-  db: LedgerClient,
-  filters: LedgerFilters,
-  signal: AbortSignal,
-) {
-  const { count, error } = await searchLedgerPosts(db, filters, (request) =>
-    request.select("id,shops!inner(id)").limit(1).abortSignal(signal),
-  );
-  if (error) throw error;
-  return count;
-}
-
-export type LedgerSummary = {
-  shop_count: number;
-  prefecture_count: number;
-  brand_count: number;
-  prefectures: { prefecture: string; count: number }[];
-  recorded_brands: RecordedBrand[];
+export type RecordedShop = Pick<
+  Shop,
+  | "id"
+  | "name"
+  | "name_kana"
+  | "prefecture"
+  | "city"
+  | "social_urls"
+  | "icon"
+  | "instagram_profile"
+  | "is_active"
+> & {
+  visited: boolean;
+  brand_ids: string[];
 };
+
+export type LedgerCollection = {
+  shops: RecordedShop[];
+  recorded_brands: RecordedBrand[];
+  record_count: number;
+};
+
+export function ledgerSummary(collection: LedgerCollection) {
+  const visits = collection.shops.filter((shop) => shop.visited);
+  const counts = new Map<string, number>();
+  for (const { prefecture } of visits) {
+    if (prefecture?.trim())
+      counts.set(prefecture, (counts.get(prefecture) ?? 0) + 1);
+  }
+  return {
+    ...collection,
+    shop_count: visits.length,
+    prefecture_count: counts.size,
+    brand_count: collection.recorded_brands.length,
+    prefectures: Array.from(counts, ([prefecture, count]) => ({
+      prefecture,
+      count,
+    })),
+  };
+}
 
 export type RecordedBrand = Brand & {
   encounters: {
     shop_id: string;
     shop_name: string;
     shop_active?: boolean;
-    visited_on: string;
-    created_at?: string;
+    created_at: string;
   }[];
 };
-
-export async function loadVisitedShopIds(signal: AbortSignal) {
-  const db = await supabase();
-  if (!db) return null;
-  const {
-    data: { user },
-  } = await db.auth.getUser();
-  if (!user) return null;
-  const ids = new Set<string>();
-  const limit = 1000;
-  for (let offset = 0; ; offset += limit) {
-    const { data, error } = await db
-      .rpc("my_footprint_shop_ids")
-      .range(offset, offset + limit - 1)
-      .abortSignal(signal);
-    signal.throwIfAborted();
-    if (error) throw new Error("訪問済みの酒屋を取得できませんでした");
-    for (const row of data ?? []) ids.add(row.shop_id);
-    if ((data?.length ?? 0) < limit) return ids;
-  }
-}
 
 export function recentlyConfirmed(date: string | null, today: string) {
   if (!date) return false;

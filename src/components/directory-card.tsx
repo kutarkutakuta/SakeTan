@@ -30,6 +30,7 @@ export function DirectoryCard({
   relatedCount,
   breweryBrands,
   titleAction,
+  personalActions,
   footer,
   error,
   onFilterChange,
@@ -40,6 +41,7 @@ export function DirectoryCard({
   relatedCount?: number;
   breweryBrands?: BreweryBrand[];
   titleAction?: ReactNode;
+  personalActions?: ReactNode;
   footer?: ReactNode;
   error: boolean;
   onFilterChange?: (patch: Partial<DirectoryFilters>) => void;
@@ -149,10 +151,16 @@ export function DirectoryCard({
               </a>
             </div>
           )}
+          {!brand && personalActions && (
+            <div className="directory-personal">{personalActions}</div>
+          )}
           {item.name_kana && (
             <span className="brand-item-kana">{item.name_kana}</span>
           )}
         </div>
+        {brand && personalActions && (
+          <div className="directory-personal">{personalActions}</div>
+        )}
         {titleAction && (
           <div className="directory-card-title-action">{titleAction}</div>
         )}

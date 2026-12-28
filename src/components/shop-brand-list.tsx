@@ -1,4 +1,5 @@
 "use client";
+import { Bookmark } from "lucide-react";
 
 import { useEffect, useId, useMemo, useState } from "react";
 import {
@@ -17,6 +18,7 @@ import {
   shopBrandRankingLabel,
   shopBrandRankingTag,
 } from "@/lib/shop-brand-order";
+import dynamic from "next/dynamic";
 import { BrandListFilters } from "./brand-list-filters";
 import { BrandInfoLink } from "./brand-info-link";
 import { BrandCardArt } from "./brand-card-art";
@@ -24,6 +26,9 @@ import { ToastOnMount } from "./toast-provider";
 import { recentlyConfirmed } from "@/lib/shop-visits";
 import { todayJapan } from "@/lib/utils";
 
+const BrandApplicationDialog = dynamic(() =>
+  import("./brand-application-dialog").then((m) => m.BrandApplicationDialog),
+);
 const shopSortOptions: Array<[BrandCatalogSort, string]> = [
   ["ranking", "ランキング順"],
   ["brand", "銘柄順"],
@@ -36,19 +41,23 @@ export function ShopBrandList({
   description,
   items,
   shopId,
-  visitSelection,
+  purchases,
+  interested,
 }: {
+  interested?: ReadonlySet<string>;
   description?: string;
   items: PublicShopBrand[];
   shopId: string;
-  visitSelection?: {
-    selected: ReadonlyMap<string, Brand>;
-    onToggle: (brand: Brand) => void;
-    saving?: boolean;
+  purchases?: {
+    selected: ReadonlySet<string>;
+    toggle: (brand: Brand, addListing?: boolean, applied?: boolean) => void;
+    pending: ReadonlySet<string>;
+    disabled: boolean;
   };
 }) {
   const checkboxId = useId();
-  const selecting = Boolean(visitSelection);
+  const [applying, setApplying] = useState(false);
+  const selecting = Boolean(purchases);
   const [query, setQuery] = useState("");
   const [selectedPrefectures, setSelectedPrefectures] = useState<Set<string>>(
     new Set(),
@@ -135,23 +144,34 @@ export function ShopBrandList({
       <div
         className={`brand-item shop-brand-item has-brand-art${unavailable ? " is-unavailable" : ""}${selecting ? " visit-selectable" : ""}`}
         key={brand.id}
-        data-visit-selected={visitSelection?.selected.has(brand.id)}
+        data-visit-selected={purchases?.selected.has(brand.id)}
       >
-        {visitSelection && (
+        {purchases && (
           <input
             id={id}
             type="checkbox"
             className="visit-brand-checkbox"
-            aria-label={`${brand.name}を選択`}
-            checked={visitSelection.selected.has(brand.id)}
-            disabled={visitSelection.saving}
-            onChange={() => visitSelection.onToggle(brand)}
+            aria-label={
+              relation || purchases.selected.has(brand.id)
+                ? `${brand.name}をこの店で買ったことがある`
+                : `${brand.name}を取扱銘柄に追加して購入を記録`
+            }
+            checked={purchases.selected.has(brand.id)}
+            disabled={purchases.disabled || purchases.pending.has(brand.id)}
+            onChange={() => purchases.toggle(brand, !relation)}
           />
         )}
         <BrandCardArt brewery={brewery} interactive />
         <span className="brand-item-copy">
           <span className="brand-item-name">
             {unavailable && <span className="sr-only">現在は取扱なし：</span>}
+            {interested?.has(brand.id) && (
+              <Bookmark
+                className="personal-saved"
+                size={16}
+                aria-label="気になる銘柄"
+              />
+            )}
             <BrandInfoLink
               brandId={brand.id}
               brandName={brand.name}
@@ -240,7 +260,18 @@ export function ShopBrandList({
       </div>
       {selecting && (
         <p className="visit-selection-hint">
-          購入した銘柄はチェックして記帳しましょう。足跡だけでも残せます。
+          この店で買ったことのある銘柄をチェック。
+          <wbr />
+          一覧にない銘柄は
+          <button
+            type="button"
+            className="inline-link"
+            aria-haspopup="dialog"
+            disabled={purchases?.disabled}
+            onClick={() => setApplying(true)}
+          >
+            追加申請
+          </button>
         </p>
       )}
       <span className="sr-only" role="status">
@@ -261,6 +292,9 @@ export function ShopBrandList({
       {selecting && query.trim() && (
         <section className="visit-additional-brands">
           <h3>この酒屋に未登録の銘柄</h3>
+          <p className="visit-selection-hint">
+            チェックすると取扱銘柄にも匿名で追加されます。
+          </p>
           <div className="brand-list shop-detail-brand-list">
             {additionalBrands.map((brand) => renderBrand(brand))}
             {additionalBrands.length === 0 && (
@@ -277,6 +311,15 @@ export function ShopBrandList({
             )}
           </div>
         </section>
+      )}
+      {purchases && applying && (
+        <BrandApplicationDialog
+          shopId={shopId}
+          initialName={query.trim()}
+          purchase
+          onClose={() => setApplying(false)}
+          onAdded={(brand) => purchases.toggle(brand, false, true)}
+        />
       )}
     </>
   );

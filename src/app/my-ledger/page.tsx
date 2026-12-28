@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { MyFootprints } from "@/components/my-footprints";
 
 export const metadata: Metadata = {
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
 export default function MyLedgerPage() {
   return (
     <main id="main" className="page narrow my-ledger-page">
-      <MyFootprints />
+      <Suspense fallback={<p role="status">酒帳を読み込んでいます…</p>}>
+        <MyFootprints />
+      </Suspense>
     </main>
   );
 }

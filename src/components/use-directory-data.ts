@@ -6,6 +6,7 @@ import { directoryLabels, type DirectoryFilters } from "@/lib/directory-index";
 import { loadBreweryBrands, type BreweryBrand } from "@/lib/brewery-brands";
 import { errorMessage } from "@/lib/client";
 import { ReadCache } from "@/lib/read-cache";
+import { usePersonalMarks } from "./personal-marks";
 import { useDataRevision } from "@/components/use-data-revision";
 import { supabase } from "@/lib/supabase/browser";
 import type { EntityType } from "@/lib/types";
@@ -22,6 +23,9 @@ export function useDirectoryCatalog(
   }>();
   const [revision, setRevision] = useState(0);
   const dataRevision = useDataRevision();
+  const { marks } = usePersonalMarks();
+  const interested =
+    filters.interested && type !== "brewery" ? marks[type] : undefined;
   const current =
     data?.type === type && data.filters === filters ? data : undefined;
 
@@ -49,7 +53,7 @@ export function useDirectoryCatalog(
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [type, filters, revision, dataRevision]);
+  }, [type, filters, revision, dataRevision, interested]);
 
   return {
     result: current?.result,

@@ -36,7 +36,9 @@ export function ExplorePickerButtons({
           onClick={() => onOpen("popular")}
         >
           <Star size={16} aria-hidden="true" />
-          人気銘柄から
+          <span>
+            人気銘柄<span className="picker-label-suffix">から</span>
+          </span>
         </button>
       )}
       <button
@@ -45,7 +47,9 @@ export function ExplorePickerButtons({
         onClick={() => onOpen("region")}
       >
         <MapPin size={16} aria-hidden="true" />
-        <span>地域から</span>
+        <span>
+          地域<span className="picker-label-suffix">から</span>
+        </span>
       </button>
       {children}
     </div>

@@ -1,4 +1,6 @@
 import type { MapBrand, ShopBrandPreview } from "@/lib/shop-api";
+import { Bookmark } from "lucide-react";
+import { usePersonalMarks } from "../personal-marks";
 import { BrandTag } from "@/components/brand-tag";
 
 export function ShopBrandTags({
@@ -18,6 +20,7 @@ export function ShopBrandTags({
   preview?: ShopBrandPreview;
   shopId: string;
 }) {
+  const { marks } = usePersonalMarks();
   const contentId = `shop-brands-${shopId}`;
   if (!brands?.length)
     return preview ? (
@@ -30,6 +33,15 @@ export function ShopBrandTags({
         <BrandTag
           key={brand.id}
           brand={brand}
+          art={
+            marks.brand.has(brand.id) ? (
+              <Bookmark
+                className="personal-saved"
+                size={14}
+                aria-label="気になる銘柄"
+              />
+            ) : undefined
+          }
           onClick={() => onBrandSelect(brand)}
         />
       ))}

@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { FootprintIcon } from "@/components/footprint-icon";
+import { MarkButtons } from "../personal-marks";
 import { shopMarkerLevel } from "@/lib/shop-marker";
 import type { Shop } from "@/lib/types";
 import { googleMapsShopUrl } from "@/lib/utils";
@@ -28,7 +28,6 @@ export function ShopListCard({
   selected,
   shop,
   shopHref,
-  visited,
 }: {
   brandCount?: number;
   brands?: MapBrand[];
@@ -46,7 +45,6 @@ export function ShopListCard({
   selected: boolean;
   shop: Shop;
   shopHref: string;
-  visited?: boolean;
 }) {
   const location = [shop.prefecture, shop.city].filter(Boolean).join(" ");
   const count = brandCount ?? preview?.total;
@@ -81,33 +79,33 @@ export function ShopListCard({
             onClick={(event) => followMapShopLink(event, onShopNavigate)}
           >
             <span>{shop.name}</span>
-            <ChevronRight size={14} strokeWidth={1.8} aria-hidden="true" />
-          </a>
-        </h3>
-        {(visited || count !== undefined || shop.seeking_brand_info) && (
-          <span className="shop-card-brand-count">
-            {visited && (
-              <span
-                className="shop-visited-icon"
-                role="img"
-                aria-label="訪問済み"
-                title="訪問済み"
-              >
-                <FootprintIcon size={19} />
-              </span>
-            )}
-            {count !== undefined && (
-              <>
+            <span className="shop-card-title-end">
+              {count !== undefined && (
                 <span
-                  className={`shop-card-count-dot marker-color-swatch-${shopMarkerLevel(count) ?? 0}`}
-                  aria-hidden="true"
-                />
-                {count}銘柄
-              </>
-            )}
-            {shop.seeking_brand_info && <ShopBrandInfoNotice compact />}
-          </span>
-        )}
+                  className={`shop-card-count-tag shop-map-marker-level-${shopMarkerLevel(count) ?? 0}`}
+                >
+                  <span className="sr-only">取扱銘柄数 </span>
+                  {count}
+                </span>
+              )}
+              <ChevronRight size={14} strokeWidth={1.8} aria-hidden="true" />
+            </span>
+          </a>
+          {shop.seeking_brand_info && (
+            <span className="shop-card-brand-count">
+              <ShopBrandInfoNotice compact />
+            </span>
+          )}
+        </h3>
+        <div className="shop-card-actions">
+          <ShopCommentTrigger
+            shopName={shop.name}
+            count={commentCount}
+            open={commentOpen}
+            onToggle={onCommentToggle}
+          />
+          <MarkButtons type="shop" name={shop.name} id={shop.id} />
+        </div>
         <div className="shop-card-details">
           {location && <span className="shop-card-location">{location}</span>}
           <MasterExternalLinks
@@ -118,12 +116,6 @@ export function ShopListCard({
             label={`${shop.name}の外部リンク`}
           />
         </div>
-        <ShopCommentTrigger
-          shopName={shop.name}
-          count={commentCount}
-          open={commentOpen}
-          onToggle={onCommentToggle}
-        />
       </div>
       {count !== 0 && (
         <ShopBrandTags

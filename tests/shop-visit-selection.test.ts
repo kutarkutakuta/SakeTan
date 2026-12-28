@@ -81,9 +81,11 @@ test("the ordinary shop brand list becomes the visit picker without losing its b
     renderToStaticMarkup(
       createElement(ShopBrandList, {
         ...props,
-        visitSelection: {
-          selected: new Map([[relation.brand_id, relation.brands]]),
-          onToggle: () => undefined,
+        purchases: {
+          selected: new Set([relation.brand_id]),
+          pending: new Set<string>(),
+          disabled: false,
+          toggle: () => undefined,
         },
       }),
     ),
@@ -108,62 +110,31 @@ test("the ordinary shop brand list becomes the visit picker without losing its b
   );
 });
 
-test("the shared visit composer initially shows one comment line and the visit button without a date", () => {
+test("the comment composer offers only privacy, defaults to public and requires text", () => {
   const $ = load(
     renderToStaticMarkup(
       createElement(ToastProvider, {
         children: createElement(ShopVisitEditor, {
           shopId: relation.shop_id,
-          selected: new Map([[relation.brand_id, relation.brands]]),
-          onRemove: () => undefined,
-          saving: false,
-          onSavingChange: () => undefined,
           onSaved: () => undefined,
         }),
       }),
     ),
   );
-  assert.equal($("form.shop-visit-editor").length, 1);
-  assert.equal($("dialog").length, 0);
-  assert.equal($("input[type=date]").length, 0);
-  assert.equal($("input[type=checkbox]:checked").length, 1);
-  const options = $(".shop-visit-controls label");
-  assert.equal(options.length, 2);
-  assert.equal(options.eq(0).text().trim(), "行った");
-  assert.equal(options.eq(0).find("input:checked").length, 1);
-  assert.equal(options.eq(0).find("svg g").length, 2);
-  assert.equal(options.eq(1).text().trim(), "内緒");
-  assert.equal(options.eq(1).find("input:checked").length, 0);
-  assert.equal(options.eq(1).find("svg").length, 1);
-  assert.equal($("textarea").attr("maxlength"), String(SHOP_COMMENT_MAX_LENGTH));
-  assert.equal($("textarea").attr("rows"), "1");
-  assert.equal($("button[type=submit]").text().trim(), "記帳（1銘柄）");
-  assert.equal($(".shop-visit-count").text(), "（1銘柄）");
+  assert.equal($("input").length, 1);
+  assert.equal($('input[type="checkbox"]').closest("label").text(), "内緒");
+  assert.equal($('input[type="checkbox"]').is(":checked"), false);
   assert.equal(
-    $("button[type=button]").attr("aria-label"),
-    "試験の酒の選択を解除",
+    $("textarea").attr("maxlength"),
+    String(SHOP_COMMENT_MAX_LENGTH),
   );
-  assert.equal($("#shop-visit-disclosure").hasClass("sr-only"), true);
+  assert.equal($("textarea").attr("rows"), "1");
+  assert.match($("textarea").attr("placeholder") ?? "", /公開/);
+  assert.equal($("button[type=submit]").text(), "記帳");
+  assert.equal($("button[type=submit]").is(":disabled"), true);
 });
 
-test("a stop without a purchase has a simple ledger action and a public disclosure", () => {
-  const $ = load(
-    renderToStaticMarkup(
-      createElement(ToastProvider, {
-        children: createElement(ShopVisitEditor, {
-          shopId: relation.shop_id,
-          selected: new Map(),
-          saving: false,
-          onRemove: () => undefined,
-          onSavingChange: () => undefined,
-          onSaved: () => undefined,
-        }),
-      }),
-    ),
-  );
-  assert.equal($("button[type=submit]").text(), "記帳");
-  assert.equal($("button[type=submit]").is(":disabled"), false);
-  assert.match($("#shop-visit-disclosure").text(), /公開/);
+test("ledger progress messages summarize previous records", () => {
   const repeat = {
     firstShop: false,
     firstPrefecture: null,
@@ -591,21 +562,35 @@ test("public footprints use the same shop header and prefer configured artwork t
   assert.equal(commentFooter.find("p").text(), "品揃えが豊富でした");
   assert.equal(row.find(".footprint-author").length, 0);
   assert.equal($(".footprint-author").length, 2);
-  assert.equal($(".visit-brand-tags .instagram-profile-thumbnail img").length, 2);
-  const imageLink = $(`.visit-brand-tags a[href='/brands/${brandWithImage.id}']`);
-  assert.equal(imageLink.find(".instagram-profile-thumbnail img").attr("src"), image);
   assert.equal(
-    $(".visit-brand-tags a[href='/brands/custom-image'] .instagram-profile-thumbnail img").attr("src"),
+    $(".visit-brand-tags .instagram-profile-thumbnail img").length,
+    2,
+  );
+  const imageLink = $(
+    `.visit-brand-tags a[href='/brands/${brandWithImage.id}']`,
+  );
+  assert.equal(
+    imageLink.find(".instagram-profile-thumbnail img").attr("src"),
+    image,
+  );
+  assert.equal(
+    $(
+      ".visit-brand-tags a[href='/brands/custom-image'] .instagram-profile-thumbnail img",
+    ).attr("src"),
     customImage,
   );
   assert.equal(imageLink.attr("href"), `/brands/${brandWithImage.id}`);
   assert.equal(imageLink.find(".brand-tag-name").text(), brandWithImage.name);
   assert.equal($(".visit-brand-tags a").length, 3);
   assert.equal($(".visit-brand-tags a.brand-tag").length, 3);
-  assert.equal(imageLink.find("img.brand-card-art").attr("src"), "/header-icons/brand.png");
   assert.equal(
-    $(".visit-brand-tags a[href='/brands/no-image'] > img.brand-card-art")
-      .attr("src"),
+    imageLink.find("img.brand-card-art").attr("src"),
+    "/header-icons/brand.png",
+  );
+  assert.equal(
+    $(".visit-brand-tags a[href='/brands/no-image'] > img.brand-card-art").attr(
+      "src",
+    ),
     "/header-icons/brand.png",
   );
   assert.equal($(".visit-brand-tags .brand-tag > .brand-card-art").length, 3);
@@ -626,24 +611,26 @@ test("recorded brand cards show newest encounters first, rank, artwork and expan
       instagram_profile: { username: "testbrewery", image_url: image },
     },
     encounters: [
-      { shop_id: "shop-a", shop_name: "新しい酒屋", visited_on: "2026-12-22" },
-      { shop_id: "shop-b", shop_name: "以前の酒屋", visited_on: "2026-12-01" },
+      { shop_id: "shop-a", shop_name: "新しい酒屋", created_at: "2026-12-22" },
+      { shop_id: "shop-b", shop_name: "以前の酒屋", created_at: "2026-12-01" },
     ],
   };
   const older = {
     ...relation.brands,
     id: "older",
     name: "古い記帳",
+    sakenowa_rank: 12,
     encounters: [
-      { shop_id: "shop-b", shop_name: "以前の酒屋", visited_on: "2026-11-22" },
+      { shop_id: "shop-b", shop_name: "以前の酒屋", created_at: "2026-11-22" },
     ],
   };
   const $ = load(
     renderToStaticMarkup(
-      createElement(RecordedBrands, { brands: [older, newer] }),
+      createElement(RecordedBrands, { brands: [older, newer], viewSwitch: null }),
     ),
   );
   const cards = $(".recorded-brand-card");
+  assert.equal($(".recorded-brands-toolbar [aria-live]").text(), "2銘柄");
   const first = cards.first();
   assert.equal(cards.length, 2);
   assert.equal(first.find(".brand-item-name strong").text(), newer.name);
@@ -661,16 +648,23 @@ test("recorded brand cards show newest encounters first, rank, artwork and expan
     first.find("a.recorded-brand-brewery").attr("href"),
     `/breweries/${relation.brands.breweries?.id}?return_to=%2Fmy-ledger`,
   );
-  assert.equal(first.find(".recorded-brand-count").text(), "2回");
+  assert.equal(first.find(".recorded-brand-count").text(), "2軒");
+  assert.equal(cards.last().find(".recorded-brand-count").length, 0);
+  assert.equal(cards.last().find(".brand-ranking-tag").text(), "全国12位");
   assert.equal(
-    first.find(".recorded-brand-count + .brand-ranking-tag").length,
+    first.find(".brand-ranking-tag + .recorded-brand-count").length,
     1,
   );
   assert.equal(
     first.find(".recorded-brand-side > .brand-ranking-tag").text(),
     "全国24位",
   );
-  assert.equal(first.find(".recorded-brand-art .instagram-profile-thumbnail img").attr("src"), image);
+  assert.equal(
+    first
+      .find(".recorded-brand-art .instagram-profile-thumbnail img")
+      .attr("src"),
+    image,
+  );
   assert.equal(
     first.find(".recorded-brand-identity").attr("href"),
     "/brands/newer?return_to=%2Fmy-ledger",
@@ -683,10 +677,10 @@ test("recorded brand cards show newest encounters first, rank, artwork and expan
     first.find(".recorded-brand-history-trigger").attr("aria-expanded"),
     "false",
   );
-  assert.equal(first.find(".recorded-brand-history[hidden] li").length, 2);
+  assert.equal(first.find(".recorded-brand-history[hidden] li").length, 1);
   assert.equal(cards.last().find(".recorded-brand-history-trigger").length, 0);
   assert.equal(
     $(".recorded-brands-toolbar select option[selected]").text(),
-    "記帳日順",
+    "最近の記録順",
   );
 });

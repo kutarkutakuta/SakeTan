@@ -18,7 +18,6 @@ import {
   Plus,
 } from "lucide-react";
 import { NavigationIcon } from "./navigation-icon";
-import { FootprintIcon } from "@/components/footprint-icon";
 import Map from "./map";
 import { ShopCommentPanelLoader } from "./shop-comment-panel";
 import { ShopListCard } from "./home/shop-list-card";
@@ -54,17 +53,56 @@ import {
 import { mapBoundsCenter, visibleShopList } from "@/lib/shop-order";
 import { mapShopCountLabel, mapShopLimit, type MapBrand } from "@/lib/shop-api";
 import type { Brand, Bounds, Shop } from "@/lib/types";
-import { loadVisitedShopIds, type VisitFilter } from "@/lib/shop-visits";
+import type { VisitFilter } from "@/lib/shop-visits";
+import type { InterestFilter } from "@/lib/map-view";
+import { usePersonalMarks } from "./personal-marks";
+import { MapMarkFilter } from "./home/map-mark-filter";
 
 type MobileSheetSnap = "peek" | "half" | "full";
 const shopsPerPage = 20;
 const searchShopsPerPage = 10;
 const areaSearchDelay = 300;
-const visitFilterOptions = [
-  ["all", "すべて"],
-  ["unvisited", "未訪問"],
-  ["visited", "訪問済み"],
-] as const;
+const visitFilterOptions = {
+  all: "すべて",
+  unvisited: "未訪問",
+  visited: "訪問済み",
+} satisfies Record<VisitFilter, string>;
+const interestFilterOptions = {
+  all: "すべて",
+  shop: "気になる酒屋",
+  brand: "気になる銘柄の取扱店",
+} satisfies Record<InterestFilter | "all", string>;
+
+function MapFilterChip({
+  label,
+  pending,
+  removeLabel,
+  onRemove,
+}: {
+  label: string;
+  pending?: boolean;
+  removeLabel?: string;
+  onRemove: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="chip"
+      aria-label={
+        removeLabel ?? `${label}${pending ? "（申請中）" : ""}の絞り込みを解除`
+      }
+      onClick={onRemove}
+    >
+      <span className="filter-chip-label">{label}</span>
+      {pending && (
+        <span className="pending-triangle" title="申請中" aria-hidden="true">
+          △
+        </span>
+      )}
+      <X size={15} aria-hidden="true" />
+    </button>
+  );
+}
 
 const emptySearchResults = (): ExploreSearchResult => ({
   brands: [],
@@ -106,6 +144,8 @@ function nextSheetSnap(
 export function Home({
   ready,
   initialBrand,
+  initialInterest,
+  initialVisitFilter = "all",
   initialShop,
   initialArea,
   initialRegion,
@@ -113,6 +153,8 @@ export function Home({
   initialError,
 }: {
   ready: boolean;
+  initialInterest?: InterestFilter;
+  initialVisitFilter?: VisitFilter;
   initialBrand: Brand | null;
   initialShop: Shop | null;
   initialArea?: { shops: Shop[]; total: number };
@@ -136,12 +178,13 @@ export function Home({
   const [shops, setShops] = useState<Shop[]>(
     initialArea?.shops ?? (initialShop ? [initialShop] : []),
   );
-  const [visitedIds, setVisitedIds] = useState<Set<string> | null>(null);
-  const [visitFilter, setVisitFilter] = useState<VisitFilter>("all");
-  const visitFilterLabel = visitFilterOptions.find(
-    ([value]) => value === visitFilter,
-  )?.[1];
-  const visitFilterRef = useRef<VisitFilter>("all");
+  const { marks, ready: marksReady, hasSession } = usePersonalMarks();
+  const [visitFilter, setVisitFilter] =
+    useState<VisitFilter>(initialVisitFilter);
+  const visitFilterRef = useRef<VisitFilter>(initialVisitFilter);
+  const [interest, setInterest] = useState(initialInterest);
+  const interestRef = useRef(initialInterest);
+  const previousMarks = useRef<typeof marks | undefined>(undefined);
   const [shopTotal, setShopTotal] = useState(
     initialArea?.total ?? (initialShop ? 1 : 0),
   );
@@ -304,6 +347,7 @@ export function Home({
         if (region) params.set("prefecture", region.prefecture);
         if (region?.city) params.set("city", region.city);
         if (filter) params.set("brand_id", filter.id);
+        if (interestRef.current) params.set("interest", interestRef.current);
         if (visitFilterRef.current !== "all")
           params.set("visit_filter", visitFilterRef.current);
         if (area)
@@ -362,40 +406,32 @@ export function Home({
   }, [brand, loadShops, mutationRevision, ready]);
 
   useEffect(() => {
-    if (!ready) return;
-    const controller = new AbortController();
-    void loadVisitedShopIds(controller.signal)
-      .then((ids) => {
-        if (controller.signal.aborted) return;
-        setVisitedIds(ids);
-        const requested = new URLSearchParams(window.location.search).get(
-          "visit_filter",
-        );
-        if (
-          ids &&
-          visitFilterRef.current !== requested &&
-          (requested === "visited" || requested === "unvisited")
-        ) {
-          visitFilterRef.current = requested;
-          setVisitFilter(requested);
-          manualMapFocus.current = true;
-          searchAtLocation.current = false;
-          setResolvingInitialArea(false);
-          void loadShops(
-            initialBrand,
-            undefined,
-            Boolean(initialShop),
-            undefined,
-            requested === "visited" && !initialShop,
-          );
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted)
-          showToast("訪問済みの酒屋を取得できませんでした", "error");
-      });
-    return () => controller.abort();
-  }, [ready, initialBrand, initialShop, loadShops, showToast, mutationRevision]);
+    if (!ready || !marksReady) return;
+    const previous = previousMarks.current;
+    previousMarks.current = marks;
+    if (!previous) return;
+    if (
+      (interest && previous[interest] !== marks[interest]) ||
+      (visitFilter !== "all" && previous.visit !== marks.visit)
+    ) {
+      void loadShops(brand, mapBoundsRef.current, true, undefined, false, true);
+    }
+  }, [ready, marksReady, marks, brand, interest, visitFilter, loadShops]);
+
+  function changeInterest(value: InterestFilter | "all") {
+    const next = value === "all" ? undefined : value;
+    if (interestRef.current === next) return;
+    manualMapFocus.current = true;
+    searchAtLocation.current = false;
+    setResolvingInitialArea(false);
+    interestRef.current = next;
+    setInterest(next);
+    const url = new URL(window.location.href);
+    if (next) url.searchParams.set("interest", next);
+    else url.searchParams.delete("interest");
+    window.history.replaceState(window.history.state, "", url);
+    void loadShops(brand, mapBoundsRef.current, true);
+  }
 
   function changeVisitFilter(value: VisitFilter) {
     if (visitFilterRef.current === value) return;
@@ -647,6 +683,8 @@ export function Home({
     setBrand(null);
     visitFilterRef.current = "all";
     setVisitFilter("all");
+    interestRef.current = undefined;
+    setInterest(undefined);
     setQuery("");
     setResults(emptySearchResults());
     setShops([shop]);
@@ -664,6 +702,7 @@ export function Home({
     url.searchParams.delete("brand_id");
     url.searchParams.delete("map_prefecture");
     url.searchParams.delete("visit_filter");
+    url.searchParams.delete("interest");
     setMapRegionParams(url.searchParams);
     window.history.replaceState(window.history.state, "", url);
     selectShop(shop, false, true);
@@ -760,8 +799,14 @@ export function Home({
   }
   const returnPathForShop = useCallback(
     (shopId: string) =>
-      mapReturnPath({ brandId: brand?.id, shopId, region, visitFilter }),
-    [brand?.id, region, visitFilter],
+      mapReturnPath({
+        brandId: brand?.id,
+        shopId,
+        region,
+        visitFilter,
+        interest,
+      }),
+    [brand?.id, region, visitFilter, interest],
   );
   const shopPagePath = useCallback(
     (shopId: string) => mapAwareShopPath(shopId, returnPathForShop(shopId)),
@@ -792,47 +837,46 @@ export function Home({
   }
 
   const regionLabel = region ? region.city || region.prefecture : undefined;
-  const clearRegion = regionLabel && (
-    <button
-      type="button"
-      className="chip"
-      aria-label={`${regionLabel}の地域フィルタを解除`}
-      onClick={() => chooseRegion()}
-    >
-      <span className="filter-chip-label">{regionLabel}</span>
-      <X size={15} aria-hidden="true" />
-    </button>
-  );
-  const activeFilters = (brand || clearRegion) && (
+  const activeFilters = (brand ||
+    regionLabel ||
+    visitFilter !== "all" ||
+    interest) && (
     <div className="active-search-filter">
       {brand && (
-        <button
-          type="button"
-          className="chip"
-          aria-label={`${brand.name}${brand.registration_status === "pending" ? "（申請中）" : ""}の絞り込みを解除`}
-          onClick={() => chooseBrand(null)}
-        >
-          <span className="filter-chip-label">{brand.name}</span>
-          {brand.registration_status === "pending" && (
-            <span
-              className="pending-triangle"
-              title="申請中"
-              aria-hidden="true"
-            >
-              △
-            </span>
-          )}
-          <X size={15} aria-hidden="true" />
-        </button>
+        <MapFilterChip
+          label={brand.name}
+          pending={brand.registration_status === "pending"}
+          onRemove={() => chooseBrand(null)}
+        />
       )}
-      {clearRegion}
+      {regionLabel && (
+        <MapFilterChip
+          label={regionLabel}
+          removeLabel={`${regionLabel}の地域フィルタを解除`}
+          onRemove={() => chooseRegion()}
+        />
+      )}
+      {visitFilter !== "all" && (
+        <MapFilterChip
+          label={visitFilterOptions[visitFilter]}
+          onRemove={() => changeVisitFilter("all")}
+        />
+      )}
+      {interest && (
+        <MapFilterChip
+          label={interestFilterOptions[interest]}
+          onRemove={() => changeInterest("all")}
+        />
+      )}
     </div>
   );
   const resultsHeading = brand
     ? `「${brand.name}」を扱う酒屋`
-    : regionLabel
-      ? `${regionLabel}の酒屋`
-      : "地図の酒屋";
+    : interest
+      ? interestFilterOptions[interest]
+      : regionLabel
+        ? `${regionLabel}の酒屋`
+        : "地図の酒屋";
 
   return (
     <main id="main" className={`explore mobile-sheet-${mobileSheetSnap}`}>
@@ -895,9 +939,18 @@ export function Home({
               {visibleShops.map((s) => {
                 const preview = listBrands[s.id];
                 const expanded = expandedBrandShop === s.id;
-                const displayedBrands = expanded
+                const regularBrands = expanded
                   ? (allListBrands[s.id] ?? preview?.brands)
                   : preview?.brands;
+                const matches = s.matched_brands;
+                const displayedBrands = matches?.length
+                  ? [
+                      ...matches,
+                      ...(regularBrands ?? []).filter(
+                        (item) => !marks.brand.has(item.id),
+                      ),
+                    ].slice(0, expanded ? undefined : 10)
+                  : regularBrands;
                 return (
                   <ShopListCard
                     key={s.id}
@@ -919,7 +972,6 @@ export function Home({
                     selected={selected === s.id}
                     shop={{ ...s, ...cardDetails[s.id] }}
                     shopHref={shopPagePath(s.id)}
-                    visited={visitedIds?.has(s.id)}
                   />
                 );
               })}
@@ -934,7 +986,7 @@ export function Home({
                     {resolvingInitialArea
                       ? "現在地周辺の酒屋を探しています"
                       : ready
-                        ? visitFilter === "all"
+                        ? !interest && visitFilter === "all"
                           ? "このエリアの酒屋はまだありません"
                           : "条件に合う酒屋がありません"
                         : "酒屋との出会いは、ここから。"}
@@ -943,9 +995,9 @@ export function Home({
                     {resolvingInitialArea
                       ? "位置情報を確認しています。"
                       : ready
-                        ? visitFilter === "all"
+                        ? !interest && visitFilter === "all"
                           ? "地図を動かしてエリアを広げるか、知っている酒屋を登録してみましょう。"
-                          : "地図を動かすか、訪問状況の絞り込みを変更してください。"
+                          : "地図を動かすか、絞り込みを変更してください。"
                         : "接続設定後、銘柄を検索したり、酒屋での発見を記録できます。"}
                   </p>
                 </div>
@@ -974,6 +1026,8 @@ export function Home({
                   brandId: brand?.id,
                   shopId: selected ?? undefined,
                   region,
+                  visitFilter,
+                  interest,
                 }),
               )}
               className="add-shop"
@@ -986,7 +1040,8 @@ export function Home({
         <section className="map-panel" aria-label="酒屋マップ">
           <Map
             shops={shops}
-            visitedShopIds={visitedIds ?? undefined}
+            visitedShopIds={marks.visit}
+            interestedShopIds={marks.shop}
             brandTotals={shopBrandTotals}
             selected={selected}
             highlighted={focusedShop}
@@ -1127,56 +1182,21 @@ export function Home({
                 >
                   <LocateFixed size={22} />
                 </button>
-                {visitedIds !== null && (
-                  <details
-                    className="map-visit-filter"
-                    data-active={visitFilter !== "all"}
-                    onBlur={(event) => {
-                      if (!event.currentTarget.contains(event.relatedTarget)) {
-                        event.currentTarget.open = false;
-                      }
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape" && event.currentTarget.open) {
-                        event.preventDefault();
-                        event.currentTarget.open = false;
-                        event.currentTarget.querySelector("summary")?.focus();
-                      }
-                    }}
-                  >
-                    <summary
-                      className="icon-button map-visit-filter-trigger"
-                      aria-label={`訪問状況：${visitFilterLabel}`}
-                    >
-                      <FootprintIcon size={18} aria-hidden="true" />
-                      <span>{visitFilterLabel}</span>
-                      <ChevronDown size={12} aria-hidden="true" />
-                    </summary>
-                    <div
-                      className="map-visit-filter-options"
-                      role="group"
-                      aria-label="訪問状況で酒屋を絞り込む"
-                    >
-                      {visitFilterOptions.map(([value, label]) => (
-                        <button
-                          key={value}
-                          type="button"
-                          aria-pressed={visitFilter === value}
-                          onClick={(event) => {
-                            const filter =
-                              event.currentTarget.closest("details");
-                            if (filter) {
-                              filter.open = false;
-                              filter.querySelector("summary")?.focus();
-                            }
-                            changeVisitFilter(value);
-                          }}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </details>
+                {(hasSession || interest || visitFilter !== "all") && (
+                  <>
+                    <MapMarkFilter
+                      kind="visit"
+                      options={visitFilterOptions}
+                      value={visitFilter}
+                      onSelect={changeVisitFilter}
+                    />
+                    <MapMarkFilter
+                      kind="interest"
+                      options={interestFilterOptions}
+                      value={interest ?? "all"}
+                      onSelect={changeInterest}
+                    />
+                  </>
                 )}
               </div>
             </div>

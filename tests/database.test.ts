@@ -4449,6 +4449,181 @@ test("making a post private anonymizes just its history, including date edits an
   }
 });
 
+test("ledger sorts each user's saved shops and brands by bookmark date", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const secondShop = await scalar(
+      "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude) values('酒帳の店','しゅちょうのみせ','東京都','港区',35.5,139.5) returning id",
+    );
+    for (const [type, first, second] of [
+      ["shop", shop, secondShop],
+      ["brand", brand, otherBrand],
+    ]) {
+      await asUser(alice);
+      for (const id of [first, second])
+        await db.query("select public.set_my_interest($1,$2,true)", [type, id]);
+      const saved = () => scalar<{ id: string }[]>(
+        "select public.public_directory_page($1,p_sort=>'saved',p_interested=>true)->'items'",
+        [type],
+      );
+      for (const [newer, older] of [[first, second], [second, first]]) {
+        await db.exec("reset role");
+        await db.query(
+          "update saketan_private.interests set marked_at=now()+interval '1 day' where user_id=$1 and coalesce(shop_id,brand_id)=$2",
+          [alice, newer],
+        );
+        await db.query(
+          "update saketan_private.interests set marked_at=now() where user_id=$1 and coalesce(shop_id,brand_id)=$2",
+          [alice, older],
+        );
+        await asUser(alice);
+        assert.deepEqual((await saved()).map((item) => item.id), [newer, older]);
+      }
+      await asUser(bob);
+      assert.deepEqual(await saved(), []);
+    }
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
+
+test("interests and visits are private, combinable and never add ledger entries", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const store = await scalar(
+      "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude) values('気になる酒店','きになる','東京都','港区',35.5,139.5) returning id",
+    );
+    await db.query(
+      "insert into public.shop_brands(shop_id,brand_id,status) values($1,$2,'available'),($1,$3,'unavailable')",
+      [store, brand, otherBrand],
+    );
+    const bookmark = (kind: string, id: string, value = true) =>
+      db.query("select public.set_my_interest($1,$2,$3)", [kind, id, value]);
+    const map = (kind: string, filter = "all") =>
+      scalar<number>(
+        "select count(*)::int from public.search_my_interests($1,$2) where id=$3",
+        [kind, filter, store],
+      );
+    const directory = (type: string) =>
+      scalar<number>(
+        "select (public.public_directory_page($1,p_interested=>true)->>'count')::int",
+        [type],
+      );
+    const records = () =>
+      scalar("select public.my_ledger_collection()->>'record_count'");
+    await asUser(alice);
+    const before = await records();
+    await bookmark("shop", store);
+    await bookmark("brand", otherBrand);
+    assert.equal(await map("brand"), 0);
+    await bookmark("brand", brand);
+    await bookmark("brand", brand);
+    assert.equal(await directory("brand"), 2);
+    assert.equal(await directory("shop"), 1);
+    assert.equal(await map("brand", "unvisited"), 1);
+    assert.equal(await map("shop", "visited"), 0);
+    await db.query("select public.set_my_shop_mark($1,null,true)", [store]);
+    assert.equal(await map("brand", "visited"), 1);
+    assert.equal(await map("shop", "unvisited"), 0);
+    assert.equal(
+      await scalar(
+        "select matched_brands->0->>'id' from public.search_my_interests('brand') where id=$1",
+        [store],
+      ),
+      brand,
+    );
+    await bookmark("shop", store, false);
+    assert.equal(await map("shop"), 0);
+    assert.equal(await map("brand", "visited"), 1);
+    assert.equal(await records(), before);
+    await db.exec("reset role");
+    assert.equal(
+      await scalar(
+        "select count(*)::int from saketan_private.interests where user_id=$1 and marked_at is not null",
+        [alice],
+      ),
+      2,
+    );
+    assert.equal(
+      await scalar(
+        "select count(*)::int from saketan_private.ledger_marks where user_id=$1 and shop_id=$2 and brand_id is null and checked and marked_at is not null",
+        [alice, store],
+      ),
+      1,
+    );
+    await asUser(bob);
+    assert.equal(await directory("brand"), 0);
+    assert.equal(await map("brand"), 0);
+    await asUser(null);
+    assert.equal(await directory("shop"), 0);
+    await assert.rejects(bookmark("shop", store), /permission denied/);
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
+
+test("personal purchase checks and footprints are independent and preserve private history", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const store = await scalar(
+      "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude) values('酒帳テスト店','しゅちょう','東京都','港区',35.5,139.5) returning id",
+    );
+    const mark = (id: string | null, checked: boolean) =>
+      scalar("select public.set_my_shop_mark($1,$2,$3,true)", [store, id, checked]);
+    const marks = () => scalar("select public.my_shop_marks($1)", [store]);
+    await asUser(alice);
+    const post = await scalar(
+      "select public.record_shop_post_with_progress(gen_random_uuid(),$1,true,array[]::uuid[],'以前の記帳',true)->>'id'",
+      [store],
+    );
+    assert.deepEqual(await marks(), { visited: true, brands: [] });
+    await mark(brand, true);
+    await mark(null, false);
+    assert.deepEqual(await marks(), { visited: false, brands: [brand] });
+    assert.equal(await scalar("select last_seen_at from public.shop_brands where shop_id=$1", [store]), null);
+    const collection = await scalar<{ shops: { id: string; brand_ids: string[] }[] }>(
+      "select public.my_ledger_collection()",
+    );
+    assert.deepEqual(collection.shops.find((s) => s.id === store)?.brand_ids, [brand]);
+    await mark(null, true);
+    await mark(brand, false);
+    assert.deepEqual(await marks(), { visited: true, brands: [] });
+    assert.equal(await scalar("select is_private from public.my_ledger_posts(false,false,false) where id=$1", [post]), true);
+    await asUser(bob);
+    assert.deepEqual(await marks(), { visited: false, brands: [] });
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
+
+test("a private comment without a visit or brands is visible only in its author's ledger", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const id = "10000000-0000-4000-8000-000000008090";
+    const own = () => scalar<number>(
+      "select count(*)::int from public.my_ledger_posts(false,false,false) where id=$1 and is_private and not is_visited",
+      [id],
+    );
+    await asUser(alice);
+    await db.query(
+      "select public.record_shop_post_with_progress($1,$2,false,'{}'::uuid[],'自分用のメモ',true)",
+      [id, shop],
+    );
+    assert.equal(await own(), 1);
+    await asUser(bob);
+    assert.equal(await own(), 0);
+    for (const actor of [alice, bob, null]) {
+      await asUser(actor);
+      assert.equal(
+        await scalar("select count(*)::int from public.shop_comments where id=$1", [id]),
+        0,
+      );
+    }
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
+
 test("private ledger entries share only missing listings and allow owner-only flag changes", async () => {
   await db.exec("reset role; begin");
   try {

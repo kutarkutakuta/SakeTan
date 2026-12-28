@@ -116,6 +116,19 @@ export const observedDate = z.iso
     "見つけた日は今日以前の日付を入力してください",
   );
 export const actionSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("interest"),
+    type: z.enum(["shop", "brand"]),
+    id: z.uuid(),
+    checked: z.boolean(),
+  }),
+  z.object({
+    kind: z.literal("shop_mark"),
+    shop_id: z.uuid(),
+    brand_id: z.uuid().nullable(),
+    checked: z.boolean(),
+    add_listing: z.boolean().default(false),
+  }),
   z
     .object({
       kind: z.literal("shop_post"),

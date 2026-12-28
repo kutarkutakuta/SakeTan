@@ -1,3 +1,4 @@
+import { PersonalMarksProvider } from "@/components/personal-marks";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Instagram } from "lucide-react";
@@ -59,7 +60,11 @@ export default function Layout({
             本文へ移動
           </a>
           <Header initialPostCount={initialPublicPostCount()} />
-          <MapPageNavigation ready={configured()}>{children}</MapPageNavigation>
+          <PersonalMarksProvider>
+            <MapPageNavigation ready={configured()}>
+              {children}
+            </MapPageNavigation>
+          </PersonalMarksProvider>
           <footer>
             <p className="footer-tagline">酒が見つかる。店が見つかる。</p>
             <nav className="footer-links" aria-label="サイトのご案内">

@@ -22,7 +22,7 @@ export type DirectoryItemByType = {
   shop: Shop;
 };
 export type DirectoryItem = DirectoryItemByType[EntityType];
-export type DirectorySort = BrandCatalogSort | "brand-count";
+export type DirectorySort = BrandCatalogSort | "brand-count" | "saved";
 
 export const directoryDefaultSort = {
   brand: "ranking",
@@ -38,6 +38,7 @@ export type DirectoryFilters = {
   page: number;
   brandId?: string;
   seekingBrandInfo?: boolean;
+  interested?: boolean;
   region?: MapRegion;
 };
 export const directoryLabels = {
@@ -54,6 +55,7 @@ export const directoryPaths = {
 export function directoryFilters(
   params: URLSearchParams,
   type: EntityType = "brand",
+  savedOnly = false,
 ): DirectoryFilters {
   const values = (key: string) => params.get(key)?.split(",") ?? [];
   const status = params.get("status");
@@ -69,6 +71,8 @@ export function directoryFilters(
       : undefined;
   return {
     ...(brandId && { brandId }),
+    ...(type !== "brewery" &&
+      (savedOnly || params.get("interested") === "1") && { interested: true }),
     ...(type === "shop" &&
       params.get("seeking_brand_info") === "1" && {
         seekingBrandInfo: true,
@@ -95,7 +99,9 @@ export function directoryFilters(
       (sort === "brand-count" && type === "shop") ||
       (sort === "ranking" && type !== "shop")
         ? sort
-        : directoryDefaultSort[type],
+        : savedOnly
+          ? "saved"
+          : directoryDefaultSort[type],
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
   };
 }
@@ -103,13 +109,15 @@ export function directoryFilters(
 export function directorySearchParams(
   filters: DirectoryFilters,
   type: EntityType = "brand",
+  savedOnly = false,
 ) {
   const params = new URLSearchParams();
+  if (filters.interested && type !== "brewery") params.set("interested", "1");
   if (filters.query) params.set("q", filters.query);
   if (filters.status !== "all") params.set("status", filters.status);
   if (filters.prefectures.size)
     params.set("prefectures", [...filters.prefectures].join(","));
-  if (filters.sort !== directoryDefaultSort[type])
+  if (filters.sort !== (savedOnly ? "saved" : directoryDefaultSort[type]))
     params.set("sort", filters.sort);
   if (type !== "brand" && filters.brandId)
     params.set("brand_id", filters.brandId);
@@ -262,7 +270,7 @@ export function directoryPage(
         ? (matching as Brand[]).sort((a, b) =>
             compareShopBrands(a, b, shopBrandCounts),
           )
-        : type === "brand" && sort !== "brand-count"
+        : type === "brand" && sort !== "brand-count" && sort !== "saved"
           ? sortBrands(matching as Brand[], sort, filters.query)
           : [...matching].sort((a, b) => {
               if (type === "brewery" && sort === "ranking") {

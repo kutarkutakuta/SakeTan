@@ -15,6 +15,29 @@ export function LedgerPrivateIcon() {
   );
 }
 
+export function LedgerPrivateOption({
+  checked,
+  onChange,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled: boolean;
+}) {
+  return (
+    <label title="チェックすると自分だけに表示。外すと酒帳に公開されます。">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        disabled={disabled}
+      />
+      <LedgerPrivateIcon />
+      内緒
+    </label>
+  );
+}
+
 export function LedgerOptions({
   value,
   onChange,
@@ -36,18 +59,11 @@ export function LedgerOptions({
         <FootprintIcon size={17} aria-hidden="true" />
         行った
       </label>
-      <label title="チェックすると自分だけに表示。外すと酒帳に公開されます。">
-        <input
-          type="checkbox"
-          checked={value.privatePost}
-          onChange={(e) =>
-            onChange({ ...value, privatePost: e.target.checked })
-          }
-          disabled={disabled}
-        />
-        <LedgerPrivateIcon />
-        内緒
-      </label>
+      <LedgerPrivateOption
+        checked={value.privatePost}
+        onChange={(privatePost) => onChange({ ...value, privatePost })}
+        disabled={disabled}
+      />
     </div>
   );
 }

@@ -1,54 +1,36 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MessageSquareText, X } from "lucide-react";
-import { LedgerOptions } from "./ledger-options";
 import { NavigationIcon } from "@/components/navigation-icon";
+import { LedgerPrivateOption } from "./ledger-options";
 import { useToast } from "./toast-provider";
 import { errorMessage, mutate } from "@/lib/client";
-import {
-  hasShopPostContent,
-  ledgerStampMessage,
-  SHOP_COMMENT_MAX_LENGTH,
-} from "@/lib/shop-post-content";
-import type { Brand } from "@/lib/types";
+import { SHOP_COMMENT_MAX_LENGTH } from "@/lib/shop-post-content";
 
 export type SavedShopVisit = {
   id: string;
   message: string;
-  ledger: "visits" | "brands";
+  ledger: "visits";
 };
 
 export function ShopVisitEditor({
   shopId,
-  selected,
-  hasNewBrand = false,
-  onRemove,
-  saving,
-  onSavingChange,
   onSaved,
 }: {
   shopId: string;
-  selected: ReadonlyMap<string, Brand>;
-  hasNewBrand?: boolean;
-  onRemove: (brand: Brand) => void;
-  saving: boolean;
-  onSavingChange: (saving: boolean) => void;
-  onSaved: (visit: SavedShopVisit | null) => void;
+  onSaved: (visit: SavedShopVisit) => void;
 }) {
   const requestId = useRef<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const submitting = useRef(false);
   const { showToast } = useToast();
   const [comment, setComment] = useState("");
-  const [options, setOptions] = useState({ visited: true, privatePost: false });
-  const { visited, privatePost } = options;
+  const [privatePost, setPrivatePost] = useState(false);
+  const commentLabel = privatePost ? "内緒のコメント" : "公開コメント";
+  const [saving, setSaving] = useState(false);
   const [focused, setFocused] = useState(false);
   const hasComment = Boolean(comment.trim());
-  const brandCount = selected.size;
-  const canSave = !saving && hasShopPostContent(visited, brandCount, comment);
-  const commentOnly =
-    hasComment && !visited && !privatePost && brandCount === 0;
+  const canSave = !saving && hasComment;
   const expanded = focused || hasComment;
 
   useEffect(() => {
@@ -88,52 +70,35 @@ export function ShopVisitEditor({
   async function save() {
     if (submitting.current || !canSave) return;
     submitting.current = true;
-    onSavingChange(true);
+    setSaving(true);
     try {
       requestId.current ??= crypto.randomUUID();
-      const { id, progress } = await mutate({
+      const { id } = await mutate({
         kind: "shop_post",
         id: requestId.current,
         shop_id: shopId,
-        is_visited: visited,
+        is_visited: false,
         is_private: privatePost,
-        brand_ids: [...selected.keys()],
+        brand_ids: [],
         comment,
       });
       requestId.current = null;
       setComment("");
-      setOptions({ visited: true, privatePost: false });
+      setPrivatePost(false);
       setFocused(false);
       if (privatePost) {
-        const progressMessage = ledgerStampMessage(progress, brandCount);
-        showToast(
-          ["内緒で記帳しました", progressMessage].filter(Boolean).join("\n"),
-          "success",
-          "visits",
-        );
-        onSaved(null);
-      } else if (visited || brandCount > 0) {
-        onSaved({
-          id,
-          message:
-            ledgerStampMessage(progress, brandCount) ?? "足跡を残しました",
-          ledger: visited ? "visits" : "brands",
-        });
+        showToast("内緒で記帳しました", "success", "visits");
       } else {
-        showToast("コメントを投稿しました");
-        onSaved(null);
+        onSaved({ id, message: "コメントを投稿しました", ledger: "visits" });
       }
     } catch (reason) {
       showToast(
-        errorMessage(
-          reason,
-          commentOnly ? "コメントを投稿できませんでした" : "記帳できませんでした",
-        ),
+        errorMessage(reason, "コメントを投稿できませんでした"),
         "error",
       );
     } finally {
       submitting.current = false;
-      onSavingChange(false);
+      setSaving(false);
     }
   }
 
@@ -151,77 +116,32 @@ export function ShopVisitEditor({
         void save();
       }}
     >
-      <span id="shop-visit-disclosure" aria-live="polite" className="sr-only">
-        {privatePost
-          ? "記帳は自分だけに表示されます。"
-          : "記帳は酒帳に公開されます。"}
-      </span>
-      {brandCount > 0 && (
-        <div className="shop-visit-summary">
-          {hasNewBrand && (
-            <span aria-live="polite">
-              {privatePost
-                ? "未登録の銘柄は匿名で追加"
-                : "未登録の銘柄を取扱一覧に追加"}
-            </span>
-          )}
-          <ul aria-label="選択した銘柄">
-            {[...selected.values()].map((brand) => (
-              <li key={brand.id}>
-                <button
-                  type="button"
-                  disabled={saving}
-                  aria-label={`${brand.name}の選択を解除`}
-                  onClick={() => onRemove(brand)}
-                >
-                  {brand.name}
-                  <X size={15} aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
       <textarea
         rows={expanded ? 2 : 1}
-        aria-label={
-          privatePost ? "内緒のコメント（任意）" : "公開コメント（任意）"
-        }
+        aria-label={commentLabel}
         maxLength={SHOP_COMMENT_MAX_LENGTH}
         value={comment}
         disabled={saving}
         onFocus={() => setFocused(true)}
         onChange={(event) => setComment(event.target.value)}
-        placeholder="コメント（任意）"
+        placeholder={commentLabel + "を書く"}
       />
       <div className="shop-visit-controls">
-        <LedgerOptions
-          value={options}
-          onChange={setOptions}
-          disabled={saving}
-        />
+        <div className="ledger-options">
+          <LedgerPrivateOption
+            checked={privatePost}
+            onChange={setPrivatePost}
+            disabled={saving}
+          />
+        </div>
         <button
           type="submit"
-          aria-describedby="shop-visit-disclosure"
           className="button small"
           aria-busy={saving}
           disabled={!canSave}
         >
-          {commentOnly ? (
-            <MessageSquareText size={17} aria-hidden="true" />
-          ) : (
-            <NavigationIcon name="ledger" size={20} />
-          )}
-          {saving ? (
-            "保存中…"
-          ) : (
-            <span>
-              {commentOnly ? "投稿" : "記帳"}
-              {brandCount > 0 && (
-                <span className="shop-visit-count">（{brandCount}銘柄）</span>
-              )}
-            </span>
-          )}
+          <NavigationIcon name="ledger" size={20} />
+          {saving ? "保存中…" : "記帳"}
         </button>
       </div>
     </form>

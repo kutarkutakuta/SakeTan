@@ -1,4 +1,5 @@
 "use client";
+import { MarkButtons } from "./personal-marks";
 
 import {
   useBackdropDismiss,
@@ -6,13 +7,7 @@ import {
 } from "@/components/use-modal-dialog";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import {
-  ChevronRight,
-  Ellipsis,
-  MapPin,
-  Pencil,
-  X,
-} from "lucide-react";
+import { ChevronRight, Ellipsis, MapPin, Pencil, X } from "lucide-react";
 import { z } from "zod";
 import { HomeRedirect } from "@/components/home-redirect";
 import { DetailHistoryButton } from "@/components/detail-history-button";
@@ -415,7 +410,7 @@ export function EditDetailClient({
         }
       >
         {recordName ? (
-          <div className="master-detail-profile">
+          <div className="master-detail-profile" data-type={type}>
             {type === "brand" ? (
               <BrandCardArt brewery={recordBrewery} eager interactive />
             ) : (
@@ -477,6 +472,12 @@ export function EditDetailClient({
             )}
           </h1>
         )}
+        {isMasterDetail &&
+          type === "brand" &&
+          id &&
+          publicRecord?.is_active !== false && (
+            <MarkButtons type="brand" id={id} name={recordName} detail />
+          )}
         {isMasterDetail ? (
           <div className="master-detail-actions">
             <button

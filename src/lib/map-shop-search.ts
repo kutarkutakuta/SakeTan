@@ -18,7 +18,10 @@ export function loadMapShops(
       params.set(name, Number(value).toFixed(5));
   }
   params.sort();
-  return mapSearchCache.read(params.toString(), signal, () =>
-    fetchJson<MapShopResult>(`/api/shops?${query}`, { signal }, fallback),
+  return mapSearchCache.read(
+    params.toString(),
+    signal,
+    () => fetchJson<MapShopResult>(`/api/shops?${query}`, { signal }, fallback),
+    params.has("interest") || params.has("visit_filter"),
   );
 }

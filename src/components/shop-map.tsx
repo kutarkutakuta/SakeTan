@@ -207,6 +207,7 @@ export default function ShopMap({
   shops,
   brandTotals,
   visitedShopIds,
+  interestedShopIds,
   selected,
   highlighted,
   onSelect,
@@ -222,6 +223,7 @@ export default function ShopMap({
   shops: Shop[];
   brandTotals?: Record<string, number>;
   visitedShopIds?: ReadonlySet<string>;
+  interestedShopIds?: ReadonlySet<string>;
   selected?: string | null;
   highlighted?: string | null;
   onSelect?: (id: string) => void;
@@ -375,10 +377,12 @@ export default function ShopMap({
     const next: MarkerInstance[] = [];
     for (const shop of shops.filter(hasUsableCoordinates)) {
       const brandTotal = brandTotals?.[shop.id];
+      const interested = interestedShopIds?.has(shop.id) === true;
       const visited = visitedShopIds?.has(shop.id) === true;
       const title =
         shopMarkerTitle(shop.name, brandTotal) +
-        (visited ? "（訪問済み）" : "");
+        (visited ? "（訪問済み）" : "") +
+        (interested ? "（気になる）" : "");
       const existing = previous.get(shop.id);
       if (existing) {
         previous.delete(shop.id);
@@ -388,6 +392,7 @@ export default function ShopMap({
           brandTotal,
         );
         updateShopMarkerVisit(existing.shopContent, visited);
+        existing.shopContent.classList.toggle("is-interested", interested);
         if (existing.marker.title !== title) existing.marker.title = title;
         const label = existing.shopContent.querySelector<HTMLSpanElement>(
           ".shop-map-marker-label",
@@ -418,6 +423,7 @@ export default function ShopMap({
         shop.name,
       );
       updateShopMarkerVisit(shopContent, visited);
+      shopContent.classList.toggle("is-interested", interested);
       const selectMarker = () => onSelectRef.current?.(shop.id);
       const bubble = shopContent.querySelector<HTMLButtonElement>(
         ".shop-map-marker-label-wrap",
@@ -468,7 +474,7 @@ export default function ShopMap({
       updateShopMarkerLayer(instance);
     }
     markerInstances.current = next;
-  }, [brandTotals, libraries, shops, visitedShopIds]);
+  }, [brandTotals, libraries, shops, visitedShopIds, interestedShopIds]);
 
   useEffect(() => {
     const projection = map.current?.getProjection();

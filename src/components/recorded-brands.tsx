@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { BrandCardArt } from "./brand-card-art";
 import { masterDetailHref } from "@/lib/master-navigation";
@@ -12,18 +12,14 @@ import {
 import type { RecordedBrand } from "@/lib/shop-visits";
 import { NumberedPagination } from "./numbered-pagination";
 import { NavigationIcon } from "./navigation-icon";
+import { RecordedSortSelect, type RecordedSort } from "./recorded-sort-select";
 
 const recordedBrandsPageSize = 30;
-
-type RecordedBrandSort = "recent" | "count" | "name";
 
 function compareLatestRecord(a: RecordedBrand, b: RecordedBrand) {
   const first = a.encounters[0];
   const second = b.encounters[0];
-  return (
-    (second?.visited_on ?? "").localeCompare(first?.visited_on ?? "") ||
-    (second?.created_at ?? "").localeCompare(first?.created_at ?? "")
-  );
+  return (second?.created_at ?? "").localeCompare(first?.created_at ?? "");
 }
 
 function ShopEncounterLink({
@@ -86,13 +82,8 @@ function RecordedBrandCard({ brand }: { brand: RecordedBrand }) {
             )}
           </div>
         </div>
-        {(ranking || multiple) && (
+        {latest && (ranking || multiple) && (
           <div className="recorded-brand-side">
-            {multiple && (
-              <span className="recorded-brand-count">
-                {brand.encounters.length}回
-              </span>
-            )}
             {ranking && (
               <span
                 className="brand-ranking-tag"
@@ -102,6 +93,11 @@ function RecordedBrandCard({ brand }: { brand: RecordedBrand }) {
                 {ranking.label}
               </span>
             )}
+            {multiple && (
+              <span className="recorded-brand-count">
+                {brand.encounters.length}軒
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -109,9 +105,6 @@ function RecordedBrandCard({ brand }: { brand: RecordedBrand }) {
         <div className="recorded-brand-latest">
           <span className="recorded-brand-latest-shop">
             <ShopEncounterLink encounter={latest} />
-            {brand.encounters.some(
-              (encounter) => encounter.shop_id !== latest.shop_id,
-            ) && " ほか"}
           </span>
           {multiple ? (
             <button
@@ -121,25 +114,10 @@ function RecordedBrandCard({ brand }: { brand: RecordedBrand }) {
               aria-controls={historyId}
               onClick={() => setExpanded((value) => !value)}
             >
-              {expanded ? (
-                "履歴"
-              ) : (
-                <time dateTime={latest.visited_on}>
-                  {latest.visited_on.replaceAll("-", ".")}
-                </time>
-              )}
+              {expanded ? "閉じる" : `ほか${brand.encounters.length - 1}軒`}
               <ChevronDown size={15} aria-hidden="true" />
             </button>
-          ) : (
-            <span className="recorded-brand-single-date">
-              <time dateTime={latest.visited_on}>
-                {latest.visited_on.replaceAll("-", ".")}
-              </time>
-              <span className="footprint-card-stamp" aria-hidden="true">
-                記
-              </span>
-            </span>
-          )}
+          ) : null}
         </div>
       )}
       {multiple && (
@@ -148,13 +126,8 @@ function RecordedBrandCard({ brand }: { brand: RecordedBrand }) {
           className="recorded-brand-history"
           hidden={!expanded}
         >
-          {brand.encounters.map((encounter, index) => (
-            <li
-              key={`${encounter.shop_id}-${encounter.created_at ?? encounter.visited_on}-${index}`}
-            >
-              <time dateTime={encounter.visited_on}>
-                {encounter.visited_on.replaceAll("-", ".")}
-              </time>
+          {brand.encounters.slice(1).map((encounter) => (
+            <li key={encounter.shop_id}>
               <ShopEncounterLink encounter={encounter} />
             </li>
           ))}
@@ -164,8 +137,14 @@ function RecordedBrandCard({ brand }: { brand: RecordedBrand }) {
   );
 }
 
-export function RecordedBrands({ brands }: { brands: RecordedBrand[] }) {
-  const [sort, setSort] = useState<RecordedBrandSort>("recent");
+export function RecordedBrands({
+  brands,
+  viewSwitch,
+}: {
+  brands: RecordedBrand[];
+  viewSwitch: ReactNode;
+}) {
+  const [sort, setSort] = useState<RecordedSort>("recent");
   const [page, setPage] = useState(1);
   const sectionRef = useRef<HTMLElement>(null);
   const currentPage = Math.min(
@@ -188,29 +167,28 @@ export function RecordedBrands({ brands }: { brands: RecordedBrand[] }) {
 
   return (
     <section
-      aria-label="記録した銘柄"
+      aria-label="買った銘柄"
       ref={sectionRef}
       className="personal-ledger-history"
     >
-      <div className="recorded-brands-toolbar">
-        <label>
-          並べ替え
-          <select
-            value={sort}
-            onChange={(event) => {
-              setSort(event.target.value as RecordedBrandSort);
-              setPage(1);
-            }}
-          >
-            <option value="recent">記帳日順</option>
-            <option value="count">記録回数順</option>
-            <option value="name">銘柄名順</option>
-          </select>
-        </label>
+      <div className="ledger-views recorded-brands-toolbar ledger-collection-toolbar">
+        {viewSwitch}
+        <RecordedSortSelect
+          type="brand"
+          sort={sort}
+          onChange={(value) => {
+            setSort(value);
+            setPage(1);
+          }}
+        />
         <span aria-live="polite">
-          {brands.length > recordedBrandsPageSize
-            ? `${brands.length}件中 ${offset + 1}–${Math.min(offset + recordedBrandsPageSize, brands.length)}件`
-            : `${brands.length}件の銘柄`}
+          {brands.length}銘柄
+          {brands.length > recordedBrandsPageSize && (
+            <span className="brand-page-range">
+              中 {offset + 1}–
+              {Math.min(offset + recordedBrandsPageSize, brands.length)}件
+            </span>
+          )}
         </span>
       </div>
       {sortedBrands.length ? (
@@ -238,7 +216,7 @@ export function RecordedBrands({ brands }: { brands: RecordedBrand[] }) {
         page={currentPage}
         count={brands.length}
         pageSize={recordedBrandsPageSize}
-        label="記録した銘柄"
+        label="買った銘柄"
         onChange={(next) => {
           setPage(next);
           sectionRef.current?.scrollIntoView({ block: "start" });

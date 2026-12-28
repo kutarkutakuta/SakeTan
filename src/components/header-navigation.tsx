@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   useEffect,
   useRef,
   useState,
@@ -8,8 +9,9 @@ import {
   type MouseEvent,
 } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
+  Bookmark,
   ChartNoAxesColumn,
   CircleQuestionMark,
   History,
@@ -149,7 +151,9 @@ function HistoryLink() {
 }
 
 function usePublicLedgerVisibility(pathname: string, initialPostCount: number) {
-  const [showFootprints, setShowFootprints] = useState(initialPostCount >= publicLedgerThreshold);
+  const [showFootprints, setShowFootprints] = useState(
+    initialPostCount >= publicLedgerThreshold,
+  );
   useEffect(() => {
     let controller: AbortController | undefined;
     async function refreshLedgerLink() {
@@ -230,6 +234,26 @@ function DirectoryLinks({
   );
 }
 
+function InterestLink({ pathname }: { pathname: string }) {
+  const params = useSearchParams();
+  const ledger = pathname === "/my-ledger";
+  const interest = params.get("interest");
+  const brand =
+    pathname === "/brands" ||
+    pathname.startsWith("/brands/") ||
+    (ledger && (interest === "brand" || params.get("tab") === "brands"));
+  return (
+    <Link
+      href={brand ? "/my-ledger?interest=brand" : "/my-ledger?interest=shop"}
+      prefetch={false}
+      aria-current={ledger && interest ? "page" : undefined}
+    >
+      <Bookmark size={19} aria-hidden="true" />
+      気になる
+    </Link>
+  );
+}
+
 function closeAfterNavigation(event: MouseEvent<HTMLDetailsElement>) {
   if (event.target instanceof Element && event.target.closest("a"))
     event.currentTarget.removeAttribute("open");
@@ -244,7 +268,11 @@ function closeOnFocusOut(event: FocusEvent<HTMLDetailsElement>) {
     event.currentTarget.removeAttribute("open");
 }
 
-export function HeaderNavigation({ initialPostCount = 0 }: { initialPostCount?: number }) {
+export function HeaderNavigation({
+  initialPostCount = 0,
+}: {
+  initialPostCount?: number;
+}) {
   const pathname = usePathname();
   const navigationRef = useRef<HTMLElement>(null);
   const showFootprints = usePublicLedgerVisibility(pathname, initialPostCount);
@@ -403,6 +431,9 @@ export function HeaderNavigation({ initialPostCount = 0 }: { initialPostCount?: 
               unread={announcementUnread}
               inMenu
             />
+            <Suspense>
+              <InterestLink pathname={pathname} />
+            </Suspense>
             <HistoryLink />
             <Link
               href="/help"
@@ -428,7 +459,9 @@ export function HeaderNavigation({ initialPostCount = 0 }: { initialPostCount?: 
               <Link
                 href="/admin/analytics"
                 prefetch={false}
-                aria-current={pathname === "/admin/analytics" ? "page" : undefined}
+                aria-current={
+                  pathname === "/admin/analytics" ? "page" : undefined
+                }
               >
                 <ChartNoAxesColumn size={19} aria-hidden="true" />
                 アクセス解析

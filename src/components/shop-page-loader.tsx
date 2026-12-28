@@ -51,7 +51,8 @@ import { useDetailCanonical } from "./use-detail-canonical";
 import { useFootprintView } from "./use-footprint-view";
 import { NavigationIcon } from "./navigation-icon";
 import { googleMapsShopUrl } from "@/lib/utils";
-import type { Brand } from "@/lib/types";
+import { MarkButtons, usePersonalMarks } from "./personal-marks";
+import { useShopMarks } from "./use-shop-marks";
 import { ToastOnMount } from "./toast-provider";
 
 export function ShopPageLoader({
@@ -71,10 +72,6 @@ export function ShopPageLoader({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
-  const [visitSelection, setVisitSelection] = useState<Map<string, Brand>>(
-    () => new Map(),
-  );
-  const [visitSaving, setVisitSaving] = useState(false);
   const [savedVisit, setSavedVisit] = useState<SavedShopVisit>();
   const [previewPulse, setPreviewPulse] = useState<"waiting" | "playing">();
   useFootprintView("shop", id, Boolean(data?.shop.is_active && !missing));
@@ -198,19 +195,8 @@ export function ShopPageLoader({
     clearMasterEditRequest();
   }, [id, requestedEdit]);
 
-  useEffect(() => {
-    setVisitSelection(new Map());
-  }, [id]);
-
-  function toggleVisitBrand(brand: Brand) {
-    if (visitSaving) return;
-    setVisitSelection((current) => {
-      const next = new Map(current);
-      if (next.has(brand.id)) next.delete(brand.id);
-      else next.set(brand.id, brand);
-      return next;
-    });
-  }
+  const { marks: personal } = usePersonalMarks();
+  const marks = useShopMarks(id, load);
 
   useLayoutEffect(() => {
     if (savedScroll.current === null || loading) return;
@@ -327,43 +313,48 @@ export function ShopPageLoader({
             name={data.shop.name}
             mapHref={mapHref}
           />
-          <div className="shop-detail-tools">
+          <div className="shop-detail-actions">
             {data.shop.is_active && (
-              <Link
-                className="button small shop-detail-brand-edit"
-                href={`/post?shop_id=${id}`}
-                aria-label="取扱銘柄の編集"
-                title="取扱銘柄の編集"
-              >
-                <NavigationIcon name="brand" size={20} />
-                <span>取扱銘柄の編集</span>
-              </Link>
+              <MarkButtons type="shop" id={id} name={data.shop.name} detail />
             )}
-            <button
-              ref={shopEditTrigger}
-              type="button"
-              className="button small ghost"
-              aria-label="店舗を編集"
-              title="店舗を編集"
-              aria-haspopup="dialog"
-              onClick={() =>
-                setEditReturnPath(
-                  masterEditHref(
-                    "shop",
-                    id,
-                    new URLSearchParams(window.location.search),
-                  ),
-                )
-              }
-            >
-              <Pencil size={16} aria-hidden="true" />
-              <span>店舗を編集</span>
-            </button>
-            <DetailHistoryButton
-              type="shop"
-              id={id}
-              onChanged={() => void load()}
-            />
+            <div className="shop-detail-tools">
+              {data.shop.is_active && (
+                <Link
+                  className="button small shop-detail-brand-edit"
+                  href={`/post?shop_id=${id}`}
+                  aria-label="取扱銘柄の編集"
+                  title="取扱銘柄の編集"
+                >
+                  <NavigationIcon name="brand" size={20} />
+                  <span>取扱銘柄の編集</span>
+                </Link>
+              )}
+              <button
+                ref={shopEditTrigger}
+                type="button"
+                className="button small ghost"
+                aria-label="店舗を編集"
+                title="店舗を編集"
+                aria-haspopup="dialog"
+                onClick={() =>
+                  setEditReturnPath(
+                    masterEditHref(
+                      "shop",
+                      id,
+                      new URLSearchParams(window.location.search),
+                    ),
+                  )
+                }
+              >
+                <Pencil size={16} aria-hidden="true" />
+                <span>店舗を編集</span>
+              </button>
+              <DetailHistoryButton
+                type="shop"
+                id={id}
+                onChanged={() => void load()}
+              />
+            </div>
           </div>
         </div>
       </header>
@@ -425,38 +416,24 @@ export function ShopPageLoader({
             </button>
           </p>
         )}
+        {marks.error && data.shop.is_active && (
+          <p role="alert">
+            {marks.error}{" "}
+            <button type="button" className="inline-link" onClick={marks.retry}>
+              再読み込み
+            </button>
+          </p>
+        )}
         <ShopBrandList
+          key={id}
           items={listedBrands}
           shopId={id}
-          visitSelection={
-            data.shop.is_active
-              ? {
-                  selected: visitSelection,
-                  onToggle: toggleVisitBrand,
-                  saving: visitSaving,
-                }
-              : undefined
-          }
+          interested={personal.brand}
+          purchases={data.shop.is_active ? marks : undefined}
         />
       </div>
       {data.shop.is_active && (
-        <ShopVisitEditor
-          key={id}
-          shopId={id}
-          selected={visitSelection}
-          hasNewBrand={[...visitSelection.keys()].some(
-            (brandId) => !listedBrands.some((row) => row.brands.id === brandId),
-          )}
-          onRemove={toggleVisitBrand}
-          saving={visitSaving}
-          onSavingChange={setVisitSaving}
-          onSaved={(visit) => {
-            setVisitSelection(new Map());
-            void load();
-            if (visit) openComments(visit);
-            else void commentThread.load();
-          }}
-        />
+        <ShopVisitEditor key={id} shopId={id} onSaved={openComments} />
       )}
       {commentsOpen && (
         <ShopCommentPanel

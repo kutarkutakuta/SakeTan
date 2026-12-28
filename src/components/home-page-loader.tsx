@@ -44,6 +44,15 @@ export function HomePageLoader({
   const [savedMapView, setSavedMapView] = useState<MapView | null | undefined>(
     undefined,
   );
+  const interest =
+    initialParams.interest === "brand" || initialParams.interest === "shop"
+      ? initialParams.interest
+      : undefined;
+  const visitFilter =
+    initialParams.visit_filter === "visited" ||
+    initialParams.visit_filter === "unvisited"
+      ? initialParams.visit_filter
+      : "all";
   const brandId = initialParams.brand_id ?? "";
   const shopId = initialParams.shop_id ?? "";
   const prefecture = initialParams.map_prefecture;
@@ -68,8 +77,16 @@ export function HomePageLoader({
   const regionalParams = new URLSearchParams();
   if (region || (brandId && prefecture && !shopId)) {
     regionalParams.set("prefecture", region?.prefecture ?? prefecture);
-    if (brandId) regionalParams.set("brand_id", brandId);
     if (region?.city) regionalParams.set("city", region.city);
+  }
+  // A direct link to a personal list opens at the extent of its results.
+  if (
+    regionalParams.size ||
+    (!shopId && !urlMapView && (interest || visitFilter === "visited"))
+  ) {
+    if (interest) regionalParams.set("interest", interest);
+    if (visitFilter !== "all") regionalParams.set("visit_filter", visitFilter);
+    if (brandId) regionalParams.set("brand_id", brandId);
   }
   const regionalQuery = regionalParams.toString();
   const [regionalSearch, setRegionalSearch] = useState<{
@@ -136,14 +153,15 @@ export function HomePageLoader({
   )
     return <main id="main" className="explore" />;
 
-  const initialArea =
-    region || context.brand ? regionalSearch?.results : undefined;
+  const initialArea = regionalSearch?.results;
   return (
     <Home
       initialBrand={context.brand}
       initialShop={context.shop}
       initialArea={initialArea}
       initialRegion={region}
+      initialInterest={interest}
+      initialVisitFilter={visitFilter}
       initialMapView={
         urlMapView ??
         (initialArea && mapViewForShops(initialArea.shops)) ??

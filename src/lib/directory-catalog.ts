@@ -45,6 +45,7 @@ export function loadDirectoryPage(
       const { data, error } = await db
         .rpc("public_directory_page", {
           p_type: type,
+          ...(filters.interested && { p_interested: true }),
           p_query: filters.query,
           p_sort: filters.sort,
           p_page: filters.page,
@@ -67,7 +68,7 @@ export function loadDirectoryPage(
         });
       return data as DirectoryPage;
     },
-    refresh,
+    refresh || Boolean(filters.interested),
   );
 }
 

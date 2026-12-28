@@ -1,33 +1,58 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Bookmark, ShoppingBag } from "lucide-react";
+import Link from "next/link";
+import { Interests } from "./interests";
+import { useVisitRevision } from "./personal-marks";
+import { mapReturnPath } from "@/lib/map-view";
 import { JapanMapIcon } from "@/components/japan-map-icon";
 import { NavigationIcon } from "./navigation-icon";
 import { BrandBottleArt } from "./brand-card-art";
 import { PlaceCardArt } from "./place-card-art";
+import { RecordedShops } from "./recorded-shops";
 import { RecordedBrands } from "./recorded-brands";
 import { ShopComments } from "./shop-comments";
 import { ToastOnMount } from "./toast-provider";
 import { authorization, supabase } from "@/lib/supabase/browser";
 import {
-  countLedgerPosts,
+  ledgerSummary,
   loadLedgerPage,
-  type LedgerSummary,
+  type LedgerCollection,
 } from "@/lib/shop-visits";
 import type { ShopComment } from "@/lib/types";
 import { NumberedPagination } from "./numbered-pagination";
 
 const ledgerPageSize = 10;
 
-type PersonalLedgerPage = LedgerSummary & {
+type PersonalLedgerPage = ReturnType<typeof ledgerSummary> & {
   userId: string | null;
   anonymous: boolean;
   admin: boolean;
-  recordCount: number;
 };
 
+type LedgerTab = "shops" | "visits" | "brands";
+
+function selectTab(tab: LedgerTab, saved = false) {
+  const query =
+    saved && tab !== "visits"
+      ? "?interest=" + (tab === "brands" ? "brand" : "shop")
+      : tab === "shops"
+        ? ""
+        : "?tab=" + tab;
+  window.history.replaceState(null, "", "/my-ledger" + query);
+}
+
 export function MyFootprints() {
-  const [tab, setTab] = useState<"visits" | "brands">("visits");
+  const params = useSearchParams();
+  const visitRevision = useVisitRevision();
+  const interest = params.get("interest");
+  const saved = interest === "shop" || interest === "brand";
+  const selected = saved ? interest + "s" : params.get("tab");
+  const tab: LedgerTab =
+    selected === "brands" || selected === "visits" ? selected : "shops";
+  const type = tab === "brands" ? "brand" : "shop";
   const [data, setData] = useState<PersonalLedgerPage | null>(null);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
@@ -46,7 +71,14 @@ export function MyFootprints() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (window.location.hash === "#brands") setTab("brands");
+    function syncTab() {
+      const hash = window.location.hash;
+      if (hash === "#brands" || hash === "#visits")
+        selectTab(hash === "#brands" ? "brands" : "visits");
+    }
+    syncTab();
+    window.addEventListener("hashchange", syncTab);
+    return () => window.removeEventListener("hashchange", syncTab);
   }, []);
 
   useEffect(() => {
@@ -61,42 +93,24 @@ export function MyFootprints() {
       if (controller.signal.aborted) return;
       if (!user) {
         setData({
-          shop_count: 0,
-          prefecture_count: 0,
-          brand_count: 0,
-          prefectures: [],
-          recorded_brands: [],
+          ...ledgerSummary({ shops: [], recorded_brands: [], record_count: 0 }),
           userId: null,
           anonymous: true,
           admin: false,
-          recordCount: 0,
         });
         return;
       }
       if (!db) throw new Error("酒帳を取得できませんでした");
-      const [result, recordCount] = await Promise.all([
-        db
-          .rpc("my_footprint_posts", { p_offset: 0, p_limit: 1 })
-          .abortSignal(controller.signal),
-        countLedgerPosts(
-          db,
-          {
-            userId: user.id,
-            hasFootprint: true,
-            hasBrands: true,
-          },
-          controller.signal,
-        ),
-      ]);
+      const result = await db
+        .rpc("my_ledger_collection")
+        .abortSignal(controller.signal);
       if (controller.signal.aborted) return;
       if (result.error) throw result.error;
-      const summary = result.data as LedgerSummary;
       setData({
-        ...summary,
+        ...ledgerSummary(result.data as LedgerCollection),
         userId: user.id,
         anonymous: Boolean(user.is_anonymous),
         admin,
-        recordCount: recordCount ?? 0,
       });
     })()
       .catch(() => {
@@ -106,13 +120,13 @@ export function MyFootprints() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [retry]);
+  }, [retry, visitRevision]);
 
   const userId = data?.userId;
   const excludeAdminMessages = Boolean(data?.admin && excludeAdmin);
   const historyFiltered = hasFootprint || hasBrands || excludeAdminMessages;
   useEffect(() => {
-    if (userId === undefined) return;
+    if (userId === undefined || tab !== "visits") return;
     if (userId === null) {
       setHistory({ items: [], count: 0 });
       setHistoryError("");
@@ -158,6 +172,7 @@ export function MyFootprints() {
       });
     return () => controller.abort();
   }, [
+    tab,
     userId,
     page,
     sort,
@@ -166,6 +181,34 @@ export function MyFootprints() {
     excludeAdminMessages,
     retry,
   ]);
+
+  const viewSwitch = (
+    <div
+      role="group"
+      aria-label={type === "shop" ? "酒屋の表示" : "銘柄の表示"}
+    >
+      <button
+        type="button"
+        aria-pressed={!saved}
+        onClick={() => selectTab(tab)}
+      >
+        {type === "brand" && <ShoppingBag size={16} aria-hidden="true" />}
+        {type === "shop" ? "すべて" : "買った"}
+      </button>
+      <button
+        type="button"
+        aria-pressed={saved}
+        onClick={() => selectTab(tab, true)}
+      >
+        <Bookmark
+          size={16}
+          aria-hidden="true"
+          className={saved ? "personal-saved" : undefined}
+        />
+        気になる
+      </button>
+    </div>
+  );
 
   return (
     <section
@@ -214,7 +257,7 @@ export function MyFootprints() {
                     <small> 銘柄</small>
                   </strong>
                 </div>
-                <span>出会った銘柄</span>
+                <span>買った銘柄</span>
               </div>
               <div>
                 <div className="footprint-stat-value">
@@ -224,7 +267,7 @@ export function MyFootprints() {
                     className="footprint-stat-art"
                   />
                   <strong>
-                    {data.recordCount.toLocaleString("ja-JP")}
+                    {data.record_count.toLocaleString("ja-JP")}
                     <small> 回</small>
                   </strong>
                 </div>
@@ -253,22 +296,57 @@ export function MyFootprints() {
             </div>
           </section>
           <div className="footprint-tabs">
-            <button
-              className="button ghost"
-              aria-pressed={tab === "visits"}
-              onClick={() => setTab("visits")}
-            >
-              記帳履歴
-            </button>
-            <button
-              className="button ghost"
-              aria-pressed={tab === "brands"}
-              onClick={() => setTab("brands")}
-            >
-              記録した銘柄
-            </button>
+            {(
+              [
+                ["shops", "酒屋"],
+                ["brands", "銘柄"],
+                ["visits", "記帳履歴"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                type="button"
+                key={key}
+                className="button ghost"
+                aria-pressed={tab === key}
+                onClick={() => selectTab(key, saved)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          {tab === "brands" && <RecordedBrands brands={data.recorded_brands} />}
+          {saved ? (
+            <>
+              <div className="ledger-views">
+                {viewSwitch}
+                <Link
+                  href={mapReturnPath({ interest: type })}
+                  prefetch={false}
+                  aria-label={
+                    type === "shop"
+                      ? "気になる酒屋を地図で見る"
+                      : "気になる銘柄の取扱店を地図で見る"
+                  }
+                >
+                  <NavigationIcon name="map" size={19} />
+                  地図
+                </Link>
+              </div>
+              <Interests type={type} />
+            </>
+          ) : tab === "shops" ? (
+            <RecordedShops
+              shops={data.shops}
+              brands={data.recorded_brands}
+              viewSwitch={viewSwitch}
+            />
+          ) : (
+            tab === "brands" && (
+              <RecordedBrands
+                brands={data.recorded_brands}
+                viewSwitch={viewSwitch}
+              />
+            )
+          )}
           {tab === "visits" && (
             <div ref={historyRef} className="personal-ledger-history">
               <div className="recorded-brands-toolbar">
@@ -354,7 +432,7 @@ export function MyFootprints() {
                       <>
                         まだ記帳履歴がありません。
                         <br />
-                        訪れた酒屋や出会った日本酒を、酒帳に残してみませんか？
+                        酒屋のページでコメントを記帳できます。
                       </>
                     )}
                   </p>
@@ -416,7 +494,7 @@ export function MyFootprints() {
           </a>
         </div>
       )}
-      {loading && (
+      {loading && !data && (
         <p role="status" className="muted">
           酒帳を読み込んでいます…
         </p>
