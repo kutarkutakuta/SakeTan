@@ -17,7 +17,6 @@ type LedgerFilters = {
   query?: string;
   prefecture?: string | null;
   city?: string | null;
-  hasFootprint?: boolean;
   hasBrands?: boolean;
   excludeAdmin?: boolean;
   userId?: string;
@@ -33,7 +32,7 @@ async function searchLedgerPosts<
   query: (request: ReturnType<LedgerClient["rpc"]>, personal: boolean) => T,
 ): Promise<Awaited<T>> {
   const flags = {
-    p_has_footprint: filters.hasFootprint ?? false,
+    p_has_footprint: false,
     p_has_brands: filters.hasBrands ?? false,
     p_exclude_admin_messages: filters.excludeAdmin ?? false,
   };

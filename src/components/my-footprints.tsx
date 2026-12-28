@@ -60,7 +60,6 @@ export function MyFootprints() {
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<"recent" | "oldest">("recent");
-  const [hasFootprint, setHasFootprint] = useState(false);
   const [hasBrands, setHasBrands] = useState(false);
   const [excludeAdmin, setExcludeAdmin] = useState(true);
   const [history, setHistory] = useState<{
@@ -127,7 +126,7 @@ export function MyFootprints() {
 
   const userId = data?.userId;
   const excludeAdminMessages = Boolean(data?.admin && excludeAdmin);
-  const historyFiltered = hasFootprint || hasBrands || excludeAdminMessages;
+  const historyFiltered = hasBrands || excludeAdminMessages;
   useEffect(() => {
     if (userId === undefined || tab !== "visits") return;
     if (userId === null) {
@@ -148,7 +147,6 @@ export function MyFootprints() {
         {
           userId,
           excludeAdmin: excludeAdminMessages,
-          hasFootprint,
           hasBrands,
         },
         {
@@ -179,7 +177,6 @@ export function MyFootprints() {
     userId,
     page,
     sort,
-    hasFootprint,
     hasBrands,
     excludeAdminMessages,
     retry,
@@ -374,17 +371,6 @@ export function MyFootprints() {
                   <button
                     type="button"
                     className="button ghost small"
-                    aria-pressed={hasFootprint}
-                    onClick={() => {
-                      setHasFootprint((value) => !value);
-                      setPage(1);
-                    }}
-                  >
-                    足跡あり
-                  </button>
-                  <button
-                    type="button"
-                    className="button ghost small"
                     aria-pressed={hasBrands}
                     onClick={() => {
                       setHasBrands((value) => !value);
@@ -448,7 +434,6 @@ export function MyFootprints() {
                       type="button"
                       className="button ghost"
                       onClick={() => {
-                        setHasFootprint(false);
                         setHasBrands(false);
                         setExcludeAdmin(false);
                         setPage(1);

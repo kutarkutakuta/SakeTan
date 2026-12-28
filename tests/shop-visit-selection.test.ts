@@ -434,7 +434,7 @@ test("the ledger body follows the seven valid visit, brand and comment combinati
         personal && !comment ? "" : expected,
       );
       assert.equal($(".visit-brand-tags .brand-tag").length, selected ? 1 : 0);
-      assert.equal($(".shop-visited-icon").length, visited && personal ? 1 : 0);
+      assert.equal($(".shop-visited-icon").length, 0);
       if (publicPost || panel) {
         assert.equal($(".footprint-card").length, 1);
         assert.equal($(".footprint-author").length, personal ? 0 : 1);

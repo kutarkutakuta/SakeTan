@@ -1,7 +1,4 @@
 import { Lock } from "lucide-react";
-import { FootprintIcon } from "./footprint-icon";
-
-export type LedgerOptions = { visited: boolean; privatePost: boolean };
 
 export function LedgerPrivateIcon() {
   return (
@@ -35,35 +32,5 @@ export function LedgerPrivateOption({
       <LedgerPrivateIcon />
       内緒
     </label>
-  );
-}
-
-export function LedgerOptions({
-  value,
-  onChange,
-  disabled,
-}: {
-  value: LedgerOptions;
-  onChange: (options: LedgerOptions) => void;
-  disabled: boolean;
-}) {
-  return (
-    <div className="ledger-options">
-      <label title="わたしの地図に足跡を残す">
-        <input
-          type="checkbox"
-          checked={value.visited}
-          onChange={(e) => onChange({ ...value, visited: e.target.checked })}
-          disabled={disabled}
-        />
-        <FootprintIcon size={17} aria-hidden="true" />
-        行った
-      </label>
-      <LedgerPrivateOption
-        checked={value.privatePost}
-        onChange={(privatePost) => onChange({ ...value, privatePost })}
-        disabled={disabled}
-      />
-    </div>
   );
 }
