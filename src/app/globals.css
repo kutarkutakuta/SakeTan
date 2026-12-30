@@ -2743,6 +2743,28 @@ nav {
   display: grid;
   gap: 22px;
 }
+.shop-sharing-fields {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+}
+.shop-sharing-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  overflow-wrap: anywhere;
+}
+.shop-sharing-fields select {
+  width: 100%;
+  min-width: 0;
+}
+.shop-sharing-results {
+  max-height: 14rem;
+  overflow-y: auto;
+}
 .form-stack label > input,
 .form-stack label > select,
 .form-stack label > textarea {

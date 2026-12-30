@@ -15,6 +15,10 @@ import { PrefectureRadioGroup } from "@/components/prefecture-radio-group";
 import { BreweryCreateFields } from "@/components/brewery-create-fields";
 import { PlaceIconFields } from "@/components/place-icon-fields";
 import { SocialLinkFields } from "@/components/social-link-fields";
+import {
+  ShopBrandSharingFields,
+  type ShopSharingChange,
+} from "@/components/shop-brand-sharing";
 import { ToastOnMount, useToast } from "@/components/toast-provider";
 import { queueNavigationToast } from "@/lib/navigation-toast";
 import { navigateWithRetainedMap } from "@/lib/map-view";
@@ -82,6 +86,7 @@ export function MasterForm({
   const [creatingBrewery, setCreatingBrewery] = useState(false);
   const [createdBreweryId, setCreatedBreweryId] = useState<string | null>(null);
   const [shopName, setShopName] = useState(String(initial.name ?? ""));
+  const [shopSharing, setShopSharing] = useState<ShopSharingChange>();
   const [shopPrefecture, setShopPrefecture] = useState(
     String(initial.prefecture ?? ""),
   );
@@ -253,6 +258,7 @@ export function MasterForm({
           id,
           data,
           reason: nullable("reason"),
+          ...(admin && type === "shop" && shopSharing ? { shopSharing } : {}),
           ...(showIcon && iconUrl !== savedIconUrl
             ? { [type === "shop" ? "shopIconUrl" : "breweryIconUrl"]: iconUrl }
             : {}),
@@ -585,6 +591,9 @@ export function MasterForm({
             </label>
           )}
           <SocialLinkFields initial={initial.social_urls} />
+          {type === "shop" && admin && (
+            <ShopBrandSharingFields shopId={id} onChange={setShopSharing} />
+          )}
           {showIcon && (
             <PlaceIconFields
               icon={icon}

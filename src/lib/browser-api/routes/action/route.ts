@@ -207,7 +207,24 @@ export async function handleAction(
       );
     const iconChange =
       p.breweryIconUrl !== undefined || p.shopIconUrl !== undefined;
-    if (iconChange) {
+    if (p.shopSharing) {
+      if (p.type !== "shop" || p.breweryIconUrl !== undefined)
+        return Response.json(
+          { error: "共有を設定する酒屋を指定してください" },
+          { status: 400 },
+        );
+      result = await db.rpc("admin_save_shop_with_sharing", {
+        p_id: p.id,
+        p_data: valid.data,
+        p_reason: p.reason,
+        p_source_id: p.shopSharing.sourceId,
+        p_shared: p.shopSharing.shared,
+        p_keep: p.shopSharing.keep,
+        p_revision: p.shopSharing.revision,
+        p_change_icon: p.shopIconUrl !== undefined,
+        p_image_url: p.shopIconUrl ?? null,
+      });
+    } else if (iconChange) {
       if (
         (p.breweryIconUrl !== undefined && p.type !== "brewery") ||
         (p.shopIconUrl !== undefined && p.type !== "shop")

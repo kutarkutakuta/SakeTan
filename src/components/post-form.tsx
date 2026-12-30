@@ -1,6 +1,7 @@
 "use client";
 
 import { BrandApplicationDialog } from "./brand-application-dialog";
+import { ShopBrandSharingNotice } from "./shop-brand-sharing";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Ellipsis,
@@ -449,6 +450,7 @@ export function PostForm({
           </details>
         )}
       </PostPageHeader>
+      {admin && <ShopBrandSharingNotice shopId={shop.id} />}
       {instagramOpen && (
         <InstagramBrandDialog
           key={shop.id}

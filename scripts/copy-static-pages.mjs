@@ -54,6 +54,7 @@ for (const route of [
   "my-ledger",
   "admin",
   "admin/analytics",
+  "admin/dealers",
   "announcements",
   "brands",
   "breweries",

@@ -739,6 +739,313 @@ before(async () => {
   ]);
 });
 after(() => db.close());
+
+test("shop sharing follows the source only, preserves local edits and supports both detach modes", async () => {
+  await db.exec("reset role; begin");
+  try {
+    await asUser(admin);
+    const data = (name: string) =>
+      JSON.stringify({
+        name,
+        name_kana: "しけん",
+        prefecture: "長野県",
+        city: "長野市",
+        latitude: 36.65,
+        longitude: 138.18,
+      });
+    const state = (id: string) =>
+      scalar<{
+        revision: string | null;
+        inheritedCount: number;
+        shared: boolean;
+      }>("select public.admin_shop_brand_sharing($1)", [id]);
+    const save = async (
+      id: string | null,
+      source: string | null,
+      shared = true,
+      keep = true,
+    ) =>
+      scalar(
+        "select public.admin_save_shop_with_sharing($1,$2,null,$3,$4,$5,$6,false,null)",
+        [
+          id,
+          data(id ? "一号店" : "二号店"),
+          source,
+          shared,
+          keep,
+          id ? (await state(id)).revision : null,
+        ],
+      );
+    const set = (id: string, b: string, status = "available") =>
+      scalar("select public.set_shop_brand_status($1,$2,$3)", [id, b, status]);
+    const has = (id: string, b: string) =>
+      scalar<boolean>(
+        "select exists(select 1 from public.shop_brands where shop_id=$1 and brand_id=$2 and is_active and status='available')",
+        [id, b],
+      );
+    const branch = await scalar("select public.save_master('shop',null,$1)", [
+      data("一号店"),
+    ]);
+    await set(shop, brand);
+    await set(shop, otherBrand);
+    await set(branch, brand);
+    await set(branch, thirdBrand);
+    await db.exec("reset role");
+    await db.query(
+      "update public.shop_brands set last_seen_at='2026-01-01' where shop_id=$1",
+      [shop],
+    );
+    await asUser(admin);
+    await save(branch, shop);
+    const second = await save(null, shop);
+    assert.equal((await state(branch)).inheritedCount, 2);
+    assert.equal(await has(branch, thirdBrand), true);
+    assert.equal(await has(second, thirdBrand), false);
+    // An explicit one-off copy can fill the source from a better documented
+    // branch. The original listing remains local to that branch.
+    await scalar("select public.copy_shop_brands($1,$2)", [branch, [shop]]);
+    assert.equal(await has(shop, thirdBrand), true);
+    assert.equal(await has(second, thirdBrand), true);
+    await set(shop, thirdBrand, "unavailable");
+    assert.equal(await has(branch, thirdBrand), true);
+    assert.equal(await has(second, thirdBrand), false);
+    assert.equal(
+      await scalar(
+        "select last_seen_at from public.shop_brands where shop_id=$1 and brand_id=$2",
+        [branch, otherBrand],
+      ),
+      null,
+    );
+    assert.equal(
+      await scalar(
+        "select carrying_shop_count from public.brands where id=$1",
+        [brand],
+      ),
+      3,
+    );
+    await set(branch, otherBrand, "unavailable");
+    assert.equal(await has(shop, otherBrand), true);
+    assert.equal(await has(second, otherBrand), true);
+    await set(shop, otherBrand, "incorrect");
+    assert.equal(await has(second, otherBrand), false);
+    await set(shop, otherBrand);
+    assert.equal(await has(second, otherBrand), true);
+    assert.equal(await has(branch, otherBrand), false);
+    await set(branch, invalidBrand);
+    assert.equal(await has(shop, invalidBrand), false);
+    assert.equal(await has(second, invalidBrand), false);
+    await set(shop, invalidBrand);
+    assert.equal(await has(second, invalidBrand), true);
+    await set(shop, invalidBrand, "unavailable");
+    assert.equal(await has(branch, invalidBrand), true);
+    assert.equal(await has(second, invalidBrand), false);
+    await save(second, shop, false);
+    await save(branch, null, false, false);
+    assert.equal(await has(branch, brand), false);
+    assert.equal(await has(branch, thirdBrand), true);
+    assert.equal(await has(branch, invalidBrand), true);
+    await set(shop, brand, "unavailable");
+    assert.equal(await has(second, brand), true);
+    await set(shop, brand);
+    await save(branch, shop);
+    assert.equal(await has(branch, brand), true);
+    assert.equal(await has(branch, otherBrand), false);
+    await assert.rejects(save(shop, branch), /1段階/);
+  } finally {
+    await db.exec("rollback");
+  }
+  await asUser(alice);
+  await assert.rejects(
+    scalar(
+      "select public.admin_save_shop_with_sharing($1,'{}',null,null,false,true,null,false,null)",
+      [shop],
+    ),
+    /管理者/,
+  );
+  await assert.rejects(
+    scalar("select public.admin_shop_brand_sharing($1)", [shop]),
+    /管理者/,
+  );
+});
+test("dealer monitoring keeps unacknowledged changes even if a sibling page fails", async () => {
+  await db.exec("reset role; begin");
+  try {
+    await asUser(admin);
+    const urls = ["https://example.com/x", "https://example.com/y"];
+    const id = await scalar(
+      "select public.admin_save_dealer_source($1,null,$2)",
+      [brewery, urls],
+    );
+    const read = async () => {
+      await asUser(admin);
+      return (
+        await scalar<
+          {
+            revision: string;
+            alerts: number;
+            pending: number;
+            last_error: string | null;
+            changes: { url: string; before: string; after: string }[] | null;
+          }[]
+        >("select public.admin_dealer_sources($1)", [id])
+      )[0];
+    };
+    const act = async (action: string) => {
+      const s = await read();
+      await scalar("select public.admin_update_dealer_source($1,$2,$3,$4)", [
+        id,
+        s.revision,
+        action,
+        [urls[1]],
+      ]);
+    };
+    const visit = async (index: number, content: string | null) => {
+      await db.exec("reset role;set role service_role");
+      const job = await scalar<{
+        token: string;
+        url: string;
+        match: boolean;
+        hash: string | null;
+      }>("select public.claim_dealer_page()");
+      assert.equal(job.url, urls[index]);
+      assert.equal(job.match, false);
+      await scalar("select public.finish_dealer_page($1,$2,$3,null,$4,$5)", [
+        job.token,
+        job.url,
+        content,
+        content === null ? "HTTP 503" : null,
+        content === job.hash ? null : content,
+      ]);
+    };
+    await visit(0, "east");
+    await visit(1, "west");
+    assert.equal((await read()).alerts, 0);
+    await act("run");
+    await visit(0, null);
+    await visit(1, "west updated");
+    const latest = await read();
+    assert.equal(latest.pending, 0);
+    assert.match(latest.last_error!, /HTTP 503/);
+    assert.equal(latest.changes?.[0].before, "west");
+    assert.equal(latest.changes?.[0].after, "west updated");
+    assert.equal(
+      await scalar<number>("select public.admin_dealer_alert_count()"),
+      1,
+    );
+    await act("run");
+    await visit(0, "east");
+    await visit(1, "west updated");
+    assert.equal((await read()).alerts, 1);
+    await act("ack");
+    assert.equal((await read()).alerts, 0);
+  } finally {
+    await db.exec("rollback");
+  }
+});
+test("dealer review compares complete page sets and never removes a shop brand", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const urls = ["https://example.com/east", "https://example.com/west"];
+    const save = "select public.admin_save_dealer_source($1,$2,$3,p_match_urls=>$3)";
+    await asUser(admin);
+    const catalog = await scalar<{ id: string; brands: { id: string }[] }[]>(
+      "select public.admin_dealer_catalog()",
+    );
+    assert.ok(
+      catalog.find((b) => b.id === brewery)?.brands.some((x) => x.id === brand),
+    );
+    const id = await scalar(save, [brewery, brand, urls]);
+    const read = async () => {
+      await asUser(admin);
+      return (
+        await scalar<
+          {
+            revision: string;
+            pending: number;
+            last_error: string | null;
+            items: { kind: string; key: string }[] | null;
+          }[]
+        >("select public.admin_dealer_sources($1)", [id])
+      )[0];
+    };
+    const action = async (op: string, keys: string[] = []) => {
+      const s = await read();
+      return scalar<number>(
+        "select public.admin_update_dealer_source($1,$2,$3,$4)",
+        [id, s.revision, op, keys],
+      );
+    };
+    const page = async (
+      index: number,
+      keys: string[],
+      error: string | null = null,
+    ) => {
+      await db.exec("reset role;set role service_role");
+      const job = await scalar<{ url: string; token: string }>(
+        "select public.claim_dealer_page()",
+      );
+      assert.equal(job.url, urls[index]);
+      return scalar<boolean>(
+        "select public.finish_dealer_page($1,$2,$3,$4,$5)",
+        [
+          job.token,
+          job.url,
+          keys.join(","),
+          JSON.stringify(
+            keys.map((key) => ({
+              key,
+              name: key,
+              shop_id: key === "A" ? shop : null,
+            })),
+          ),
+          error,
+        ],
+      );
+    };
+    await page(0, ["A"]);
+    assert.equal((await read()).pending, 0);
+    await page(1, ["B"]);
+    assert.equal((await read()).pending, 2);
+    await action("exclude", ["B"]);
+    assert.equal((await read()).pending, 1);
+    assert.equal(await action("approve", ["A", "B", "fake"]), 1);
+    assert.equal((await read()).pending, 0);
+    await action("run");
+    await page(0, ["C"]);
+    assert.equal(await page(1, [], "HTTP 500"), false);
+    assert.match((await read()).last_error!, /HTTP 500/);
+    assert.equal((await read()).pending, 0);
+    await action("run");
+    await page(0, ["C"]);
+    await page(1, ["A", "B"]);
+    assert.equal((await read()).pending, 1);
+    await action("run");
+    await page(0, ["C"]);
+    await page(1, ["B"]);
+    assert.equal(
+      (await read()).items?.find((r) => r.key === "A")?.kind,
+      "missing",
+    );
+    assert.equal(
+      await scalar(
+        "select status from public.shop_brands where shop_id=$1 and brand_id=$2",
+        [shop, brand],
+      ),
+      "available",
+    );
+  } finally {
+    await db.exec("rollback");
+  }
+  await asUser(alice);
+  await assert.rejects(
+    scalar("select public.admin_dealer_sources()"),
+    /administrator/,
+  );
+  await assert.rejects(
+    scalar("select public.claim_dealer_page()"),
+    /permission denied/,
+  );
+});
 test("anonymous build manifest matches the ordered public rows and drops empty shops", async () => {
   await db.exec("reset role; begin; set local timezone = 'UTC'");
   try {

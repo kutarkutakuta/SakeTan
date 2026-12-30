@@ -245,6 +245,14 @@ export const actionSchema = z.discriminatedUnion("kind", [
     data: z.record(z.string(), z.unknown()),
     breweryIconUrl: placeIconUrl,
     shopIconUrl: placeIconUrl,
+    shopSharing: z
+      .object({
+        sourceId: z.uuid().nullable(),
+        shared: z.boolean(),
+        keep: z.boolean(),
+        revision: z.uuid().nullable(),
+      })
+      .optional(),
     reason: z.string().trim().max(500).nullable(),
   }),
   z.object({

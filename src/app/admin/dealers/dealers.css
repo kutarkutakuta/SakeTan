@@ -1,0 +1,218 @@
+.dealers {
+  max-width: 980px;
+  margin-inline: auto;
+  background: var(--surface, #fffdf8);
+  border: 1px solid var(--line);
+  padding: clamp(10px, 1.6vw, 20px);
+  overflow-wrap: anywhere;
+}
+.dealers :is(h2, p) {
+  margin: 0;
+  font-size: 1rem;
+}
+.dealers > :not(:empty) + * {
+  margin-top: 12px;
+}
+.dealers label,
+.dealers select {
+  min-width: 0;
+  max-width: 100%;
+}
+.dealers :is(input:not([type="checkbox"]), select, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+.dealers .dealer-tools,
+.dealers .dealer-row,
+.dealers .dealer-row label {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+}
+.dealers .dealer-tools {
+  flex-wrap: wrap;
+}
+.dealers .dealer-row {
+  margin-top: 0;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-block: 12px;
+}
+.dealers .dealer-row :is(a, strong, input) {
+  flex-shrink: 0;
+}
+.dealers small {
+  display: block;
+  color: var(--muted);
+}
+.dealers .button[aria-pressed="true"] {
+  background: #edf5f7;
+  border-color: #507386;
+  box-shadow: inset 0 -2px #507386;
+}
+.dealers summary,
+.dealers .dealer-row label {
+  cursor: pointer;
+}
+.dealer-page {
+  border-top: 1px solid var(--line);
+  padding-block: 12px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.dealer-page .dealer-url {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.dealer-page ul {
+  padding-left: 1.3em;
+  margin-block: 4px;
+}
+.dealer-alert,
+.dealer-page [role="alert"] {
+  color: #962e1f;
+}
+
+.dealer-toolbar strong {
+  margin-right: auto;
+}
+.dealer-directory {
+  scroll-margin-top: calc(var(--header-height) + 12px);
+}
+.dealer-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+.dealers .dealer-search :is(input[type="search"], select) {
+  padding: 6px 10px;
+  min-height: 36px;
+  margin: 0;
+}
+.dealer-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 4em 6em 11em 15px;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.dealer-head {
+  background: var(--shop-hero);
+  color: var(--shop-secondary);
+  border-block: 1px solid var(--line);
+  font-size: 14px;
+}
+.dealer-head > :nth-child(3),
+.dealer-count {
+  text-align: right;
+}
+.dealer-head > :nth-child(4),
+.dealer-match {
+  text-align: center;
+}
+.dealer-source {
+  width: 100%;
+  min-height: 39px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.dealer-source:is(:hover, :focus-visible) {
+  background: var(--interaction-hover);
+}
+.dealer-brewery {
+  color: var(--link-color);
+  font-size: 16px;
+  font-weight: 700;
+}
+.dealer-brand {
+  font-size: 15px;
+}
+.dealer-mode {
+  display: contents;
+}
+.dealer-match,
+.dealer-state {
+  color: var(--muted);
+}
+.dealer-state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.dealer-source svg {
+  color: var(--link-arrow-color);
+}
+@media (max-width: 760px) {
+  .dealer-head {
+    display: none;
+  }
+  .dealer-source {
+    grid-template-columns: minmax(0, 1fr) auto 15px;
+    grid-template-areas: "brewery state arrow" "brand mode arrow";
+    gap: 1px 6px;
+    padding: 6px 2px;
+    font-size: 13px;
+  }
+  .dealer-brewery {
+    grid-area: brewery;
+  }
+  .dealer-brand {
+    grid-area: brand;
+    font-size: 14px;
+  }
+  .dealer-source svg {
+    grid-area: arrow;
+  }
+  .dealer-state {
+    grid-area: state;
+    max-width: 11em;
+    justify-content: flex-end;
+  }
+  .dealer-mode {
+    grid-area: mode;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    color: var(--muted);
+  }
+  .dealer-count::after {
+    content: " URL";
+  }
+  .dealers .dealer-search {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  .dealer-search input {
+    grid-column: 1/-1;
+    font-size: 16px;
+  }
+  .dealer-search select {
+    justify-self: start;
+    max-width: 12em;
+  }
+}
+@media (max-width: 440px) {
+  .dealers .dealer-toolbar {
+    gap: 6px;
+    font-size: 14px;
+  }
+  .dealer-toolbar .button.small {
+    padding-inline: 7px;
+  }
+  .dealer-directory .directory-page-numbers {
+    gap: 1px;
+  }
+  .dealer-directory .directory-page-number {
+    min-width: 24px;
+  }
+  .dealer-directory .directory-page-step {
+    padding-inline: 5px;
+  }
+}

@@ -15,7 +15,16 @@ export default {
       await import("./lib/instagram-profile-scheduled");
     const expiredOnly =
       new Date(controller.scheduledTime).getUTCMinutes() % 10 !== 0;
-    await refreshScheduledInstagramProfiles(env, expiredOnly);
+    const [instagram, dealers] = await Promise.allSettled([
+      refreshScheduledInstagramProfiles(env, expiredOnly),
+      expiredOnly &&
+        import("./lib/dealer-scheduled").then(({ checkDealerPage }) =>
+          checkDealerPage(env),
+        ),
+    ]);
+    if (dealers.status === "rejected")
+      console.error("Dealer check failed", dealers.reason);
+    if (instagram.status === "rejected") throw instagram.reason;
   },
   async fetch(request: Request, env: Env, ctx: unknown) {
     const url = new URL(request.url);
@@ -23,6 +32,7 @@ export default {
       return new Response(null, { status: 405, headers: { Allow: "POST" } });
     if (
       url.pathname.startsWith("/auth/") ||
+      url.pathname === "/api/admin/dealer-preview" ||
       url.pathname === "/api/instagram/recent-posts" ||
       url.pathname === "/api/instagram/save-master" ||
       url.pathname === "/api/footprints/view" ||
