@@ -270,6 +270,7 @@ export function ShopPageLoader({
 
   const count = commentThread.thread?.total ?? data.commentCount;
   const commentCountLabel = `全${count}件`;
+  const commentActionLabel = `${commentCountLabel}の記帳一覧を${commentsOpen ? "閉じる" : "開く"}`;
   const latest = commentThread.thread
     ? (commentThread.thread.comments[0] ?? null)
     : data.latestComment;
@@ -328,7 +329,7 @@ export function ShopPageLoader({
             <div className="shop-detail-tools">
               {data.shop.is_active && (
                 <Link
-                  className="button small shop-detail-brand-edit"
+                  className="button small ghost shop-detail-brand-edit"
                   href={`/post?shop_id=${id}`}
                   aria-label="取扱銘柄の編集"
                   title="取扱銘柄の編集"
@@ -380,7 +381,23 @@ export function ShopPageLoader({
         }}
       >
         <div className="shop-detail-inner shop-detail-comment-trigger">
-          <span className="shop-detail-comment-label">最新の記帳</span>
+          <div className="shop-detail-comment-label">
+            最新の記帳
+            <button
+              ref={commentTrigger}
+              type="button"
+              className="button small ghost shop-detail-comment-action"
+              aria-haspopup="dialog"
+              aria-expanded={commentsOpen}
+              title={commentActionLabel}
+              aria-label={commentActionLabel}
+              onClick={commentsOpen ? closeComments : () => openComments()}
+            >
+              <MessageSquareText size={14} aria-hidden="true" />
+              <span>{commentCountLabel}</span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          </div>
           <div className="footprint-latest">
             {latestPost ? (
               <ShopComments comments={[latestPost]} authorInHeader={false} />
@@ -392,19 +409,6 @@ export function ShopPageLoader({
               </p>
             )}
           </div>
-          <button
-            ref={commentTrigger}
-            type="button"
-            className="button small ghost shop-detail-comment-action"
-            aria-haspopup="dialog"
-            aria-expanded={commentsOpen}
-            aria-label={`${commentCountLabel}の記帳一覧を${commentsOpen ? "閉じる" : "開く"}`}
-            onClick={commentsOpen ? closeComments : () => openComments()}
-          >
-            <MessageSquareText size={14} aria-hidden="true" />
-            <span>{commentCountLabel}</span>
-            <ChevronRight size={16} aria-hidden="true" />
-          </button>
         </div>
       </div>
 

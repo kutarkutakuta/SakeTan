@@ -133,28 +133,21 @@ export function ShopVisitEditor({
       }}
     >
       {selected.size > 0 && (
-        <div className="shop-visit-summary">
-          <ul aria-label="選択した銘柄">
-            {[...selected.values()].map((brand) => (
-              <li key={brand.id}>
-                <button
-                  type="button"
-                  disabled={saving}
-                  aria-label={`${brand.name}の選択を解除`}
-                  onClick={() => onRemove(brand)}
-                >
-                  {brand.name}
-                  <X size={15} aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
-          <span aria-live="polite">
-            {privatePost
-              ? "自分の酒帳だけに表示されます。"
-              : "記帳すると酒帳に公開されます。"}
-          </span>
-        </div>
+        <ul className="shop-visit-summary" aria-label="選択した銘柄">
+          {[...selected.values()].map((brand) => (
+            <li key={brand.id}>
+              <button
+                type="button"
+                disabled={saving}
+                aria-label={`${brand.name}の選択を解除`}
+                onClick={() => onRemove(brand)}
+              >
+                {brand.name}
+                <X size={15} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       <textarea
         rows={expanded ? 2 : 1}

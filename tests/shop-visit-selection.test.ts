@@ -94,6 +94,10 @@ test("the ordinary shop brand list becomes the visit picker without losing its b
   );
   assert.equal(selected(".visit-brand-checkbox:checked").length, 1);
   assert.equal(
+    selected(".visit-selection-hint").text(),
+    "購入した銘柄をチェックして記帳できます。",
+  );
+  assert.equal(
     selected('.visit-selection-mode button[aria-pressed="true"]').text(),
     "記帳する",
   );
@@ -154,11 +158,7 @@ test("an empty shop post defaults to public and cannot be submitted", () => {
 test("a selected brand allows posting without a comment", () => {
   const $ = renderEditor(true);
   assert.equal($("textarea").attr("placeholder"), "コメント（任意）");
-  assert.equal(
-    $(".shop-visit-summary ul + span").text(),
-    "記帳すると酒帳に公開されます。",
-  );
-  assert.equal($(".shop-visit-summary button").text(), relation.brands.name);
+  assert.equal($(".shop-visit-summary").text(), relation.brands.name);
   assert.equal($("button[type=submit]").is(":disabled"), false);
 });
 
@@ -450,7 +450,7 @@ test("the ledger body follows the seven valid visit, brand and comment combinati
         assert.equal($(".footprint-card-brands").length, selected ? 1 : 0);
       }
       if (panel || personal) {
-        assert.equal($(".footprint-card-stamp").text(), "記");
+        assert.equal($(".footprint-card-stamp").length, 0);
         assert.equal(
           $(".footprint-card-header .comment-actions button").length,
           2,

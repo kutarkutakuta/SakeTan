@@ -1,9 +1,8 @@
 "use client";
-import { PurchaseIcon } from "./purchase-icon";
-import { BookmarkIcon } from "./bookmark-icon";
-import { NavigationIcon } from "./navigation-icon";
 
 import { useEffect, useId, useMemo, useState } from "react";
+import { CalendarDays } from "lucide-react";
+import { BookmarkIcon } from "./bookmark-icon";
 import {
   brandPrefecture,
   matchesBrandQuery,
@@ -39,6 +38,27 @@ const shopSortOptions: Array<[BrandCatalogSort, string]> = [
   ["region", "県順"],
   ["recent", "更新順"],
 ];
+
+function ConfirmationDate({ brand, date }: { brand: string; date: string }) {
+  const id = useId();
+  const label = `取扱確認日 ${date.replaceAll("-", ".")}`;
+  return (
+    <>
+      <button
+        type="button"
+        className="shop-confirmation-trigger"
+        popoverTarget={id}
+        title={label}
+        aria-label={`${brand}の${label}`}
+      >
+        <CalendarDays size={15} aria-hidden="true" />
+      </button>
+      <time id={id} popover="auto" className="shop-recent-confirmation" dateTime={date}>
+        {label}
+      </time>
+    </>
+  );
+}
 
 export function ShopBrandList({
   description,
@@ -225,12 +245,7 @@ export function ShopBrandList({
               today &&
               relation?.last_seen_at &&
               recentlyConfirmed(relation.last_seen_at, today) && (
-                <time
-                  className="shop-recent-confirmation"
-                  dateTime={relation.last_seen_at}
-                >
-                  確認 {relation.last_seen_at.replaceAll("-", ".")}
-                </time>
+                <ConfirmationDate brand={brand.name} date={relation.last_seen_at} />
               )}
           </span>
         </span>
@@ -279,7 +294,6 @@ export function ShopBrandList({
               disabled={purchases.past && purchases.pending.size > 0}
               onClick={() => purchases.onModeChange(false)}
             >
-              <NavigationIcon name="ledger" size={16} />
               記帳する
             </button>
             <button
@@ -288,13 +302,12 @@ export function ShopBrandList({
               disabled={!purchases.past && purchases.disabled}
               onClick={() => purchases.onModeChange(true)}
             >
-              <PurchaseIcon />
               買ったことがある
             </button>
           </div>
           <span className="visit-selection-hint" aria-live="polite">
             {purchases.past
-              ? "これまでに買った銘柄をまとめてチェック。自分の酒帳にだけ保存されます。"
+              ? "チェックすると自分の酒帳にだけ保存されます。"
               : "購入した銘柄をチェックして記帳できます。"}
           </span>
         </div>

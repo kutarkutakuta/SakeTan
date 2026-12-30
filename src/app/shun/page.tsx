@@ -5,7 +5,7 @@ import "./footprints.css";
 
 export const metadata: Metadata = publicMetadata(
   "/shun",
-  "旬",
+  "旬のランキング",
   "みんなが探している銘柄・酒屋の閲覧ランキングです。最近の急上昇や累計閲覧数から、取扱店舗を探せます。",
 );
 
@@ -13,10 +13,7 @@ export default function ShunPage() {
   return (
     <main id="main" className="page directory-page footprints-page">
       <header className="page-head directory-page-head">
-        <div className="directory-heading-inline">
-          <h1>旬</h1>
-          <p>いま探されている旬の銘柄・話題の酒屋</p>
-        </div>
+        <h1>旬のランキング</h1>
       </header>
       <FootprintRankings />
     </main>

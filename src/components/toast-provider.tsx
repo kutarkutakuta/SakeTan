@@ -73,17 +73,8 @@ export function ToastNotification({
       role={tone === "error" ? "alert" : "status"}
       aria-atomic="true"
     >
-      <span
-        className={ledger ? "footprint-card-stamp toast-stamp" : "toast-icon"}
-        aria-hidden="true"
-      >
-        {ledger ? (
-          "記"
-        ) : tone === "error" ? (
-          <TriangleAlert size={17} />
-        ) : (
-          <Check size={17} />
-        )}
+      <span className="toast-icon" aria-hidden="true">
+        {tone === "error" ? <TriangleAlert size={17} /> : <Check size={17} />}
       </span>
       <p>
         {message}

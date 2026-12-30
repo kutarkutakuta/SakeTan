@@ -227,7 +227,6 @@ export function MyFootprints() {
           みんなの酒帳
           <ChevronRight size={15} aria-hidden="true" />
         </Link>
-        <p>あなたの酒屋巡りと銘酒の記録</p>
       </div>
       {data && (
         <>

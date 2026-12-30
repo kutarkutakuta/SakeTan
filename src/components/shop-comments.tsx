@@ -346,7 +346,7 @@ export function ShopComments({
               <>
                 <div className="footprint-card-header">
                   <div className="footprint-card-place">
-                    {item.shops && !personalLedger ? (
+                    {item.shops && !personalLedger && (
                       <a
                         className="footprint-card-shop-art"
                         href={`/shops/${item.shop_id}`}
@@ -355,10 +355,6 @@ export function ShopComments({
                       >
                         <ShopCardArt shop={item.shops} interactive={false} />
                       </a>
-                    ) : (
-                      <span className="footprint-card-stamp" aria-hidden="true">
-                        記
-                      </span>
                     )}
                     <div className="footprint-card-identity">
                       <div className="footprint-card-date">{date}</div>

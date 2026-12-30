@@ -66,7 +66,6 @@ export default function Layout({
             </MapPageNavigation>
           </PersonalMarksProvider>
           <footer>
-            <p className="footer-tagline">酒が見つかる。店が見つかる。</p>
             <nav className="footer-links" aria-label="サイトのご案内">
               <Link href="/help">このサイトについて</Link>
               <Link href="/privacy">プライバシーポリシー</Link>

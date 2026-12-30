@@ -370,6 +370,7 @@ export function PostForm({
           ref={commentButtonRef}
           type="button"
           className="button ghost post-header-action post-comment-action"
+          title={commentOpen ? "酒帳を閉じる" : "酒帳を開く"}
           aria-label={commentLabel}
           aria-haspopup="dialog"
           aria-expanded={commentOpen}

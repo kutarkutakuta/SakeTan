@@ -258,7 +258,6 @@ export function PublicFootprints() {
           わたしの酒帳
           <ChevronRight size={15} aria-hidden="true" />
         </Link>
-        <p>みんなが訪れた酒屋や出会ったお酒の記録</p>
       </header>
       <BrandListFilters
         query={query}

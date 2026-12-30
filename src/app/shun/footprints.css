@@ -63,9 +63,6 @@
     bottom / 56px 2px no-repeat;
 }
 .footprint-ranking-heading h2 {
-  display: flex;
-  align-items: center;
-  gap: 7px;
   font-size: 18px;
 }
 .footprint-ranking-heading p {

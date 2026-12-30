@@ -11,11 +11,13 @@ export function ShopCommentTrigger({
   open: boolean;
   onToggle: (anchor: HTMLElement) => void;
 }) {
+  const label = `酒帳（${count}件）を${open ? "閉じる" : "開く"}`;
   return (
     <button
       type="button"
       className={`shop-comment-trigger${open ? " active" : ""}`}
-      aria-label={`${shopName}の酒帳${count}件を表示`}
+      title={label}
+      aria-label={`${shopName}の${label}`}
       aria-expanded={open}
       aria-haspopup="dialog"
       aria-controls={open ? "latest-shop-comment" : undefined}

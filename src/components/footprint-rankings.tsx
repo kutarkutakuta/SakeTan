@@ -220,10 +220,7 @@ export function FootprintRankingList({
       aria-labelledby={`footprint-${kind}-heading`}
     >
       <header className="footprint-ranking-heading">
-        <h2 id={`footprint-${kind}-heading`}>
-          <NavigationIcon name={trend ? "recent-trend" : "views"} size={24} />
-          {rankingLabels[kind]}
-        </h2>
+        <h2 id={`footprint-${kind}-heading`}>{rankingLabels[kind]}</h2>
         <p>
           {trend
             ? "直近30日間の伸びと取扱の希少性から集計"

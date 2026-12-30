@@ -197,7 +197,7 @@ export function MarkButtons({
     const label = visit ? "行った" : "気になる";
     const active = marks[kind].has(id);
     const busy = pending.has(kind + id);
-    const title = failed ? "保存状態を再読み込み" : name + "：" + label;
+    const title = failed ? "保存状態を再読み込み" : label;
     return (
       <button
         type="button"
@@ -207,7 +207,7 @@ export function MarkButtons({
           (detail ? " button small ghost" : "")
         }
         title={title}
-        aria-label={title}
+        aria-label={name + "：" + title}
         aria-pressed={busy ? !active : active}
         aria-busy={busy}
         disabled={
