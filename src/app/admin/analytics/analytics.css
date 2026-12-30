@@ -230,7 +230,78 @@
   font-variant-numeric: tabular-nums;
 }
 
+.admin-ledger-ranking {
+  min-width: 0;
+}
+
+.admin-ledger-scroll {
+  overflow-x: auto;
+}
+
+.admin-ledger-scroll table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-ledger-scroll :is(th, td) {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.admin-ledger-scroll th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 9em;
+  max-width: 15em;
+  padding-left: 0;
+  background: var(--surface);
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.admin-ledger-scroll th[scope="row"] {
+  padding-left: 2em;
+  font-weight: 500;
+}
+
+.admin-ledger-scroll th[scope="row"] span {
+  position: absolute;
+  left: 0;
+  width: 1.5em;
+  text-align: right;
+}
+
+.admin-ledger-scroll thead th {
+  padding-block: 0;
+}
+
+.admin-ledger-scroll button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 42px;
+  padding: 0;
+}
+
+.admin-ledger-scroll th[aria-sort] {
+  color: var(--selection-ink);
+  box-shadow: inset 0 -2px var(--selection-ink);
+}
+
+.admin-ledger-scroll th:not([aria-sort]) svg {
+  color: var(--muted);
+}
+
 @media (max-width: 640px) {
+  .admin-ledger-scroll th:first-child {
+    max-width: 9em;
+    border-right: 1px solid var(--line);
+  }
   .admin-analytics-card,
   .admin-analytics-content {
     grid-template-columns: minmax(0, 1fr);

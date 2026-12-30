@@ -3703,9 +3703,14 @@ body:has(.shop-brand-filter-dialog[open]) {
   gap: 8px;
   min-width: 0;
 }
-.instagram-brand-candidates input {
-  width: auto;
-  margin-top: 4px;
+.instagram-brand-candidates label > input[type="checkbox"] {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  margin: 4px 0 0;
+}
+.instagram-brand-candidates label > span {
+  overflow-wrap: anywhere;
 }
 .instagram-brand-posts summary {
   width: fit-content;

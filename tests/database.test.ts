@@ -35,6 +35,76 @@ async function asUser(id: string | null) {
   await db.exec("set role " + (id ? "authenticated" : "anon"));
 }
 
+test("admin ledger ranking respects personal marks, hidden posts and the top 20 per sort", async () => {
+  const ranking = (sort = "record_count", desc = true) =>
+    db.query<{ display_name: string; interest_count: number }>(
+      "select * from public.admin_ledger_ranking($1,$2)",
+      [sort, desc],
+    );
+  await asUser(null);
+  await assert.rejects(ranking(), /permission denied/u);
+  await asUser(alice);
+  await assert.rejects(ranking(), /administrator access required/u);
+  await db.exec("reset role; begin");
+  try {
+    const second = await scalar(
+      "insert into public.shops(name,name_kana,prefecture,city,latitude,longitude) values('第二酒店','だいにさけてん','東京都','港区',35.6,139.7) returning id",
+    );
+    await db.query(
+      `with posts as (
+        insert into public.shop_comments(shop_id,user_id,comment,is_visited,is_private,is_deleted,created_at,updated_at)
+        values ($1,$2,'内緒',true,true,false,'2026-12-15','2026-12-15'),
+               ($1,$2,'削除済み',true,false,true,'2026-12-23','2026-12-23'),
+               ($1,$3,'管理者',true,false,false,'2026-12-24','2026-12-24')
+        returning id
+      ) insert into public.shop_post_brands(post_id,brand_id) select id,$4 from posts`,
+      [shop, alice, admin, brand],
+    );
+    await db.query(
+      `insert into saketan_private.ledger_marks(user_id,shop_id,brand_id,checked,marked_at)
+       values ($1,$2,null,false,'2026-12-16'),($1,$3,null,true,'2026-12-16'),
+              ($1,$3,$4,true,'2026-12-16'),($1,$2,$5,true,'2026-12-16')`,
+      [alice, shop, second, brand, otherBrand],
+    );
+    await db.query(
+      `insert into saketan_private.interests(user_id,shop_id,brand_id,marked_at)
+       values ($1,$2,null,'2026-12-17 16:00Z'),($1,null,$3,'2026-12-17 08:00Z'),
+              ($4,null,$3,'2026-12-16')`,
+      [alice, shop, brand, guest],
+    );
+    await asUser(admin);
+    const { rows } = await ranking();
+    assert.equal(rows.length, 2);
+    assert.deepEqual(rows[0], {
+      display_name: "Alice",
+      shop_count: 1,
+      prefecture_count: 1,
+      brand_count: 2,
+      record_count: 1,
+      interest_count: 2,
+      last_used: new Date("2026-12-18T00:00:00Z"),
+    });
+    assert.equal(rows[1].display_name, "匿名ユーザー");
+    assert.equal((await ranking("last_used", false)).rows[0].interest_count, 1);
+    await db.exec("reset role");
+    await db.query(
+      `with users as (
+        insert into auth.users(id,email)
+        select gen_random_uuid(), 'ledger-'||i||'@example.invalid' from generate_series(1,21) i
+        returning id
+       )
+       insert into public.shop_comments(user_id,shop_id,comment)
+       select u.id,$1,'公開' from users u cross join generate_series(1,2)`,
+      [shop],
+    );
+    await asUser(admin);
+    assert.equal((await ranking()).rows.length, 20);
+    assert.equal((await ranking("brand_count")).rows[0].display_name, "Alice");
+  } finally {
+    await db.exec("rollback; reset role");
+  }
+});
+
 test("admin access analytics uses Japanese calendar days and ranks shops and brands by period views", async () => {
   const request = (days: number) => db.query("select public.admin_access_analytics($1)", [days]);
   await asUser(null);

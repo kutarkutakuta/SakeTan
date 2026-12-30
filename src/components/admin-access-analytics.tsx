@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/browser";
 import { pageRoutes } from "@/lib/footprints";
+import { AdminLedgerRanking } from "./admin-ledger-ranking";
 
 type Period = 7 | 30;
 type DailyViews = {
@@ -110,6 +111,7 @@ export function AdminAccessAnalytics() {
           閲覧数を読み込めませんでした。
         </p>
       )}
+      <AdminLedgerRanking />
     </div>
   );
 }
