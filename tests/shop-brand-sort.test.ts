@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sortShopBrands } from "../src/lib/brand-index";
+import { sortBrands, sortShopBrands } from "../src/lib/brand-index";
 import { shopBrandRankingTag } from "../src/lib/shop-brand-order";
 import type { Brand, ShopBrand } from "../src/lib/types";
 
@@ -68,6 +68,51 @@ test("ranking order stays selected when searching and handles missing rankings",
       .slice(0, 2)
       .map((item) => item.id),
     ["exact", "partial"],
+  );
+});
+
+test("shop geographic order runs north to south and uses popularity within each brewery", () => {
+  const items = [
+    relation("unknown", "あ", { sakenowa_rank: 1 }),
+    relation("okinawa", "さけ", { prefecture: "沖縄県", sakenowa_rank: 3 }),
+    relation("other-brewery", "さけ", {
+      prefecture: "宮城県",
+      brewery_id: "later",
+      brewery_name: "わの蔵",
+      sakenowa_rank: 2,
+    }),
+    relation("less-popular", "さけ", {
+      prefecture: "宮城県",
+      brewery_id: "earlier",
+      brewery_name: "あの蔵",
+    }),
+    relation("hokkaido", "さけのわ", { prefecture: "北海道" }),
+    relation("more-popular", "さけのわ", {
+      prefecture: "宮城県",
+      brewery_id: "earlier",
+      brewery_name: "あの蔵",
+      sakenowa_rank: 20,
+    }),
+  ];
+  const expected = [
+    "hokkaido",
+    "more-popular",
+    "less-popular",
+    "other-brewery",
+    "okinawa",
+    "unknown",
+  ];
+  assert.deepEqual(
+    sortShopBrands(items, "geographic").map(({ id }) => id),
+    expected,
+  );
+  assert.deepEqual(
+    sortBrands(
+      items.map(({ brands }) => brands),
+      "geographic",
+      "さけ",
+    ).map(({ id }) => id),
+    expected,
   );
 });
 

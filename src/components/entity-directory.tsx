@@ -104,13 +104,15 @@ export function EntityDirectory({
     type === "shop"
       ? ["brand-count", "取扱銘柄数順"]
       : ["ranking", type === "brand" ? "人気順" : "人気銘柄順"],
-    ["brand", `${label}順`],
-    ...(type === "brand"
-      ? [["brewery", "蔵元順"] as [DirectorySort, string]]
-      : []),
-    ["region", type === "shop" ? "地域順" : "県順"],
+    ["region", "地域順"],
     ["recent", "登録順"],
   ];
+  if (filters.sort === "brand" || filters.sort === "brewery") {
+    sortOptions.push([
+      filters.sort,
+      filters.sort === "brand" ? `${label}順` : "蔵元順",
+    ]);
+  }
 
   function listHref(params: URLSearchParams) {
     if (savedOnly) {

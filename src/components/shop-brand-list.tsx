@@ -8,7 +8,7 @@ import {
   matchesBrandQuery,
   sortBrands,
   sortShopBrands,
-  type BrandCatalogSort,
+  type ShopBrandCatalogSort,
 } from "@/lib/brand-index";
 import type { Brand } from "@/lib/types";
 import type { PublicShopBrand } from "@/lib/public-detail";
@@ -31,11 +31,9 @@ import { todayJapan } from "@/lib/utils";
 const BrandApplicationDialog = dynamic(() =>
   import("./brand-application-dialog").then((m) => m.BrandApplicationDialog),
 );
-const shopSortOptions: Array<[BrandCatalogSort, string]> = [
-  ["ranking", "ランキング順"],
-  ["brand", "銘柄順"],
-  ["brewery", "蔵元順"],
-  ["region", "県順"],
+const shopSortOptions: Array<[ShopBrandCatalogSort, string]> = [
+  ["ranking", "人気順"],
+  ["geographic", "地域順"],
   ["recent", "更新順"],
 ];
 
@@ -89,7 +87,7 @@ export function ShopBrandList({
   const [selectedPrefectures, setSelectedPrefectures] = useState<Set<string>>(
     new Set(),
   );
-  const [sort, setSort] = useState<BrandCatalogSort>("ranking");
+  const [sort, setSort] = useState<ShopBrandCatalogSort>("ranking");
   const [today, setToday] = useState<string>();
   const [search, setSearch] = useState<{
     query: string;

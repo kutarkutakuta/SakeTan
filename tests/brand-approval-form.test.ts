@@ -107,6 +107,30 @@ test("brand and brewery forms require kana only on creation", () => {
   }
 });
 
+test("brewery editing offers Other in both versions of the prefecture field", () => {
+  for (const compact of [false, true]) {
+    const $ = load(
+      renderInApp(
+        createElement(ToastProvider, {
+          children: createElement(MasterForm, {
+            type: "brewery",
+            id,
+            admin: true,
+            compact,
+            initialBrewery: null,
+            initial: brewery,
+          }),
+        }),
+      ),
+    );
+    const field = compact
+      ? $('select[name="prefecture"] option[value="その他"]')
+      : $('input[type="radio"][name="prefecture"][value="その他"]');
+    assert.equal(field.length, 1);
+    assert.equal(field.is(":disabled"), false);
+  }
+});
+
 test("inline brewery registration waits for kana even when the name is filled", () => {
   const $ = load(
     renderInApp(

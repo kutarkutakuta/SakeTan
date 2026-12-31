@@ -4,14 +4,16 @@ import { useRouter } from "next/navigation";
 import { Plus, Search } from "lucide-react";
 import { errorMessage, fetchJson, mutate } from "@/lib/client";
 import { changeReasonError } from "@/lib/change-reason";
-import { prefectures } from "@/lib/brand-index";
 import { directoryPaths } from "@/lib/directory-index";
 import { masterDetailHref, masterDetailPath } from "@/lib/master-navigation";
 import { instagramUsername } from "@/lib/instagram-brand-review";
 import { socialUrls } from "@/lib/social-links";
 import type { Brewery, EntityType, PlaceIcon } from "@/lib/types";
 import { LocationPicker } from "@/components/location-picker";
-import { PrefectureRadioGroup } from "@/components/prefecture-radio-group";
+import {
+  breweryPrefectureOptions,
+  PrefectureRadioGroup,
+} from "@/components/prefecture-radio-group";
 import { BreweryCreateFields } from "@/components/brewery-create-fields";
 import { PlaceIconFields } from "@/components/place-icon-fields";
 import { SocialLinkFields } from "@/components/social-link-fields";
@@ -544,14 +546,14 @@ export function MasterForm({
               >
                 <option value="">未設定</option>
                 {breweryPrefecture &&
-                  !prefectures.some(
+                  !breweryPrefectureOptions.some(
                     (prefecture) => prefecture === breweryPrefecture,
                   ) && (
                     <option value={breweryPrefecture}>
                       {breweryPrefecture}
                     </option>
                   )}
-                {prefectures.map((prefecture) => (
+                {breweryPrefectureOptions.map((prefecture) => (
                   <option key={prefecture} value={prefecture}>
                     {prefecture}
                   </option>

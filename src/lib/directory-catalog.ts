@@ -56,9 +56,7 @@ export function loadDirectoryPage(
           p_region_city: filters.region?.city,
           p_seeking: Boolean(filters.seekingBrandInfo),
           p_prefecture_order:
-            filters.sort === "region" && type === "shop"
-              ? prefectures
-              : undefined,
+            filters.sort === "region" ? prefectures : undefined,
         })
         .abortSignal(signal);
       signal.throwIfAborted();

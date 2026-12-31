@@ -1,5 +1,7 @@
 import { prefectures } from "@/lib/brand-index";
 
+export const breweryPrefectureOptions = [...prefectures, "その他"] as const;
+
 function shortPrefecture(value: string) {
   return value === "北海道" ? value : value.replace(/[都府県]$/u, "");
 }
@@ -26,7 +28,7 @@ export function PrefectureRadioGroup({
         )}
       </legend>
       <div className="prefecture-radio-tags">
-        {prefectures.map((prefecture) => (
+        {breweryPrefectureOptions.map((prefecture) => (
           <label key={prefecture}>
             <input
               type="radio"

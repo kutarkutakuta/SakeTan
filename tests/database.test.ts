@@ -240,6 +240,49 @@ test("directory pages apply filters and ranking before returning public rows", a
   }
 });
 
+test("directory region order groups matching brands by prefecture and brewery before ranking them", async () => {
+  await db.exec("reset role; begin");
+  try {
+    const breweryRows = await db.query<{ id: string; name: string }>(`
+      insert into public.breweries(name,name_kana,prefecture)
+      values ('地域順試験 北','わきた','北海道'),
+             ('地域順試験 南い','いみなみ','沖縄県'),
+             ('地域順試験 南あ','あみなみ','沖縄県')
+      returning id,name`);
+    const [north, southSecond, southFirst] = breweryRows.rows;
+    await db.query(
+      `insert into public.brands(name,name_kana,brewery_id,sakenowa_rank)
+       values ('地域順試験 北','わきた',$1,null),
+              ('地域順試験 南い','いみなみ',$2,1),
+              ('地域順試験 南あ下位','あかみなみ',$3,20),
+              ('地域順試験 南あ上位','わかみなみ',$3,10)`,
+      [north.id, southSecond.id, southFirst.id],
+    );
+    await asUser(null);
+    const page = (type: string) =>
+      scalar<{ items: Array<{ name: string }> }>(
+        `select public.public_directory_page($1,'地域順試験','region',
+           p_prefecture_order=>array['北海道','沖縄県'])`,
+        [type],
+      );
+    assert.deepEqual(
+      (await page("brand")).items.map(({ name }) => name),
+      [
+        "地域順試験 北",
+        "地域順試験 南あ上位",
+        "地域順試験 南あ下位",
+        "地域順試験 南い",
+      ],
+    );
+    assert.deepEqual(
+      (await page("brewery")).items.map(({ name }) => name),
+      [north.name, southFirst.name, southSecond.name],
+    );
+  } finally {
+    await db.exec("rollback");
+  }
+});
+
 test("brewery master saves, publishes and clears social links with one URL per platform", async () => {
   const urls = [
     "https://x.com/test-brewery",

@@ -54,6 +54,21 @@ export const prefectures = [
 
 export type BrandCatalogSort =
   "brand" | "brewery" | "region" | "recent" | "ranking";
+export type ShopBrandCatalogSort = BrandCatalogSort | "geographic";
+
+const prefecturePositions = new Map<string, number>(
+  prefectures.map((prefecture, index) => [prefecture, index]),
+);
+
+export function comparePrefectures(
+  a: string | null | undefined,
+  b: string | null | undefined,
+) {
+  return (
+    (prefecturePositions.get(a ?? "") ?? prefectures.length) -
+    (prefecturePositions.get(b ?? "") ?? prefectures.length)
+  );
+}
 
 const collator = new Intl.Collator("ja", {
   sensitivity: "base",
@@ -140,9 +155,17 @@ function brandSearchRank(brand: Brand, query: string) {
 function compareBrands(
   a: Brand,
   b: Brand,
-  by: Exclude<BrandCatalogSort, "recent">,
+  by: Exclude<ShopBrandCatalogSort, "recent">,
 ) {
   if (by === "ranking") return compareShopBrands(a, b);
+  if (by === "geographic") {
+    return (
+      comparePrefectures(brandPrefecture(a), brandPrefecture(b)) ||
+      collator.compare(breweryReading(a), breweryReading(b)) ||
+      (a.brewery_id ?? "").localeCompare(b.brewery_id ?? "") ||
+      compareShopBrands(a, b)
+    );
+  }
   if (by === "region") {
     const region = collator.compare(
       brandPrefecture(a) ?? "",
@@ -159,11 +182,11 @@ function compareBrands(
 
 export function sortBrands(
   brands: Brand[],
-  by: Exclude<BrandCatalogSort, "recent">,
+  by: Exclude<ShopBrandCatalogSort, "recent">,
   query = "",
 ) {
   return [...brands].sort((a, b) => {
-    if (by === "ranking") return compareShopBrands(a, b);
+    if (by === "ranking" || by === "geographic") return compareBrands(a, b, by);
     const aRank = brandSearchRank(a, query);
     const bRank = brandSearchRank(b, query);
     if (aRank && bRank) {
@@ -175,13 +198,12 @@ export function sortBrands(
   });
 }
 
-export function sortShopBrands<T extends Pick<ShopBrand, "brands" | "updated_at">>(
-  items: T[],
-  by: BrandCatalogSort,
-  query = "",
-) {
+export function sortShopBrands<
+  T extends Pick<ShopBrand, "brands" | "updated_at">,
+>(items: T[], by: ShopBrandCatalogSort, query = "") {
   return [...items].sort((a, b) => {
-    if (by === "ranking") return compareShopBrands(a.brands, b.brands);
+    if (by === "ranking" || by === "geographic")
+      return compareBrands(a.brands, b.brands, by);
     if (by === "recent") {
       const recent =
         (Date.parse(b.updated_at ?? "") || 0) -
