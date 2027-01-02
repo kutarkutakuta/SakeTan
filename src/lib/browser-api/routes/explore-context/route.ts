@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { supabase } from "@/lib/supabase/browser";
+import { withBreweryProfile } from "@/lib/shop-instagram-profile";
 import type { Brand } from "@/lib/types";
 
 const schema = z.object({
@@ -15,16 +16,19 @@ export async function GET(request: Request) {
     return Response.json({ error: "表示条件が不正です" }, { status: 400 });
   const db = await supabase();
   if (!db) return Response.json({ brand: null, shop: null });
+  const brandId = parsed.data.brand_id;
 
   const [brandResult, shopResult] = await Promise.all([
-    parsed.data.brand_id
-      ? db
-          .from("brands")
-          .select(
-            "id,name,name_kana,brewery_id,external_url,breweries(id,name,name_kana,prefecture),sakenowa_rank,sakenowa_score,sakenowa_rank_year_month,is_active,registration_status,requested_brewery_name,registered_at",
-          )
-          .eq("id", parsed.data.brand_id)
-          .maybeSingle()
+    brandId
+      ? withBreweryProfile((fields) =>
+          db
+            .from("brands")
+            .select(
+              `id,name,name_kana,brewery_id,external_url,breweries(${fields}),sakenowa_rank,sakenowa_score,sakenowa_rank_year_month,is_active,registration_status,requested_brewery_name,registered_at`,
+            )
+            .eq("id", brandId)
+            .maybeSingle(),
+        )
       : Promise.resolve({ data: null, error: null }),
     parsed.data.shop_id
       ? db
