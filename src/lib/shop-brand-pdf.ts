@@ -1,4 +1,3 @@
-import fontkit from "@pdf-lib/fontkit";
 import {
   degrees,
   PDFDocument,
@@ -6,25 +5,29 @@ import {
   StandardFonts,
   type PDFPage,
 } from "pdf-lib";
-import qrcode from "qrcode-generator";
 import { brandPrefecture, comparePrefectures } from "./brand-index";
 import { isAvailableShopBrand, type PublicShopBrand } from "./public-detail";
 import { siteUrl } from "./seo";
+import {
+  createPrintText,
+  loadPrintFont,
+  printInk as ink,
+  printMuted as grey,
+  printQrCode,
+  savePrintPdf,
+} from "./print-pdf";
 import { compareShopBrands } from "./shop-brand-order";
 
 const width = 595.28;
 const height = 841.89;
 const left = 49;
 const right = width - left;
-const ink = rgb(0.14, 0.15, 0.12);
-const grey = rgb(0.32, 0.33, 0.28);
 const paper = rgb(1, 0.996, 0.98);
 const ruleColor = rgb(0.67, 0.66, 0.61);
 const glyphStep = 19.2;
 const columnPitch = 32;
 const columnsPerPanel = 14;
 const columnHeight = 224;
-const fontPath = "/fonts/YujiSyuku-v3.ttf.gz";
 
 type Column = Array<{ name: string; offset: number }>;
 type Region = { label: string; columns: Column[]; count: number };
@@ -150,78 +153,16 @@ export async function createShopBrandPdf(
   if (!source.length) throw new Error("出力できる取扱銘柄がありません");
   const pdf = await PDFDocument.create();
   pdf.setTitle(`${shop.name} | 取扱銘柄`);
-  pdf.registerFontkit(fontkit);
-  const brush = await pdf.embedFont(fontBytes, { subset: true });
+  const {
+    font: brush,
+    supported,
+    glyphWidth,
+    measure,
+    glyph,
+    horizontal,
+  } = await createPrintText(pdf, fontBytes);
   const latin = await pdf.embedFont(StandardFonts.Helvetica);
-  const supported = new Set(brush.getCharacterSet());
-  const replacement = new Map<
-    string,
-    Awaited<ReturnType<typeof pdf.embedPng>>
-  >();
   const isLatin = (name: string) => /^[A-Za-z][\w.: /-]*$/u.test(name);
-
-  function glyphWidth(glyph: string, size: number) {
-    return supported.has(glyph.codePointAt(0)!)
-      ? brush.widthOfTextAtSize(glyph, size)
-      : size;
-  }
-
-  function measure(value: string, size: number) {
-    return Array.from(value).reduce(
-      (sum, glyph) => sum + glyphWidth(glyph, size),
-      0,
-    );
-  }
-
-  async function glyph(
-    page: PDFPage,
-    value: string,
-    x: number,
-    y: number,
-    size: number,
-    color = ink,
-  ) {
-    if (supported.has(value.codePointAt(0)!)) {
-      page.drawText(value, { x, y: height - y, size, font: brush, color });
-      return;
-    }
-    // Rare characters outside the embedded font use the browser's Japanese fallback.
-    const key = `${color === ink}:${value}`;
-    let image = replacement.get(key);
-    if (!image) {
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 120;
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("銘柄の文字を描画できませんでした");
-      context.fillStyle = color === ink ? "#23251f" : "#515448";
-      context.font = '94px "Yu Mincho", "Hiragino Mincho ProN", serif';
-      context.textAlign = "center";
-      context.textBaseline = "alphabetic";
-      context.fillText(value, 60, 94);
-      image = await pdf.embedPng(canvas.toDataURL("image/png"));
-      replacement.set(key, image);
-    }
-    page.drawImage(image, {
-      x,
-      y: height - y - size * 0.26,
-      width: size,
-      height: size,
-    });
-  }
-
-  async function horizontal(
-    page: PDFPage,
-    value: string,
-    x: number,
-    y: number,
-    size: number,
-    color = ink,
-  ) {
-    for (const char of value) {
-      await glyph(page, char, x, y, size, color);
-      x += glyphWidth(char, size);
-    }
-  }
 
   async function vertical(
     page: PDFPage,
@@ -297,9 +238,7 @@ export async function createShopBrandPdf(
   const panels = paginate(regions);
   const totalPages = Math.ceil(panels.length / 2);
   const target = new URL(`/shops/${encodeURIComponent(shop.id)}`, siteUrl).href;
-  const code = qrcode(0, "M");
-  code.addData(target);
-  code.make();
+  const drawQr = printQrCode(target);
 
   function rule(page: PDFPage, y: number) {
     page.drawLine({
@@ -381,28 +320,8 @@ export async function createShopBrandPdf(
       await drawPanel(page, panels[index * 2 + 1], 474);
     }
     rule(page, 750);
-    const count = code.getModuleCount();
-    const square = 66;
-    const qrLeft = right - square;
-    const qrBottom = height - 825;
-    const module = square / (count + 8);
-    page.drawRectangle({
-      x: qrLeft,
-      y: qrBottom,
-      width: square,
-      height: square,
-      color: rgb(1, 1, 1),
-    });
-    for (let row = 0; row < count; row++)
-      for (let column = 0; column < count; column++)
-        if (code.isDark(row, column))
-          page.drawRectangle({
-            x: qrLeft + (column + 4) * module,
-            y: qrBottom + (count + 3 - row) * module,
-            width: module + 0.015,
-            height: module + 0.015,
-            color: ink,
-          });
+    const qrLeft = right - 66;
+    drawQr(page, qrLeft, 759, 66);
     const siteName = "さけのありか";
     const shopLink = "店舗ページ";
     await horizontal(
@@ -436,21 +355,10 @@ export async function downloadShopBrandPdf(
   shop: { id: string; name: string },
   relations: readonly PublicShopBrand[],
 ) {
-  const response = await fetch(fontPath);
-  if (!response.ok || !response.body)
-    throw new Error("PDF用の書体を読み込めませんでした");
-  const font = await new Response(
-    response.body.pipeThrough(new DecompressionStream("gzip")),
-  ).arrayBuffer();
-  const bytes = await createShopBrandPdf(shop, relations, font);
-  const url = URL.createObjectURL(
-    new Blob([new Uint8Array(bytes)], { type: "application/pdf" }),
+  const bytes = await createShopBrandPdf(
+    shop,
+    relations,
+    await loadPrintFont(),
   );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${shop.name.replace(/[<>:"/\\|?*\u0000-\u001f]/gu, "_")}-取扱銘柄.pdf`;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  savePrintPdf(shop.name + "-取扱銘柄", bytes);
 }

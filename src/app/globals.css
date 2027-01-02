@@ -5366,12 +5366,22 @@ body:has(.history-page) {
   margin-bottom: 24px;
 }
 .master-related-section > h2,
+.brand-shop-section-heading,
 .shopping-product-heading {
   margin-bottom: 10px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--line);
   background: linear-gradient(90deg, var(--primary) 72%, #c5a569 72%) left
     bottom / 56px 2px no-repeat;
+}
+.brand-shop-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.brand-shop-section-heading > h2 {
+  margin: 0;
 }
 .master-related-section h2 {
   font-size: 18px;

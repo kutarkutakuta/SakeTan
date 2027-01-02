@@ -4,10 +4,43 @@ import { createClient } from "@supabase/supabase-js";
 import {
   groupBrandShops,
   loadBrandShops,
+  loadBreweryPdfShops,
   loadBreweryShops,
 } from "../src/lib/brand-shops";
 
 const brandId = "12958fa6-062a-4b2e-9962-49e859a69b7c";
+
+test("the brewery PDF includes each shop once with its available brands", async () => {
+  const breweryId = "d72df2b0-51a7-4aee-ac63-5495ec170121";
+  const first = {
+    id: "first",
+    name: "酒屋一",
+    prefecture: "長野県",
+    city: "松本市",
+  };
+  const second = { ...first, id: "second", name: "酒屋二" };
+  const a = { id: "a", name: "雪", name_kana: "ゆき" };
+  const b = { id: "b", name: "花", name_kana: "はな" };
+  const db = client(async (input) => {
+    const url = new URL(String(input));
+    assert.equal(url.pathname, "/rest/v1/shop_brands");
+    assert.equal(url.searchParams.get("status"), "eq.available");
+    assert.equal(url.searchParams.get("is_active"), "eq.true");
+    assert.equal(url.searchParams.get("shops.is_active"), "eq.true");
+    assert.equal(url.searchParams.get("brands.brewery_id"), `eq.${breweryId}`);
+    assert.equal(url.searchParams.get("brands.is_active"), "eq.true");
+    assert.equal(url.searchParams.get("order"), "shop_id.asc,brand_id.asc");
+    return Response.json([
+      { shops: first, brands: a },
+      { shops: first, brands: b },
+      { shops: second, brands: a },
+    ]);
+  });
+  assert.deepEqual(await loadBreweryPdfShops(db, breweryId), [
+    { ...first, brandNames: ["花", "雪"] },
+    { ...second, brandNames: ["雪"] },
+  ]);
+});
 
 test("brewery shop search pages unique shops through active available brands", async () => {
   const breweryId = "d72df2b0-51a7-4aee-ac63-5495ec170121";

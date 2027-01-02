@@ -16,6 +16,7 @@ export type BrandShop = Pick<
   | "instagram_profile"
   | "icon"
 >;
+export type BreweryPdfShop = BrandShop & { brandNames: string[] };
 
 const brandShopRegions = [
   ["北海道", ["北海道"]],
@@ -93,6 +94,57 @@ export function loadBreweryShops(
   return loadCarryingShops(db, "brewery", breweryId, signal);
 }
 
+export async function loadBreweryPdfShops(
+  db: SupabaseClient,
+  breweryId: string,
+) {
+  type Row = {
+    shops: BrandShop;
+    brands: { id: string; name: string; name_kana: string | null };
+  };
+  const rows = await collectPaged<Row>(async (from, to) => {
+    const { data, error } = await db
+      .from("shop_brands")
+      .select(
+        "shops!inner(id,name,prefecture,city),brands!inner(id,name,name_kana)",
+      )
+      .eq("status", "available")
+      .eq("is_active", true)
+      .eq("shops.is_active", true)
+      .eq("brands.brewery_id", breweryId)
+      .eq("brands.is_active", true)
+      .in("brands.registration_status", ["pending", "approved"])
+      .order("shop_id")
+      .order("brand_id")
+      .range(from, to);
+    if (error)
+      throw new Error("取扱店舗を取得できませんでした", { cause: error });
+    return (data ?? []) as unknown as Row[];
+  });
+  const shops = new Map<
+    string,
+    { shop: BrandShop; brands: Map<string, Row["brands"]> }
+  >();
+  for (const { shops: shop, brands: brand } of rows) {
+    const entry = shops.get(shop.id) ?? { shop, brands: new Map() };
+    entry.brands.set(brand.id, brand);
+    shops.set(shop.id, entry);
+  }
+  const collator = new Intl.Collator("ja", { numeric: true });
+  return [...shops.values()].map(({ shop, brands }): BreweryPdfShop => ({
+    ...shop,
+    brandNames: [...brands.values()]
+      .sort(
+        (a, b) =>
+          collator.compare(
+            a.name_kana?.trim() || a.name,
+            b.name_kana?.trim() || b.name,
+          ) || collator.compare(a.name, b.name),
+      )
+      .map(({ name }) => name),
+  }));
+}
+
 function loadCarryingShops(
   db: SupabaseClient,
   type: "brand" | "brewery",
@@ -136,8 +188,8 @@ function loadCarryingShops(
   });
 }
 
-export function groupBrandShops(shops: BrandShop[]) {
-  const groups = new Map<string, BrandShop[]>();
+export function groupBrandShops<T extends BrandShop>(shops: T[]) {
+  const groups = new Map<string, T[]>();
   for (const shop of shops) {
     const prefecture = shop.prefecture?.trim() || "所在地未登録";
     const group = groups.get(prefecture) ?? [];

@@ -620,7 +620,12 @@ export function EditDetailClient({
           />
         )}
       {recordName && type === "brewery" && id && (
-        <BrandShopList key={id} breweryId={id} revision={revision} />
+        <BrandShopList
+          key={id}
+          breweryId={id}
+          breweryName={publicRecord?.is_active !== false ? recordName : undefined}
+          revision={revision}
+        />
       )}
       {dialog}
       {error ? (

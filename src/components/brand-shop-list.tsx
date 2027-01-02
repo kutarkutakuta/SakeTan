@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Download } from "lucide-react";
 import { NavigationIcon } from "./navigation-icon";
 import {
   groupBrandShops,
   loadBrandShops,
+  loadBreweryPdfShops,
   loadBreweryShops,
   type BrandShop,
 } from "@/lib/brand-shops";
@@ -14,27 +15,31 @@ import { brandPrefectureMapPath } from "@/lib/map-view";
 import { currentPrefecture } from "@/lib/current-prefecture";
 import { supabase } from "@/lib/supabase/browser";
 import { ShopCardArt } from "./shop-card-art";
-import { ToastOnMount } from "./toast-provider";
+import { ToastOnMount, useToast } from "./toast-provider";
 
 export function BrandShopList({
   brandId,
   breweryId,
+  breweryName,
   initialShops,
   revision = 0,
 }: (
   | {
       brandId: string;
       breweryId?: never;
+      breweryName?: never;
     }
   | {
       brandId?: never;
       breweryId: string;
+      breweryName?: string;
     }
 ) & {
   initialShops?: BrandShop[];
   revision?: number;
 }) {
   const id = useId();
+  const { showToast } = useToast();
   const [shops, setShops] = useState<BrandShop[]>(initialShops ?? []);
   const [selectedPrefectures, setSelectedPrefectures] = useState<Set<string>>(
     () => new Set(),
@@ -42,6 +47,8 @@ export function BrandShopList({
   const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const exportPending = useRef(false);
   const choseInitialPrefecture = useRef(false);
   const [localPrefecture, setLocalPrefecture] = useState<
     string | null | undefined
@@ -137,14 +144,62 @@ export function BrandShopList({
     });
   }
 
+  async function exportPdf() {
+    if (!breweryId || !breweryName || exportPending.current) return;
+    exportPending.current = true;
+    setExporting(true);
+    try {
+      const db = await supabase();
+      if (!db) throw new Error("取扱店舗の接続先が設定されていません");
+      const [entries, { downloadBreweryShopPdf }] = await Promise.all([
+        loadBreweryPdfShops(db, breweryId),
+        import("@/lib/brewery-shop-pdf"),
+      ]);
+      if (!entries.length) {
+        showToast("出力できる取扱店舗がありません。", "error");
+        return;
+      }
+      await downloadBreweryShopPdf(
+        { id: breweryId, name: breweryName },
+        entries,
+      );
+    } catch {
+      showToast("PDFを作成できませんでした。もう一度お試しください。", "error");
+    } finally {
+      exportPending.current = false;
+      setExporting(false);
+    }
+  }
+
+  const heading = (
+    <h2 id="brand-shops-heading">
+      取扱店舗{shops.length > 0 && `（${shops.length}）`}
+    </h2>
+  );
   return (
     <section
       className="master-related-section brand-shops-section"
       aria-labelledby="brand-shops-heading"
     >
-      <h2 id="brand-shops-heading">
-        取扱店舗{shops.length > 0 && `（${shops.length}）`}
-      </h2>
+      {breweryName && !loading && !error && shops.length > 0 ? (
+        <header className="brand-shop-section-heading">
+          {heading}
+          <button
+            className="button ghost small"
+            type="button"
+            aria-label="取扱店舗一覧をPDFで保存"
+            disabled={exporting}
+            onClick={() => void exportPdf()}
+          >
+            <Download size={16} aria-hidden="true" />
+            <span aria-live="polite">
+              {exporting ? "PDFを作成中…" : "PDFで保存"}
+            </span>
+          </button>
+        </header>
+      ) : (
+        heading
+      )}
       {groups.length > 0 && (
         <>
           <div className="brand-shop-filter-summary">
