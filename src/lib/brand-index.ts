@@ -180,8 +180,8 @@ function compareBrands(
   return collator.compare(brandReading(a), brandReading(b));
 }
 
-export function sortBrands(
-  brands: Brand[],
+export function sortBrands<T extends Brand>(
+  brands: T[],
   by: Exclude<ShopBrandCatalogSort, "recent">,
   query = "",
 ) {

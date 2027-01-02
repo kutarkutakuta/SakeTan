@@ -371,11 +371,7 @@
   line-height: 1.4;
 }
 .shop-detail-brand-list .brand-name-link {
-  text-decoration: none;
   font-family: var(--font-display);
-}
-.shop-detail-brand-list .brand-name-link:hover {
-  text-decoration: underline;
 }
 .shop-detail-brand-list .brand-name-link strong {
   font-size: 21px;

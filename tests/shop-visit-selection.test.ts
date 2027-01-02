@@ -653,94 +653,65 @@ test("public footprints use the same shop header and prefer configured artwork t
   assert.equal($(".visit-brand-tags .brand-tag > .brand-card-art").length, 3);
 });
 
-test("recorded brand cards show newest encounters first, rank, artwork and expandable shop history", () => {
+test("recorded brand shelf defaults to geographic order and shows prefecture labels", () => {
   const image = "https://cdninstagram.com/recorded-brand.png";
-  const newer = {
+  const northern = {
     ...relation.brands,
-    id: "newer",
-    name: "新しい記帳",
-    name_kana: "あたらしいきちょう",
+    id: "northern",
+    name: "北の銘柄",
     sakenowa_rank: 24,
     carrying_shop_count: 12,
     breweries: {
       ...relation.brands.breweries!,
+      prefecture: "北海道",
       social_urls: ["https://www.instagram.com/testbrewery/"],
       instagram_profile: { username: "testbrewery", image_url: image },
     },
     encounters: [
-      { shop_id: "shop-a", shop_name: "新しい酒屋", created_at: "2026-12-22" },
+      { shop_id: "shop-a", shop_name: "最初の酒屋", created_at: "2026-12-12" },
       { shop_id: "shop-b", shop_name: "以前の酒屋", created_at: "2026-12-01" },
     ],
   };
-  const older = {
+  const southern = {
     ...relation.brands,
-    id: "older",
-    name: "古い記帳",
+    id: "southern",
+    name: "南の銘柄",
     sakenowa_rank: 12,
+    breweries: { ...relation.brands.breweries!, prefecture: "沖縄県" },
     encounters: [
-      { shop_id: "shop-b", shop_name: "以前の酒屋", created_at: "2026-11-22" },
+      { shop_id: "shop-b", shop_name: "最近の酒屋", created_at: "2026-12-22" },
     ],
   };
   const $ = load(
     renderToStaticMarkup(
       createElement(RecordedBrands, {
-        brands: [older, newer],
+        brands: [southern, northern],
         viewSwitch: null,
       }),
     ),
   );
-  const cards = $(".recorded-brand-card");
+  const cards = $(".recorded-brands-shelf > li");
   assert.equal($(".recorded-brands-toolbar [aria-live]").text(), "2銘柄");
   const first = cards.first();
   assert.equal(cards.length, 2);
-  assert.equal(first.find(".brand-item-name strong").text(), newer.name);
-  assert.equal(first.find(".brand-item-kana").length, 0);
-  assert.equal(
-    first.find(".recorded-brand-prefecture").text(),
-    relation.brands.breweries?.prefecture,
+  assert.equal(first.find(".recorded-brand-tile-name").text(), northern.name);
+  assert.equal(cards.last().find(".recorded-brand-tile-name").text(), southern.name);
+  assert.deepEqual(
+    $(".recorded-brand-shelf-prefecture").map((_, label) => $(label).text()).get(),
+    ["北海道", "沖縄県"],
   );
-  assert.equal(
-    first.find(".recorded-brand-brewery").text(),
-    relation.brands.breweries?.name,
-  );
-  assert.equal(first.find(".directory-related-count").length, 0);
-  assert.equal(
-    first.find("a.recorded-brand-brewery").attr("href"),
-    `/breweries/${relation.brands.breweries?.id}?return_to=%2Fmy-ledger`,
-  );
-  assert.equal(first.find(".recorded-brand-count").text(), "2軒");
-  assert.equal(cards.last().find(".recorded-brand-count").length, 0);
-  assert.equal(cards.last().find(".brand-ranking-tag").text(), "全国12位");
-  assert.equal(
-    first.find(".brand-ranking-tag + .recorded-brand-count").length,
-    1,
-  );
-  assert.equal(
-    first.find(".recorded-brand-side > .brand-ranking-tag").text(),
-    "全国24位",
-  );
+  assert.equal(first.find("button[aria-haspopup=dialog]").length, 1);
+  assert.equal(first.find("button button, button a").length, 0);
   assert.equal(
     first
-      .find(".recorded-brand-art .instagram-profile-thumbnail img")
+      .find(".recorded-brand-tile-art .instagram-profile-thumbnail img")
       .attr("src"),
     image,
   );
-  assert.equal(
-    first.find(".recorded-brand-identity").attr("href"),
-    "/brands/newer?return_to=%2Fmy-ledger",
-  );
-  assert.equal(
-    first.find(".recorded-brand-latest-shop a").attr("href"),
-    "/shops/shop-a",
-  );
-  assert.equal(
-    first.find(".recorded-brand-history-trigger").attr("aria-expanded"),
-    "false",
-  );
-  assert.equal(first.find(".recorded-brand-history[hidden] li").length, 1);
-  assert.equal(cards.last().find(".recorded-brand-history-trigger").length, 0);
+  assert.equal($("dialog, .recorded-brand-encounters").length, 0);
+  assert.equal($(".recorded-brands-toolbar option[value=region]").text(), "地域順");
   assert.equal(
     $(".recorded-brands-toolbar select option[selected]").text(),
-    "最近の記録順",
+    "地域順",
   );
 });

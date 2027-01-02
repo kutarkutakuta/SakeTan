@@ -6,7 +6,6 @@ import {
 export type ShoppingBrand = { name: string; brewery?: string };
 
 export const rankingProductLimit = 6;
-const dailySakewareLimit = 6;
 export const rankingPreferredProductsPerBrand = 2;
 
 export function rankingShoppingCards(
@@ -73,7 +72,7 @@ export function dailySakeware(products: ShoppingProduct[], day: string) {
       first.push(product);
     }
   }
-  return [...first, ...rest].slice(0, dailySakewareLimit);
+  return [...first, ...rest];
 }
 
 export function rankingShoppingCandidates(

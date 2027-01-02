@@ -455,6 +455,17 @@ test("sakeware rotates at midnight in Japan using cached Yahoo offers and existi
     return data.products.map((p) => p.id);
   }
   const first = await load();
+  const ledger = await router.fetch(
+    new Request(
+      "https://example.test/api/shopping/products?scope=ledger&store=yahoo",
+    ),
+    env,
+    undefined,
+  );
+  assert.equal(ledger.status, 200);
+  const catalog: ShoppingProductsResult = await ledger.json();
+  assert.equal(catalog.products.length, 9);
+  assert.deepEqual(catalog.products.slice(0, 6).map(({ id }) => id), first);
   t.mock.timers.tick(59000);
   assert.deepEqual(await load(), first);
   t.mock.timers.tick(1000);

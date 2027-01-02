@@ -1,6 +1,6 @@
 import { ChevronDown } from "lucide-react";
 
-export type RecordedSort = "recent" | "count" | "name";
+export type RecordedSort = "recent" | "count" | "name" | "region";
 
 export function RecordedSortSelect({
   type,
@@ -16,6 +16,7 @@ export function RecordedSortSelect({
     recent: "新しい順",
     count: shop ? "銘柄数順" : "酒屋数順",
     name: shop ? "酒屋名順" : "銘柄名順",
+    region: "地域順",
   };
   return (
     <label>
@@ -34,6 +35,7 @@ export function RecordedSortSelect({
           {shop ? "買った銘柄が多い順" : "購入した酒屋が多い順"}
         </option>
         <option value="name">{short.name}</option>
+        {!shop && <option value="region">{short.region}</option>}
       </select>
     </label>
   );

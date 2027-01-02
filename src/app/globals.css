@@ -164,6 +164,19 @@ a {
   color: var(--link-color);
   text-decoration: none;
 }
+:is(
+  .entity-name-link,
+  .brand-name-link,
+  .directory-brewery-link,
+  .shop-card-title-link,
+  a:where(.footprint-card-brands .brand-tag)
+) {
+  text-underline-offset: 3px;
+  &:is(:hover, :focus-visible) {
+    color: var(--selection-ink);
+    text-decoration: underline;
+  }
+}
 button:focus-visible,
 a:focus-visible,
 summary:focus-visible,
@@ -1505,12 +1518,6 @@ nav {
   gap: 1px;
   color: var(--link-arrow-color);
 }
-.shop-card-title-link:hover,
-.shop-card-title-link:focus-visible {
-  color: var(--selection-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .shop-card-actions {
   grid-area: 1 / 3;
   display: flex;
@@ -2759,13 +2766,6 @@ nav {
   max-width: 100%;
   overflow-wrap: anywhere;
   color: var(--link-color);
-  text-decoration: underline;
-  text-decoration-style: solid;
-  text-underline-offset: 3px;
-}
-.brand-name-link:hover,
-.brand-name-link:focus-visible {
-  color: var(--selection-ink);
 }
 .brand-item-kana {
   color: var(--muted);
@@ -3145,12 +3145,6 @@ nav {
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-.brand-option .brand-name-link {
-  text-decoration: none;
-}
-.brand-option .brand-name-link:hover {
-  text-decoration: underline;
 }
 .brand-option:hover {
   border-color: #d9d0c3;
@@ -5938,11 +5932,7 @@ body:has(.history-page) {
   line-height: 1.4;
 }
 .directory-item .brand-name-link {
-  text-decoration: none;
   font-family: var(--font-display);
-}
-.directory-item .brand-name-link:hover {
-  text-decoration: underline;
 }
 .directory-item .brand-name-link strong,
 .recorded-brand-info .brand-item-name strong {
@@ -6062,8 +6052,6 @@ button.instagram-profile-thumbnail:hover {
     margin: 0;
   }
 }
-.directory-item .brand-name-link:is(:hover, :focus-visible),
-.directory-item .directory-brewery-link:is(:hover, :focus-visible),
 .directory-item .brand-item-meta button:hover {
   color: var(--selection-ink);
   text-decoration-thickness: 2px;
@@ -6098,11 +6086,6 @@ button.instagram-profile-thumbnail:hover {
   overflow-wrap: anywhere;
   color: var(--link-color);
   font-weight: 500;
-  text-decoration: none;
-  text-underline-offset: 3px;
-}
-.directory-brewery-link:hover {
-  text-decoration: underline;
 }
 .directory-pending-badge {
   position: absolute;
@@ -7319,9 +7302,6 @@ button.instagram-profile-thumbnail:hover {
 .my-ledger-page .recorded-brand-card {
   box-shadow: 0 2px 6px rgb(95 75 44 / 4.5%);
 }
-.my-ledger-page .recorded-brand-history {
-  background: #f5eee0;
-}
 .page.account-page {
   max-width: 860px;
 }
@@ -7624,38 +7604,36 @@ button.instagram-profile-thumbnail:hover {
   border-inline-start: 1px dashed #ddcfb9;
 }
 .footprint-card-brands .visit-brand-tags {
-  align-items: flex-end;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 8px 4px;
 }
 .footprint-card-brands .visit-brand-tags > li {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-.footprint-card-brands .visit-brand-tags[data-brand-icons] > li > .brand-tag > .brand-card-art {
-  width: 56px;
-  height: 56px;
-  border: 1px solid #e3d9c7;
-  border-radius: 6px;
-  background: #fff;
-  box-shadow: 0 1px 3px rgb(95 75 44 / 14%);
-}
-.footprint-card-brands .instagram-profile-thumbnail {
-  inset: 3px;
-  width: calc(100% - 6px);
-  border-radius: 3px;
+.footprint-card-brands .visit-brand-tags[data-brand-icons] > li {
+  width: 96px;
 }
 .footprint-card-brands .brand-tag {
+  --tag-ink: var(--ink);
   border: 0;
   padding: 0;
   background: transparent;
   box-shadow: none;
-  color: var(--ink);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: inherit;
   text-align: center;
+}
+.footprint-card-brands a.brand-tag {
+  --tag-ink: var(--link-color);
 }
 .footprint-card-brands .brand-tag.has-pending {
   padding-inline-end: 13px;
+}
+.footprint-card-brands .brand-tag.has-art {
+  width: 100%;
+  padding-inline-end: 0;
+  line-height: 1.4;
 }
 .footprint-card-brands .brand-tag .pending-triangle {
   right: 0;
@@ -8022,11 +8000,18 @@ button.instagram-profile-thumbnail:hover {
   overflow-wrap: break-word;
   line-height: 1.4;
 }
-.recorded-shop-brands > * > span {
+.recorded-shop-brands > :is(a, span) > .recorded-shop-brand-name,
+.footprint-card-brands .brand-tag-name {
+  display: -webkit-box;
   max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: break-word;
   text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
-.recorded-shop-brands > * > .brand-card-art {
+.recorded-shop-brands > * > .brand-card-art,
+.footprint-card-brands .visit-brand-tags[data-brand-icons] > li > .brand-tag > .brand-card-art {
   align-self: center;
   width: min(100%, 48px);
   height: auto;
@@ -8040,12 +8025,6 @@ button.instagram-profile-thumbnail:hover {
 }
 .recorded-shop-brands button[aria-expanded="true"] svg {
   transform: rotate(180deg);
-}
-.recorded-brands-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-  gap: 14px;
 }
 .recorded-brand-card {
   min-width: 0;
@@ -8062,17 +8041,6 @@ button.instagram-profile-thumbnail:hover {
   gap: 9px;
   align-items: start;
 }
-.recorded-brand-header:has(> .recorded-brand-side) {
-  grid-template-columns: 52px minmax(0, 1fr) auto;
-}
-.recorded-brand-identity {
-  text-decoration: none;
-}
-.recorded-brand-identity::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-}
 .recorded-brand-art > .brand-card-art {
   width: 52px;
   height: 56px;
@@ -8083,109 +8051,171 @@ button.instagram-profile-thumbnail:hover {
   gap: 3px;
   min-width: 0;
 }
-.recorded-brand-info .brand-item-name {
-  gap: 1px 6px;
-  line-height: 1.4;
+.recorded-brands-shelf {
+  --recorded-brand-art-size: 72px;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  row-gap: 9px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
 }
-.recorded-brand-info .brand-item-name strong {
+.recorded-brands-shelf > li {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  border-bottom: 3px solid #cdb997;
+  background: linear-gradient(transparent 50%, #f4eee2);
+  box-shadow: 0 5px 5px -5px #8e7753a8;
+}
+.recorded-brands-shelf > li:not(:first-child):has(> .recorded-brand-shelf-prefecture)::before {
+  position: absolute;
+  inset-block: 7px 5px;
+  inset-inline-start: 0;
+  z-index: 1;
+  border-inline-start: 1px solid #c6b492;
+  pointer-events: none;
+  content: "";
+}
+.recorded-brand-tile {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  justify-items: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 4px 6px;
+  border-radius: 3px 3px 0 0;
+  text-align: center;
+}
+.recorded-brand-tile:is(:hover, :focus-visible) {
   color: var(--link-color);
-  overflow-wrap: anywhere;
+  background: var(--interaction-hover);
 }
-a.recorded-brand-identity:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.recorded-brand-tile-art {
+  display: grid;
+  place-items: center;
+  width: min(100%, var(--recorded-brand-art-size));
+  aspect-ratio: 1;
 }
-.recorded-brand-info .brand-item-meta {
-  gap: 2px 8px;
+.recorded-brand-shelf-prefecture {
+  position: absolute;
+  top: 7px;
+  left: 3px;
+  z-index: 1;
+  writing-mode: vertical-rl;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  pointer-events: none;
 }
-.recorded-brand-brewery {
+.recorded-brand-shelf-prefecture + .recorded-brand-tile .recorded-brand-tile-art {
+  width: min(calc(100% - 15px), var(--recorded-brand-art-size));
+  margin-inline-start: 15px;
+}
+.recorded-brand-tile-art > .brand-card-art {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: contain;
+}
+.recorded-brand-tile-art > img.brand-card-art,
+.recorded-brand-tile-art .instagram-profile-art > img.brand-card-art {
+  padding: 9%;
+}
+.recorded-brand-tile-name {
+  display: -webkit-box;
   min-width: 0;
   max-width: 100%;
-  overflow-wrap: anywhere;
-  color: var(--link-color);
-}
-a.recorded-brand-brewery {
-  position: relative;
-  z-index: 1;
-}
-.recorded-brand-prefecture + .recorded-brand-brewery {
-  padding-inline-start: 8px;
-  border-inline-start: 1px solid #b1a99a;
-}
-.recorded-brand-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 9px;
-}
-.recorded-brand-side .brand-ranking-tag {
-  font-size: 13px;
-}
-.recorded-brand-count {
-  padding: 1px 4px;
-  border: 3px double #a4513d;
-  border-radius: 4px;
-  color: #a4513d;
+  overflow: hidden;
   font-size: 16px;
-  font-weight: 700;
-  line-height: 1.3;
-  transform: rotate(8deg);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
-.recorded-brand-latest {
+.recorded-brand-details {
+  width: min(510px, 100%);
+  padding: 0 20px 18px;
+  background: var(--surface);
+}
+.recorded-brand-detail-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
+  grid-template-columns: 62px minmax(0, 1fr) 44px;
+  align-items: start;
+  gap: 10px;
+  padding-block: 16px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
 }
-.recorded-brand-latest-shop {
+.recorded-brand-detail-head > .brand-card-art {
+  width: 62px;
+  height: 62px;
+  margin: 0;
+}
+.recorded-brand-detail-head h2 {
+  font-size: 22px;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
-.recorded-brand-latest-shop a,
-.recorded-brand-history a {
-  color: inherit;
-}
-.recorded-brand-history-trigger {
-  display: inline-flex;
+.recorded-brand-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 2px 7px;
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.recorded-brand-encounters {
+  padding-top: 12px;
+}
+.recorded-brand-encounters h3 {
+  font-size: 16px;
+}
+.recorded-brand-encounters h3 > span {
+  margin-inline-start: 5px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.recorded-brand-encounters ul {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+}
+.recorded-brand-encounters li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.recorded-brand-encounters time {
+  color: var(--muted);
+  font-size: 14px;
   white-space: nowrap;
 }
-.recorded-brand-history-trigger svg {
-  color: #a98255;
-}
-.recorded-brand-history-trigger[aria-expanded="true"] svg {
-  transform: rotate(180deg);
-}
-.recorded-brand-history:not([hidden]) {
-  display: grid;
-  gap: 5px;
-}
-.recorded-brand-history {
-  margin: 8px -12px -12px;
-  padding: 9px 12px;
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 4px 4px;
-  background: #f5eddd;
-  color: var(--muted);
-  list-style: none;
-  font-size: 13px;
-}
-.recorded-brand-history li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 6px;
-  overflow-wrap: anywhere;
-}
-.recorded-brand-history li::before {
-  content: "•";
-}
 @media (max-width: 900px) {
-  .recorded-brands-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .recorded-brands-shelf {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .recorded-brands-shelf {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 @media (max-width: 600px) {
@@ -8210,9 +8240,34 @@ a.recorded-brand-brewery {
     width: 21px;
     height: 21px;
   }
-  .recorded-brands-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+  .recorded-brands-shelf {
+    --recorded-brand-art-size: 60px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    row-gap: 7px;
+  }
+  .recorded-brand-overlay[open] {
+    align-items: end;
+    padding: 0;
+  }
+  .recorded-brand-details {
+    width: 100%;
+    max-height: 88dvh;
+    padding-inline: 14px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    border-radius: var(--modal-radius) var(--modal-radius) 0 0;
+  }
+  .recorded-brand-detail-head {
+    grid-template-columns: 48px minmax(0, 1fr) 44px;
+    gap: 7px;
+  }
+  .recorded-brand-detail-head > .brand-card-art {
+    width: 48px;
+    height: 48px;
+  }
+}
+@media (max-width: 460px) {
+  .recorded-brands-shelf {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -8399,7 +8454,6 @@ span.brand-tag {
   .header-personal-ledger-link,
   .header-announcement-link,
   .directory-brand-suggestions-close,
-  .recorded-brand-history-trigger,
   .map-visit-filter button:not([aria-pressed="true"]),
   .brand-shop-region-toggle
 ):not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible),
@@ -8407,9 +8461,9 @@ span.brand-tag {
   color: var(--link-color);
   background: var(--interaction-hover);
 }
-:where(.searchbox button:not(.is-active), .recorded-brand-history-trigger) svg {
+.searchbox button:not(.is-active) svg {
   transition: color 150ms ease;
 }
-:where(.searchbox button:not(.is-active), .recorded-brand-history-trigger):is(:hover, :focus-visible) > svg {
+.searchbox button:not(.is-active):is(:hover, :focus-visible) > svg {
   color: inherit;
 }

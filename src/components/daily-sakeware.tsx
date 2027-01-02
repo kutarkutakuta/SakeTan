@@ -2,9 +2,10 @@
 
 import { useEffect, useId, useState } from "react";
 import type { LedgerBanners } from "@/lib/ledger-banner";
-import type {
-  ShoppingProduct,
-  ShoppingProductsResult,
+import {
+  shoppingProductPageSize,
+  type ShoppingProduct,
+  type ShoppingProductsResult,
 } from "@/lib/shopping-product-search";
 import { todayJapan } from "@/lib/utils";
 import { ProductCard, YahooShoppingCredit } from "./shopping-product-card";
@@ -14,6 +15,7 @@ type LedgerScope = "ledger" | "banner";
 function useLedgerAds(scope: LedgerScope | null) {
   const [result, setResult] = useState<{
     scope: LedgerScope;
+    day: string;
     products: ShoppingProduct[];
     banners?: LedgerBanners;
   }>();
@@ -43,7 +45,7 @@ function useLedgerAds(scope: LedgerScope | null) {
         // Keep the ledger usable if the optional product feed is unavailable.
       }
       if (controller.signal.aborted) return;
-      setResult({ scope: currentScope, products: items, banners });
+      setResult({ scope: currentScope, day, products: items, banners });
       if (currentScope === "banner") return;
       const midnight = Date.parse(day + "T00:00:00+09:00") + 86_400_000;
       timer = setTimeout(load, Math.max(0, midnight - Date.now()));
@@ -65,7 +67,7 @@ export function usePublicLedgerAds(count: number) {
   return {
     10: result && <MinsakaBanner banners={result.banners} />,
     20: result?.products.length ? (
-      <SakewareCards products={result.products} />
+      <SakewareCards key={result.day} products={result.products} />
     ) : null,
   };
 }
@@ -156,13 +158,15 @@ export function MyLedgerAds() {
   return (
     <>
       <MinsakaBanner banners={result.banners} />
-      <SakewareCards products={result.products} />
+      <SakewareCards key={result.day} products={result.products} />
     </>
   );
 }
 
 function SakewareCards({ products }: { products: ShoppingProduct[] }) {
   const titleId = useId();
+  const productsId = useId();
+  const [limit, setLimit] = useState(shoppingProductPageSize);
   if (!products.length) return null;
   return (
     <section
@@ -173,11 +177,25 @@ function SakewareCards({ products }: { products: ShoppingProduct[] }) {
         <h2 id={titleId}>今日の酒器</h2>
         {products.some(({ affiliate }) => affiliate) && <span>広告</span>}
       </div>
-      <ul className="master-related-cards shopping-product-cards">
-        {products.map((product) => (
+      <ul id={productsId} className="master-related-cards shopping-product-cards">
+        {products.slice(0, limit).map((product) => (
           <ProductCard key={product.id} store="yahoo" product={product} />
         ))}
       </ul>
+      {limit < products.length && (
+        <div className="shopping-products-more">
+          <button
+            type="button"
+            className="button small ghost"
+            aria-controls={productsId}
+            onClick={() =>
+              setLimit((current) => current + shoppingProductPageSize)
+            }
+          >
+            もっと見る
+          </button>
+        </div>
+      )}
       <p className="shopping-product-credit">
         <YahooShoppingCredit />
       </p>

@@ -58,13 +58,17 @@ function RecordedShopCard({
             const label = (
               <>
                 <BrandCardArt brewery={brand.breweries} />
-                <span>{brand.name}</span>
+                <span className="recorded-shop-brand-name">{brand.name}</span>
               </>
             );
             return brand.is_active === false ? (
               <span key={id}>{label}</span>
             ) : (
-              <a key={id} href={masterDetailHref("brand", id, "/my-ledger")}>
+              <a
+                key={id}
+                className="entity-name-link"
+                href={masterDetailHref("brand", id, "/my-ledger")}
+              >
                 {label}
               </a>
             );

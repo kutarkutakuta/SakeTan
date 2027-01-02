@@ -48,7 +48,11 @@ export async function shoppingProducts(
   if (scope === "sakeware" || scope === "ledger") {
     if (store !== "yahoo" || !yahoo) return reply();
     try {
-      result.products = await searchYahooProducts("sakeware", yahoo);
+      const products = await searchYahooProducts("sakeware", yahoo);
+      result.products =
+        scope === "ledger"
+          ? products
+          : products.slice(0, shoppingProductPageSize);
       return reply();
     } catch {
       return reply(banners ? 200 : 502);
