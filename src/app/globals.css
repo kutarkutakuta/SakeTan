@@ -2344,7 +2344,8 @@ nav {
   font-size: 24px;
 }
 .info-section[id],
-.info-section > h2[id] {
+.info-section > h2[id],
+.info-section .policy-section[id] {
   scroll-margin-top: calc(var(--header-height) + 20px);
 }
 .help-section-links {
@@ -5113,6 +5114,31 @@ body:has(.history-page) {
   flex: none;
   align-items: center;
   gap: 6px;
+}
+.master-detail-banner .master-detail-actions:has(> .listing-correction-link) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-self: end;
+}
+.master-detail-actions:has(> .listing-correction-link) > :first-child {
+  grid-column: 2;
+}
+.master-detail-actions > .listing-correction-link {
+  grid-column: 1 / -1;
+}
+.listing-correction-link {
+  margin: 0;
+  font-size: 13px;
+  text-align: end;
+}
+.listing-correction-link a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 28px;
+}
+.listing-correction-link svg {
+  flex: none;
 }
 .master-detail-profile:has(+ .personal-detail) {
   grid-row: 1 / span 2;

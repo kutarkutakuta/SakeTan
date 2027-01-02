@@ -123,25 +123,23 @@ const pageLabels = [
   ...Object.entries(pageRoutes).map(([key, [, label]]) => [key, label]),
 ];
 
+function pageViews(day: DailyViews, key: string) {
+  if (key === "shop") return day.shop_views;
+  if (key === "brand") return day.brand_views;
+  return day.other_views?.[key] ?? 0;
+}
+
 function PageViewBreakdown({
-  daily,
+  pages,
+  start,
   total,
   since,
 }: {
-  daily: DailyViews[];
+  pages: { key: string; label: string; views: number }[];
+  start: string;
   total: number;
   since?: string | null;
 }) {
-  const pages = pageLabels
-    .map(([key, label]) => {
-      const views = daily.reduce((sum, day) => {
-        if (key === "shop") return sum + day.shop_views;
-        if (key === "brand") return sum + day.brand_views;
-        return sum + (day.other_views?.[key] ?? 0);
-      }, 0);
-      return { key, label, views };
-    })
-    .sort((a, b) => b.views - a.views);
   const max = Math.max(1, pages[0].views);
   return (
     <section
@@ -171,7 +169,7 @@ function PageViewBreakdown({
       <p className="muted admin-analytics-note">
         同じブラウザーで同じページを1時間以内に再表示した場合は1回と数えます。
         {since &&
-          since >= daily[0].date &&
+          since >= start &&
           `酒屋・銘柄詳細以外は${shortDate(since)}からの集計です。`}
       </p>
     </section>
@@ -185,20 +183,55 @@ function DailyViewsSection({
   daily: DailyViews[];
   since?: string | null;
 }) {
-  const expanded = daily[0].other_views !== undefined;
+  const expanded = daily.some((day) => day.other_views !== undefined);
+  const pages = pageLabels
+    .map(([key, label]) => ({
+      key,
+      label,
+      views: daily.reduce((sum, day) => sum + pageViews(day, key), 0),
+    }))
+    .sort((a, b) => b.views - a.views);
+  const featuredPages = pages
+    .filter(({ key, views }) => key !== "shop" && key !== "brand" && views > 0)
+    .slice(0, 3);
   const days = daily.map((day) => {
     const other = Object.values(day.other_views ?? {}).reduce(
       (sum, n) => sum + n,
       0,
     );
-    return { ...day, other, total: day.shop_views + day.brand_views + other };
+    const featured = featuredPages.reduce(
+      (sum, page) => sum + pageViews(day, page.key),
+      0,
+    );
+    return {
+      ...day,
+      other: other - featured,
+      total: day.shop_views + day.brand_views + other,
+    };
   });
   const maxViews = Math.max(...days.map((day) => day.total));
   const scale = Math.max(2, Math.ceil(maxViews / 2) * 2);
-  const shopTotal = daily.reduce((total, day) => total + day.shop_views, 0);
-  const brandTotal = daily.reduce((total, day) => total + day.brand_views, 0);
   const otherTotal = days.reduce((total, day) => total + day.other, 0);
-  const total = shopTotal + brandTotal + otherTotal;
+  const total = days.reduce((sum, day) => sum + day.total, 0);
+  const series = [
+    { key: "shop", label: "酒屋詳細", color: "shop" },
+    { key: "brand", label: "銘柄詳細", color: "brand" },
+    ...featuredPages.map(({ key, label }, index) => ({
+      key,
+      label,
+      color: `featured-${index + 1}`,
+    })),
+  ].map((entry) => ({
+    ...entry,
+    count: (day: (typeof days)[number]) => pageViews(day, entry.key),
+  }));
+  if (otherTotal > 0)
+    series.push({
+      key: "other",
+      label: "その他",
+      color: "other",
+      count: (day) => day.other,
+    });
   return (
     <>
       <section
@@ -218,20 +251,16 @@ function DailyViewsSection({
             <dt>合計</dt>
             <dd>{formatCount.format(total)}</dd>
           </div>
-          <div>
-            <dt className="analytics-series-shop">酒屋詳細</dt>
-            <dd>{formatCount.format(shopTotal)}</dd>
-          </div>
-          <div>
-            <dt className="analytics-series-brand">銘柄詳細</dt>
-            <dd>{formatCount.format(brandTotal)}</dd>
-          </div>
-          {expanded && (
-            <div>
-              <dt className="analytics-series-other">その他</dt>
-              <dd>{formatCount.format(otherTotal)}</dd>
+          {series.map(({ key, label, color, count }) => (
+            <div key={key}>
+              <dt className={`analytics-series-${color}`}>{label}</dt>
+              <dd>
+                {formatCount.format(
+                  days.reduce((sum, day) => sum + count(day), 0),
+                )}
+              </dd>
             </div>
-          )}
+          ))}
         </dl>
         <div className="admin-analytics-chart" aria-hidden="true">
           <div className="admin-analytics-axis">
@@ -249,20 +278,21 @@ function DailyViewsSection({
               <div
                 className="admin-analytics-bar"
                 key={day.date}
-                title={`${shortDate(day.date)} 合計 ${formatCount.format(day.total)}・酒屋詳細 ${formatCount.format(day.shop_views)}・銘柄詳細 ${formatCount.format(day.brand_views)}・その他 ${formatCount.format(day.other)}`}
+                title={[
+                  `${shortDate(day.date)} 合計 ${formatCount.format(day.total)}`,
+                  ...series.map(
+                    ({ label, count }) =>
+                      `${label} ${formatCount.format(count(day))}`,
+                  ),
+                ].join("・")}
               >
-                <span
-                  className="analytics-series-other"
-                  style={{ height: `${(day.other / scale) * 100}%` }}
-                />
-                <span
-                  className="analytics-series-brand"
-                  style={{ height: `${(day.brand_views / scale) * 100}%` }}
-                />
-                <span
-                  className="analytics-series-shop"
-                  style={{ height: `${(day.shop_views / scale) * 100}%` }}
-                />
+                {series.map(({ key, color, count }) => (
+                  <span
+                    key={key}
+                    className={`analytics-series-${color}`}
+                    style={{ height: `${(count(day) / scale) * 100}%` }}
+                  />
+                ))}
               </div>
             ))}
           </div>
@@ -282,9 +312,11 @@ function DailyViewsSection({
             <thead>
               <tr>
                 <th scope="col">日付</th>
-                <th scope="col">酒屋詳細</th>
-                <th scope="col">銘柄詳細</th>
-                {expanded && <th scope="col">その他</th>}
+                {series.map(({ key, label }) => (
+                  <th key={key} scope="col">
+                    {label}
+                  </th>
+                ))}
                 <th scope="col">合計</th>
               </tr>
             </thead>
@@ -294,9 +326,9 @@ function DailyViewsSection({
                   <th scope="row">
                     <time dateTime={day.date}>{shortDate(day.date)}</time>
                   </th>
-                  <td>{formatCount.format(day.shop_views)}</td>
-                  <td>{formatCount.format(day.brand_views)}</td>
-                  {expanded && <td>{formatCount.format(day.other)}</td>}
+                  {series.map(({ key, count }) => (
+                    <td key={key}>{formatCount.format(count(day))}</td>
+                  ))}
                   <td>{formatCount.format(day.total)}</td>
                 </tr>
               ))}
@@ -305,7 +337,12 @@ function DailyViewsSection({
         </details>
       </section>
       {expanded && (
-        <PageViewBreakdown daily={daily} total={total} since={since} />
+        <PageViewBreakdown
+          pages={pages}
+          start={daily[0].date}
+          total={total}
+          since={since}
+        />
       )}
     </>
   );

@@ -23,6 +23,7 @@ import {
 import { BrandShopList } from "@/components/brand-shop-list";
 import { BrandReviewPanel } from "@/components/brand-review-panel";
 import { LoginRequired } from "@/components/login-required";
+import { ListingCorrectionLink } from "@/components/listing-correction-link";
 import { MasterForm } from "@/components/master-form";
 import { loadBreweryBrands } from "@/lib/brewery-brands";
 import { withBreweryProfile } from "@/lib/shop-instagram-profile";
@@ -492,6 +493,7 @@ export function EditDetailClient({
               <span>{editLabel}</span>
             </button>
             {historyButton}
+            {type === "brewery" && recordName && <ListingCorrectionLink />}
             {canReviewBrand && (
               <details
                 className="shop-page-menu"

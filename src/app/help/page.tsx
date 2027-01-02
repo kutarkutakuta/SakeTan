@@ -381,8 +381,12 @@ export default function HelpPage() {
               ページのURLやPDFの共有リンク、写真・スクリーンショットをDMでお送りください。
             </p>
           </section>
-          <section className="card policy-section">
-            <h3>掲載内容の訂正・掲載停止</h3>
+          <section
+            id="listing-corrections"
+            className="card policy-section"
+            aria-labelledby="listing-corrections-title"
+          >
+            <h3 id="listing-corrections-title">掲載内容の訂正・掲載停止</h3>
             <p>
               店舗・酒蔵ページの掲載停止や、画像・リンクなど一部の取り下げも受け付けています。
               該当ページのURLとご希望の対応をお知らせください。

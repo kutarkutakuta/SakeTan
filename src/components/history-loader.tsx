@@ -835,9 +835,9 @@ export function HistoryContent({
   const params = new URLSearchParams(query);
   const requestedActor = params.get("actor");
   const actor: HistoryActor =
-    requestedActor === "all" || requestedActor === "self"
+    requestedActor === "non_admin" || requestedActor === "self"
       ? requestedActor
-      : "non_admin";
+      : "all";
   const target = params.get("type") ?? "";
   const from = params.get("from");
   const to = params.get("to");

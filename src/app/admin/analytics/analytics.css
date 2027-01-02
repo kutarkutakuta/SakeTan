@@ -57,8 +57,20 @@
   --series: var(--primary);
 }
 
-.analytics-series-other {
+.analytics-series-featured-1 {
+  --series: #44836f;
+}
+
+.analytics-series-featured-2 {
+  --series: #7770a6;
+}
+
+.analytics-series-featured-3 {
   --series: #b88b48;
+}
+
+.analytics-series-other {
+  --series: #aaa398;
 }
 
 .admin-analytics-pages {
@@ -154,8 +166,7 @@
 
 .admin-analytics-bar {
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  flex-direction: column-reverse;
   width: 100%;
   max-width: 56px;
   margin-inline: auto;

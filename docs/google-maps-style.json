@@ -1,0 +1,59 @@
+{
+  "variant": "light",
+  "backgroundColor": "#faf8f2",
+  "styles": [
+    {
+      "id": "natural.land",
+      "geometry": { "fillColor": "#faf8f2" }
+    },
+    {
+      "id": "natural.water",
+      "geometry": { "fillColor": "#d7ebef" },
+      "label": { "textFillColor": "#465e68", "textStrokeColor": "#f0f8fa" }
+    },
+    {
+      "id": "pointOfInterest.recreation.park",
+      "geometry": { "fillColor": "#e6eedf" }
+    },
+    {
+      "id": "pointOfInterest.foodAndDrink",
+      "label": { "visible": false }
+    },
+    {
+      "id": "pointOfInterest.retail",
+      "label": { "visible": false }
+    },
+    {
+      "id": "infrastructure.building",
+      "geometry": { "fillColor": "#f3efe8", "strokeColor": "#e8e2d8" }
+    },
+    {
+      "id": "infrastructure.roadNetwork.road.local",
+      "geometry": { "fillColor": "#fffefd", "strokeColor": "#e4dfd5" }
+    },
+    {
+      "id": "infrastructure.roadNetwork.road.arterial",
+      "geometry": { "fillColor": "#fffefd", "strokeColor": "#aaa193" },
+      "label": { "textFillColor": "#41403a", "textStrokeColor": "#fffefd" }
+    },
+    {
+      "id": "infrastructure.roadNetwork.road.highway",
+      "geometry": { "fillColor": "#f4e0b6", "strokeColor": "#a18b66" },
+      "label": { "textFillColor": "#403929", "textStrokeColor": "#fffefd" }
+    },
+    {
+      "id": "infrastructure.railwayTrack",
+      "geometry": { "fillColor": "#819095" }
+    },
+    {
+      "id": "infrastructure.transitStation.railStation",
+      "label": {
+        "textFillColor": "#243e50",
+        "textStrokeColor": "#ffffff",
+        "textStrokeWeight": 2,
+        "pinFillColor": "#335f76",
+        "pinGlyphColor": "#ffffff"
+      }
+    }
+  ]
+}

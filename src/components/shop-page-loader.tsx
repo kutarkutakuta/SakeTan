@@ -26,6 +26,7 @@ import { ShopDetailMenu } from "@/components/shop-detail-menu";
 import { ShopEditDialog } from "@/components/shop-edit-dialog";
 import { MasterExternalLinks } from "@/components/master-external-links";
 import { ShopCardArt } from "@/components/shop-card-art";
+import { ListingCorrectionLink } from "@/components/listing-correction-link";
 import {
   ShopVisitEditor,
   type SavedShopVisit,
@@ -353,6 +354,7 @@ export function ShopPageLoader({
                 onHistoryChange={() => void load()}
               />
             </div>
+            <ListingCorrectionLink />
           </div>
         </div>
       </header>
