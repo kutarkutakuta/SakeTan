@@ -18,6 +18,7 @@ import {
   Plus,
 } from "lucide-react";
 import { NavigationIcon } from "./navigation-icon";
+import { BrandCardArt } from "./brand-card-art";
 import Map from "./map";
 import { ShopCommentPanelLoader } from "./shop-comment-panel";
 import { ShopListCard } from "./home/shop-list-card";
@@ -196,6 +197,9 @@ export function Home({
   const [results, setResults] =
     useState<ExploreSearchResult>(emptySearchResults);
   const [brand, setBrand] = useState<MapBrand | null>(initialBrand);
+  const [countedBrandId, setCountedBrandId] = useState(
+    initialArea ? initialBrand?.id : undefined,
+  );
   const [region, setRegion] = useState(initialRegion);
   const regionRef = useRef(initialRegion);
   const [picker, setPicker] = useState<ExplorePickerMode | null>(null);
@@ -374,6 +378,7 @@ export function Home({
         if (!preserveList) setVisibleShopLimit(shopsPerPage);
         setShops(nextShops);
         setShopTotal(data.total);
+        setCountedBrandId(filter?.id);
         setShopListCenter(
           regionView?.center ??
             listCenter ??
@@ -614,6 +619,7 @@ export function Home({
   }
   function chooseBrand(value: MapBrand | null) {
     if (value) setMobileSearchOpen(true);
+    if (value?.id !== brand?.id) setCountedBrandId(undefined);
     setBrand(value);
     setSelected(null);
     setQuery("");
@@ -843,11 +849,38 @@ export function Home({
     interest) && (
     <div className="active-search-filter">
       {brand && (
-        <MapFilterChip
-          label={brand.name}
-          pending={brand.registration_status === "pending"}
-          onRemove={() => chooseBrand(null)}
-        />
+        <div key={brand.id} className="map-brand-result">
+          <BrandCardArt brewery={brand.breweries} />
+          <div className="map-brand-result-copy">
+            <div className="map-brand-result-name">
+              <strong>{brand.name}</strong>
+              {brand.registration_status === "pending" && <span>申請中</span>}
+            </div>
+            <span role="status">
+              {areaSearchFailed ? (
+                "取扱店舗を取得できませんでした"
+              ) : busy || resolvingInitialArea || countedBrandId !== brand.id ? (
+                "取扱店舗を検索中…"
+              ) : (
+                <>
+                  {`取扱店舗 ${shopTotal.toLocaleString("ja-JP")}店`}
+                  {shopTotal > mapShopLimit && (
+                    <span className="map-brand-result-limit">
+                      （{mapShopLimit}店まで表示）
+                    </span>
+                  )}
+                </>
+              )}
+            </span>
+          </div>
+          <button
+            type="button"
+            aria-label={`${brand.name}の絞り込みを解除`}
+            onClick={() => chooseBrand(null)}
+          >
+            <X size={19} aria-hidden="true" />
+          </button>
+        </div>
       )}
       {regionLabel && (
         <MapFilterChip
