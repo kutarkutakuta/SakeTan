@@ -4,7 +4,15 @@ import type { Brand, Brewery, Shop, ShopBrand, ShopComment } from "./types";
 export type PublicShopBrand = Pick<
   ShopBrand,
   "status" | "last_seen_at" | "updated_at" | "brands"
->;
+> & { is_active?: boolean };
+
+export function isAvailableShopBrand(relation: PublicShopBrand) {
+  return (
+    relation.is_active !== false &&
+    relation.status === "available" &&
+    relation.brands?.is_active === true
+  );
+}
 
 export type PublicShopData = {
   shop: Pick<

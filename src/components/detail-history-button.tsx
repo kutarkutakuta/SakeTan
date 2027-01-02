@@ -22,10 +22,14 @@ export function DetailHistoryButton({
   type,
   id,
   onChanged,
+  className = "button ghost small",
+  onOpen,
 }: {
   type: EntityType;
   id: string;
   onChanged: () => void;
+  className?: string;
+  onOpen?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -48,11 +52,12 @@ export function DetailHistoryButton({
     <>
       <button
         type="button"
-        className="button ghost small"
+        className={className}
         aria-label="更新履歴"
         title="更新履歴"
         aria-haspopup="dialog"
         onClick={() => {
+          onOpen?.();
           const { pathname, search } = window.location;
           loginReturnPath.current = pathname + search;
           changed.current = false;

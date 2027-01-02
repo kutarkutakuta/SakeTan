@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Suspense,
   useEffect,
   useRef,
   useState,
@@ -9,7 +8,7 @@ import {
   type MouseEvent,
 } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   ChartNoAxesColumn,
   CircleQuestionMark,
@@ -21,7 +20,6 @@ import {
   X,
 } from "lucide-react";
 import { HeaderAuth, type HeaderViewer } from "@/components/header-auth";
-import { BookmarkIcon } from "./bookmark-icon";
 import { NavigationIcon } from "@/components/navigation-icon";
 import { latestAnnouncementTime } from "@/lib/announcements";
 import { supabase } from "@/lib/supabase/browser";
@@ -234,26 +232,6 @@ function DirectoryLinks({
   );
 }
 
-function InterestLink({ pathname }: { pathname: string }) {
-  const params = useSearchParams();
-  const ledger = pathname === "/my-ledger";
-  const interest = params.get("interest");
-  const brand =
-    pathname === "/brands" ||
-    pathname.startsWith("/brands/") ||
-    (ledger && (interest === "brand" || params.get("tab") === "brands"));
-  return (
-    <Link
-      href={brand ? "/my-ledger?interest=brand" : "/my-ledger?interest=shop"}
-      prefetch={false}
-      aria-current={ledger && interest ? "page" : undefined}
-    >
-      <BookmarkIcon />
-      気になる
-    </Link>
-  );
-}
-
 function closeAfterNavigation(event: MouseEvent<HTMLDetailsElement>) {
   if (event.target instanceof Element && event.target.closest("a"))
     event.currentTarget.removeAttribute("open");
@@ -431,9 +409,6 @@ export function HeaderNavigation({
               unread={announcementUnread}
               inMenu
             />
-            <Suspense>
-              <InterestLink pathname={pathname} />
-            </Suspense>
             <HistoryLink />
             <Link
               href="/help"

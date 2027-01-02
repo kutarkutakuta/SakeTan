@@ -13,7 +13,6 @@ import {
   ChevronRight,
   ExternalLink,
   MessageSquareText,
-  Pencil,
 } from "lucide-react";
 import { ShopBrandList } from "@/components/shop-brand-list";
 import {
@@ -23,6 +22,7 @@ import {
 import { ShopComments } from "@/components/shop-comments";
 import { useShopCommentThread } from "@/components/shop-comments-loader";
 import { ShopDetailMap } from "@/components/shop-detail-map";
+import { ShopDetailMenu } from "@/components/shop-detail-menu";
 import { ShopEditDialog } from "@/components/shop-edit-dialog";
 import { MasterExternalLinks } from "@/components/master-external-links";
 import { ShopCardArt } from "@/components/shop-card-art";
@@ -31,7 +31,6 @@ import {
   type SavedShopVisit,
 } from "@/components/shop-visit-editor";
 import { HomeRedirect } from "@/components/home-redirect";
-import { DetailHistoryButton } from "@/components/detail-history-button";
 import {
   errorMessage,
   fetchJson,
@@ -85,7 +84,7 @@ export function ShopPageLoader({
     commentThread.thread?.comments.some((post) => post.id === savedVisit.id),
   );
   const [editReturnPath, setEditReturnPath] = useState<string>();
-  const shopEditTrigger = useRef<HTMLButtonElement>(null);
+  const shopMenuTrigger = useRef<HTMLElement>(null);
   const savedScroll = useRef<number | null>(null);
   useEffect(() => {
     function syncCommentsFromUrl() {
@@ -338,14 +337,11 @@ export function ShopPageLoader({
                   <span>取扱銘柄の編集</span>
                 </Link>
               )}
-              <button
-                ref={shopEditTrigger}
-                type="button"
-                className="button small ghost"
-                aria-label="店舗を編集"
-                title="店舗を編集"
-                aria-haspopup="dialog"
-                onClick={() =>
+              <ShopDetailMenu
+                shop={data.shop}
+                relations={listedBrands}
+                triggerRef={shopMenuTrigger}
+                onEdit={() =>
                   setEditReturnPath(
                     masterEditHref(
                       "shop",
@@ -354,14 +350,7 @@ export function ShopPageLoader({
                     ),
                   )
                 }
-              >
-                <Pencil size={16} aria-hidden="true" />
-                <span>店舗を編集</span>
-              </button>
-              <DetailHistoryButton
-                type="shop"
-                id={id}
-                onChanged={() => void load()}
+                onHistoryChange={() => void load()}
               />
             </div>
           </div>
@@ -493,7 +482,7 @@ export function ShopPageLoader({
           loginReturnPath={editReturnPath}
           onClose={() => {
             setEditReturnPath(undefined);
-            shopEditTrigger.current?.focus({ preventScroll: true });
+            shopMenuTrigger.current?.focus({ preventScroll: true });
           }}
           onSaved={() => {
             savedScroll.current = window.scrollY;
