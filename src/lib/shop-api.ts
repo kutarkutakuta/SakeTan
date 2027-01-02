@@ -20,6 +20,7 @@ export type MapBrand = Pick<
   | "sakenowa_rank"
   | "sakenowa_area_rank"
   | "sakenowa_area_name"
+  | "breweries"
 >;
 export type ShopBrandPreview = { brands: MapBrand[]; total: number };
 

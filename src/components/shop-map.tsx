@@ -272,6 +272,7 @@ export default function ShopMap({
   const targetZoomRef = useRef(targetZoom);
   const selectedRef = useRef(selected);
   const compactRef = useRef(compact);
+  const mobileSelectionOffsetRef = useRef(mobileSelectionOffsetY);
   const shopsRef = useRef(shops);
   const [libraries, setLibraries] = useState<GoogleLibraries | null>(null);
   const [error, setError] = useState("");
@@ -288,6 +289,7 @@ export default function ShopMap({
   targetZoomRef.current = targetZoom;
   selectedRef.current = selected;
   compactRef.current = compact;
+  mobileSelectionOffsetRef.current = mobileSelectionOffsetY;
   shopsRef.current = shops;
 
   useEffect(() => {
@@ -377,13 +379,16 @@ export default function ShopMap({
           ? {}
           : { zoom: targetZoom ?? (compact ? 17 : 14) }),
       });
+      const desiredOffset = mobileSelectionOffsetRef.current;
       const shouldOffsetSelectedShop =
-        mobileSelectionOffsetY > 0 &&
+        desiredOffset > 0 &&
         isSelectedShopCenter &&
         window.matchMedia("(max-width: 800px)").matches;
       if (shouldOffsetSelectedShop) {
+        const height = element.current?.clientHeight ?? 0;
+        const offset = Math.min(desiredOffset, height * 0.18);
         animationFrame = window.requestAnimationFrame(() =>
-          map.current?.panBy(0, mobileSelectionOffsetY),
+          map.current?.panBy(0, offset),
         );
       }
     }
@@ -391,7 +396,7 @@ export default function ShopMap({
       if (animationFrame !== undefined)
         window.cancelAnimationFrame(animationFrame);
     };
-  }, [center, compact, mobileSelectionOffsetY, preserveZoom, targetZoom]);
+  }, [center, compact, preserveZoom, targetZoom]);
 
   useEffect(() => {
     if (!libraries || !map.current) return;

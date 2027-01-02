@@ -28,9 +28,10 @@ test("explore context loads brewery metadata in the brand request", async (t) =>
         );
       if (url.pathname.endsWith("/brands")) {
         const select = url.searchParams.get("select")!;
-        assert.ok(select.includes("breweries(id,name,name_kana,prefecture)"));
+        assert.ok(select.includes("breweries(id,name,name_kana,prefecture,"));
+        assert.ok(select.includes("icon:brewery_icons(image_url,use_image_url)"));
         const brandColumns = select
-          .replace(/breweries\([^)]*\),?/, "")
+          .replace(/breweries\(.*?\),sakenowa_rank/u, "sakenowa_rank")
           .split(",");
         assert.ok(!brandColumns.includes("brewery_name"));
         assert.ok(!brandColumns.includes("prefecture"));
@@ -62,6 +63,7 @@ test("explore context loads brewery metadata in the brand request", async (t) =>
             name: "市野屋",
             name_kana: "いちのや",
             prefecture: "長野県",
+            icon: { image_url: "https://example.test/logo.png", use_image_url: true },
           },
         };
         const response = await load();

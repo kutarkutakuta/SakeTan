@@ -933,6 +933,77 @@ nav {
 .mobile-map-footer {
   display: none;
 }
+.map-brand-result {
+  display: grid;
+  width: fit-content;
+  min-width: min(280px, 100%);
+  max-width: 100%;
+  margin-top: 6px;
+  grid-template-columns: 44px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 7px 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--modal-radius);
+  background: var(--surface);
+  box-shadow: 0 3px 12px rgb(37 37 34 / 14%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .map-brand-result {
+    animation: map-brand-result-enter 220ms ease-out;
+  }
+  @keyframes map-brand-result-enter {
+    from {
+      opacity: 0;
+      transform: translateY(-5px);
+    }
+  }
+}
+.map-brand-result .brand-card-art {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+}
+.map-brand-result-copy {
+  display: grid;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.map-brand-result-copy strong {
+  font-size: 20px;
+  line-height: 1.25;
+}
+.map-brand-result-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 7px;
+}
+.map-brand-result-name > span {
+  color: var(--muted);
+}
+.map-brand-result-copy > span {
+  color: var(--link-color);
+  font-weight: 600;
+}
+.map-brand-result-limit {
+  color: var(--muted);
+  font-weight: 400;
+}
+.map-brand-result button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  border-radius: var(--button-radius);
+  color: var(--muted);
+  pointer-events: auto;
+}
+.map-brand-result button:is(:hover, :focus-visible) {
+  background: var(--interaction-hover);
+}
 .map-search-controls {
   display: contents;
 }
@@ -1342,6 +1413,10 @@ nav {
 .active-search-filter .chip {
   padding-block: 6px;
   font-weight: 700;
+}
+.active-search-filter > .map-brand-filter-chip,
+.active-search-filter:not(:has(.chip:not(.map-brand-filter-chip))) {
+  display: none;
 }
 .active-search-filter .filter-chip-label {
   overflow: hidden;
@@ -6580,7 +6655,7 @@ button.instagram-profile-thumbnail:hover {
     width: 100%;
     height: calc(100dvh - var(--header-height));
     min-height: 0;
-    overflow: hidden;
+    overflow: clip;
     border: 0;
     background: transparent;
     gap: 0;
@@ -6596,7 +6671,10 @@ button.instagram-profile-thumbnail:hover {
     inset: auto;
     width: auto;
   }
-  .search-area:not(.mobile-search-open, :has(.active-search-filter)),
+  .search-area:not(
+      .mobile-search-open,
+      :has(.active-search-filter, .map-brand-result)
+    ),
   .search-area:not(.mobile-search-open) :is(.search-row, .search-results) {
     display: none;
   }
@@ -6707,6 +6785,19 @@ button.instagram-profile-thumbnail:hover {
     grid-row: 2;
     justify-self: center;
     color: var(--muted);
+  }
+  .map-brand-result {
+    width: 100%;
+    margin-top: 0;
+  }
+  .search-area.mobile-search-open .map-brand-result {
+    display: none;
+  }
+  .search-area.mobile-search-open .map-brand-filter-chip {
+    display: inline-flex;
+  }
+  .search-area.mobile-search-open .active-search-filter:has(.map-brand-filter-chip) {
+    display: flex;
   }
   .active-search-filter .chip {
     gap: 6px;
