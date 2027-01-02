@@ -949,9 +949,9 @@ nav {
 .map-brand-result {
   display: grid;
   width: fit-content;
+  flex: 0 0 auto;
   min-width: min(280px, 100%);
   max-width: 100%;
-  margin-top: 6px;
   grid-template-columns: 44px minmax(0, 1fr) 40px;
   align-items: center;
   gap: 10px;
@@ -1016,6 +1016,11 @@ nav {
 }
 .map-brand-result button:is(:hover, :focus-visible) {
   background: var(--interaction-hover);
+}
+@media (max-width: 800px) {
+  .map-brand-result {
+    width: 100%;
+  }
 }
 .map-search-controls {
   display: contents;
@@ -1426,10 +1431,6 @@ nav {
 .active-search-filter .chip {
   padding-block: 6px;
   font-weight: 700;
-}
-.active-search-filter > .map-brand-filter-chip,
-.active-search-filter:not(:has(.chip:not(.map-brand-filter-chip))) {
-  display: none;
 }
 .active-search-filter .filter-chip-label {
   overflow: hidden;
@@ -6638,7 +6639,7 @@ button.instagram-profile-thumbnail:hover {
     width: 100%;
     height: calc(100dvh - var(--header-height));
     min-height: 0;
-    overflow: clip;
+    overflow: hidden;
     border: 0;
     background: transparent;
     gap: 0;
@@ -6654,10 +6655,7 @@ button.instagram-profile-thumbnail:hover {
     inset: auto;
     width: auto;
   }
-  .search-area:not(
-      .mobile-search-open,
-      :has(.active-search-filter, .map-brand-result)
-    ),
+  .search-area:not(.mobile-search-open, :has(.active-search-filter)),
   .search-area:not(.mobile-search-open) :is(.search-row, .search-results) {
     display: none;
   }
@@ -6768,19 +6766,6 @@ button.instagram-profile-thumbnail:hover {
     grid-row: 2;
     justify-self: center;
     color: var(--muted);
-  }
-  .map-brand-result {
-    width: 100%;
-    margin-top: 0;
-  }
-  .search-area.mobile-search-open .map-brand-result {
-    display: none;
-  }
-  .search-area.mobile-search-open .map-brand-filter-chip {
-    display: inline-flex;
-  }
-  .search-area.mobile-search-open .active-search-filter:has(.map-brand-filter-chip) {
-    display: flex;
   }
   .active-search-filter .chip {
     gap: 6px;

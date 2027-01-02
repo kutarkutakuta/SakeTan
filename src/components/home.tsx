@@ -63,7 +63,6 @@ type MobileSheetSnap = "peek" | "half" | "full";
 const shopsPerPage = 20;
 const searchShopsPerPage = 10;
 const areaSearchDelay = 300;
-const emptyShops: Shop[] = [];
 const visitFilterOptions = {
   all: "すべて",
   unvisited: "未訪問",
@@ -76,13 +75,11 @@ const interestFilterOptions = {
 } satisfies Record<InterestFilter | "all", string>;
 
 function MapFilterChip({
-  className,
   label,
   pending,
   removeLabel,
   onRemove,
 }: {
-  className?: string;
   label: string;
   pending?: boolean;
   removeLabel?: string;
@@ -91,7 +88,7 @@ function MapFilterChip({
   return (
     <button
       type="button"
-      className={`chip${className ? ` ${className}` : ""}`}
+      className="chip"
       aria-label={
         removeLabel ?? `${label}${pending ? "（申請中）" : ""}の絞り込みを解除`
       }
@@ -194,12 +191,14 @@ export function Home({
   );
   const [query, setQuery] = useState("");
   const [hideSearchResults, setHideSearchResults] = useState(false);
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(
+    Boolean(initialBrand),
+  );
   const [results, setResults] =
     useState<ExploreSearchResult>(emptySearchResults);
   const [brand, setBrand] = useState<MapBrand | null>(initialBrand);
-  const [resolvedBrandId, setResolvedBrandId] = useState(
-    initialArea || initialShop ? initialBrand?.id : undefined,
+  const [countedBrandId, setCountedBrandId] = useState(
+    initialArea ? initialBrand?.id : undefined,
   );
   const [region, setRegion] = useState(initialRegion);
   const regionRef = useRef(initialRegion);
@@ -241,7 +240,7 @@ export function Home({
     [showToast],
   );
   const [mobileSheetSnap, setMobileSheetSnap] =
-    useState<MobileSheetSnap>(initialBrand ? "half" : "peek");
+    useState<MobileSheetSnap>("peek");
   const [draggingSheet, setDraggingSheet] = useState(false);
   const searchSequence = useRef(0);
   const mapBoundsRef = useRef<Bounds | undefined>(undefined);
@@ -265,13 +264,11 @@ export function Home({
   const shopSheetRef = useRef<HTMLElement>(null);
   const sheetDragStart = useRef<number | null>(null);
   const sheetDragMoved = useRef(false);
-  const waitingForBrand = Boolean(brand && resolvedBrandId !== brand.id);
-  const resultShops = waitingForBrand ? emptyShops : shops;
   const visibleShops = useMemo(
-    () => visibleShopList(resultShops, shopListCenter, selected, visibleShopLimit),
-    [selected, shopListCenter, resultShops, visibleShopLimit],
+    () => visibleShopList(shops, shopListCenter, selected, visibleShopLimit),
+    [selected, shopListCenter, shops, visibleShopLimit],
   );
-  const shopCountLabel = resolvingInitialArea || waitingForBrand
+  const shopCountLabel = resolvingInitialArea
     ? "…"
     : mapShopCountLabel(shopTotal);
   const searchOrigin = userLocation ?? mapView?.center ?? center;
@@ -381,7 +378,7 @@ export function Home({
         if (!preserveList) setVisibleShopLimit(shopsPerPage);
         setShops(nextShops);
         setShopTotal(data.total);
-        setResolvedBrandId(filter?.id);
+        setCountedBrandId(filter?.id);
         setShopListCenter(
           regionView?.center ??
             listCenter ??
@@ -621,18 +618,8 @@ export function Home({
     }
   }
   function chooseBrand(value: MapBrand | null) {
-    const mobile = window.matchMedia("(max-width: 800px)").matches;
-    if (value && mobile) {
-      searchInputRef.current?.blur();
-      setMobileSearchOpen(false);
-      manualMapFocus.current = true;
-      searchAtLocation.current = false;
-      setResolvingInitialArea(false);
-    }
-    if (!value && mobile) {
-      setMobileSheetSnap("peek");
-      if (!mobileSearchOpen) searchToggleRef.current?.focus();
-    }
+    if (value) setMobileSearchOpen(true);
+    if (value?.id !== brand?.id) setCountedBrandId(undefined);
     setBrand(value);
     setSelected(null);
     setQuery("");
@@ -643,7 +630,7 @@ export function Home({
     url.searchParams.delete("shop_id");
     url.searchParams.delete("map_prefecture");
     window.history.replaceState(window.history.state, "", url);
-    if (value) revealMobileResults("half");
+    if (value) revealMobileResults();
     void loadShops(
       value,
       value ? undefined : bounds,
@@ -670,7 +657,7 @@ export function Home({
     if (value) {
       setMobileSearchOpen(false);
       if (window.matchMedia("(max-width: 800px)").matches)
-        setMobileSheetSnap(brand ? "half" : "peek");
+        setMobileSheetSnap("peek");
       scrollShopListToTop();
     }
     void loadShops(
@@ -856,48 +843,44 @@ export function Home({
   }
 
   const regionLabel = region ? region.city || region.prefecture : undefined;
-  const brandResult = brand && (
-    <div key={brand.id} className="map-brand-result">
-      <BrandCardArt brewery={brand.breweries} />
-      <div className="map-brand-result-copy">
-        <div className="map-brand-result-name">
-          <strong>{brand.name}</strong>
-          {brand.registration_status === "pending" && <span>申請中</span>}
-        </div>
-        <span role="status">
-          {waitingForBrand
-            ? areaSearchFailed
-              ? "取扱店舗を取得できませんでした"
-              : "取扱店舗を検索中…"
-            : `取扱店舗 ${shopTotal.toLocaleString("ja-JP")}店`}
-          {!waitingForBrand && shopTotal > mapShopLimit && (
-            <span className="map-brand-result-limit">
-              （{mapShopLimit}店まで表示）
-            </span>
-          )}
-        </span>
-      </div>
-      <button
-        type="button"
-        aria-label={`${brand.name}の絞り込みを解除`}
-        onClick={() => chooseBrand(null)}
-      >
-        <X size={19} aria-hidden="true" />
-      </button>
-    </div>
-  );
   const activeFilters = (brand ||
     regionLabel ||
     visitFilter !== "all" ||
     interest) && (
     <div className="active-search-filter">
       {brand && (
-        <MapFilterChip
-          className="map-brand-filter-chip"
-          label={brand.name}
-          pending={brand.registration_status === "pending"}
-          onRemove={() => chooseBrand(null)}
-        />
+        <div key={brand.id} className="map-brand-result">
+          <BrandCardArt brewery={brand.breweries} />
+          <div className="map-brand-result-copy">
+            <div className="map-brand-result-name">
+              <strong>{brand.name}</strong>
+              {brand.registration_status === "pending" && <span>申請中</span>}
+            </div>
+            <span role="status">
+              {areaSearchFailed ? (
+                "取扱店舗を取得できませんでした"
+              ) : busy || resolvingInitialArea || countedBrandId !== brand.id ? (
+                "取扱店舗を検索中…"
+              ) : (
+                <>
+                  {`取扱店舗 ${shopTotal.toLocaleString("ja-JP")}店`}
+                  {shopTotal > mapShopLimit && (
+                    <span className="map-brand-result-limit">
+                      （{mapShopLimit}店まで表示）
+                    </span>
+                  )}
+                </>
+              )}
+            </span>
+          </div>
+          <button
+            type="button"
+            aria-label={`${brand.name}の絞り込みを解除`}
+            onClick={() => chooseBrand(null)}
+          >
+            <X size={19} aria-hidden="true" />
+          </button>
+        </div>
       )}
       {regionLabel && (
         <MapFilterChip
@@ -1025,7 +1008,7 @@ export function Home({
                   />
                 );
               })}
-              {resultShops.length === 0 && (
+              {shops.length === 0 && (
                 <div className="empty">
                   {resolvingInitialArea ? (
                     <LocateFixed size={32} />
@@ -1033,32 +1016,26 @@ export function Home({
                     <NavigationIcon name="shop" size={32} />
                   )}
                   <h3>
-                    {waitingForBrand
-                      ? areaSearchFailed
-                        ? "取扱店舗を読み込めませんでした"
-                        : "取扱店舗を探しています"
-                      : resolvingInitialArea
+                    {resolvingInitialArea
                       ? "現在地周辺の酒屋を探しています"
                       : ready
-                        ? !brand && !interest && visitFilter === "all"
+                        ? !interest && visitFilter === "all"
                           ? "このエリアの酒屋はまだありません"
                           : "条件に合う酒屋がありません"
                         : "酒屋との出会いは、ここから。"}
                   </h3>
-                  {!waitingForBrand && (
-                    <p>
-                      {resolvingInitialArea
-                        ? "位置情報を確認しています。"
-                        : ready
-                          ? !brand && !interest && visitFilter === "all"
-                            ? "地図を動かしてエリアを広げるか、知っている酒屋を登録してみましょう。"
-                            : "地図を動かすか、絞り込みを変更してください。"
-                          : "接続設定後、銘柄を検索したり、酒屋での発見を記録できます。"}
-                    </p>
-                  )}
+                  <p>
+                    {resolvingInitialArea
+                      ? "位置情報を確認しています。"
+                      : ready
+                        ? !interest && visitFilter === "all"
+                          ? "地図を動かしてエリアを広げるか、知っている酒屋を登録してみましょう。"
+                          : "地図を動かすか、絞り込みを変更してください。"
+                        : "接続設定後、銘柄を検索したり、酒屋での発見を記録できます。"}
+                  </p>
                 </div>
               )}
-              {visibleShops.length < resultShops.length && (
+              {visibleShops.length < shops.length && (
                 <div className="shop-list-more">
                   <button
                     type="button"
@@ -1067,7 +1044,7 @@ export function Home({
                       setVisibleShopLimit((current) => current + shopsPerPage)
                     }
                   >
-                    もっと表示（残り{resultShops.length - visibleShops.length}店）
+                    もっと表示（残り{shops.length - visibleShops.length}店）
                   </button>
                 </div>
               )}
@@ -1095,7 +1072,7 @@ export function Home({
         <ShopListResizeHandle />
         <section className="map-panel" aria-label="酒屋マップ">
           <Map
-            shops={resultShops}
+            shops={shops}
             visitedShopIds={marks.visit}
             interestedShopIds={marks.shop}
             brandTotals={shopBrandTotals}
@@ -1116,7 +1093,7 @@ export function Home({
             targetZoom={targetZoom}
             onViewChange={handleMapViewChange}
             preserveZoom={preserveMapZoom}
-            mobileSelectionOffsetY={brand ? 112 : 56}
+            mobileSelectionOffsetY={56}
           />
           <div className="map-search-controls">
             <div className="map-control-row">
@@ -1168,7 +1145,6 @@ export function Home({
                     onOpen={setPicker}
                   />
                 </div>
-                {brandResult}
                 {activeFilters}
                 {query.trim() && !hideSearchResults && (
                   <ExploreSearchResults
@@ -1257,9 +1233,7 @@ export function Home({
                 )}
               </div>
             </div>
-            {(resolvingInitialArea ||
-              (busy && (!waitingForBrand || mobileSearchOpen)) ||
-              areaSearchFailed) && (
+            {(resolvingInitialArea || busy || areaSearchFailed) && (
               <div className="area-search-feedback">
                 {resolvingInitialArea || busy ? (
                   <span className="area-search-status" role="status">
